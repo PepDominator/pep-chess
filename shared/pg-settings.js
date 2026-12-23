@@ -314,13 +314,17 @@
 })();
 
 // ============ App Check: Firebase принимает запросы только с нашего сайта (защита квоты от чужих скриптов) ============
-// Ключ reCAPTCHA v3 — из консоли Firebase (App Check → регистрация веб-приложения). Пока ключ пустой, защита выключена и ничего не меняется.
-window.PG_APPCHECK_KEY = window.PG_APPCHECK_KEY || '';
-window.pgInitAppCheck = async function (app) {
-  const key = window.PG_APPCHECK_KEY; if (!key || !app || app.__pgAppCheck) return; app.__pgAppCheck = true;
-  try { const AC = await import('https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check.js');
-    AC.initializeAppCheck(app, { provider: new AC.ReCaptchaV3Provider(key), isTokenAutoRefreshEnabled: true });
-  } catch (e) { console.warn('App Check не запустился (без интернета это нормально):', e); }
+// Ключ САЙТА reCAPTCHA (публичный, не секретный); он же указан в консоли Firebase: App Check → Apps → Fraud Defense (бывший reCAPTCHA Enterprise). С пустым ключом защита выключена.
+window.PG_APPCHECK_KEY = window.PG_APPCHECK_KEY || '6LdtBE8uAAAAAAmMN46WjGIExqRxysYCDjpBmsng';
+window.pgInitAppCheck = function (app) {
+  const key = window.PG_APPCHECK_KEY; if (!key || !app) return Promise.resolve();
+  // На странице Firebase подключают несколько модулей: все ждут один и тот же запуск, иначе второй успел бы обратиться к базе без отметки App Check.
+  if (!app.__pgAppCheck) app.__pgAppCheck = (async () => {
+    try { const AC = await import('https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check.js');
+      AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(key), isTokenAutoRefreshEnabled: true });
+    } catch (e) { console.warn('App Check не запустился (без интернета это нормально):', e); }
+  })();
+  return app.__pgAppCheck;
 };
 
 // Когда вместо меню открывается сама игра, страница поднимается наверх: иначе на телефоне прокрутка меню сохраняется и верх доски оказывается обрезан.
