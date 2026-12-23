@@ -3592,7 +3592,18 @@ function createLive(cfg) {
         // между своим ходом и стартом реального расчёта хода бота — теперь второй запрос просто ждёт
         // своей очереди вместо того, чтобы вмешаться в чужой расчёт.
         let sfQueue = Promise.resolve();
+        // Позиция для движка вместе со всеми ходами партии: по одному FEN он не видит повторений и мог случайно допустить ничью.
+        function sfPositionCommand(fen) {
+            try {
+                const start = historyFens[0], g = new Chess(start), uci = [];
+                for (const san of historySAN) { const m = g.move(san); if (!m) return 'position fen ' + fen; uci.push(m.from + m.to + (m.promotion || '')); }
+                if (g.fen() !== fen) return 'position fen ' + fen;
+                return 'position ' + (start === STARTING_FEN_UCI ? 'startpos' : 'fen ' + start) + (uci.length ? ' moves ' + uci.join(' ') : '');
+            } catch (e) { return 'position fen ' + fen; }
+        }
+        const STARTING_FEN_UCI = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
         function sfGetBestMove(fen, level) {
+            const position = sfPositionCommand(fen);
             const cfg = levelConfig[level] || levelConfig[3];
             const run = () => initStockfish().then((engine) => {
                 return new Promise((resolve) => {
@@ -3605,7 +3616,7 @@ function createLive(cfg) {
                         }
                     };
                     engine.sendCommand('setoption name Skill Level value ' + cfg.skill);
-                    engine.sendCommand('position fen ' + fen);
+                    engine.sendCommand(position);
                     engine.sendCommand('go movetime ' + cfg.moveTime);
                 });
             });
@@ -3853,6 +3864,7 @@ function createLive(cfg) {
 
         function resetGameState() {
             if (window.PGChat) PGChat.detach();
+            closePromotion();
             game = new Chess();
             draggedPos = null;
             viewIndex = -1;
@@ -4616,7 +4628,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.10.10 · 13 ноября 2026';
+        const BUILD = '2.10.11 · 23 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'; } });
@@ -5339,12 +5351,13 @@ function createLive(cfg) {
 
             if (game.turn() !== userCol) return; // на всякий случай — не наш ход
 
+            chargeClock();
             const move = game.move({ from: pending.from, to: pending.to, promotion: pending.promotion });
             if (move) {
                 lastMoveSquares = { from: move.from, to: move.to };
                 playSound(move);
                 timers[userCol] += inc;
-                lastTickAt = null;
+                lastTickAt = Date.now();
                 historyFens.push(game.fen());
                 historySAN.push(move.san);
                 viewIndex = -1;
@@ -5380,7 +5393,44 @@ function createLive(cfg) {
             }, () => { clearChessPending(); draggedPos = null; render(); });
         }
 
-        function attemptMove(pos, confirmed) {
+        // ---------- выбор фигуры при превращении пешки ----------
+        let promoOverlay = null;
+        function closePromotion() { if (promoOverlay) { document.removeEventListener('keydown', promoOverlay._onKey); promoOverlay.remove(); promoOverlay = null; } }
+        function isPromotionMove(from, to) {
+            if (!from) return false;
+            const g = new Chess(currentDisplayedFen()), p = g.get(from);
+            return !!p && p.type === 'p' && g.moves({ square: from, verbose: true }).some((m) => m.to === to && m.promotion);
+        }
+        function askPromotion(from, to) {
+            closePromotion();
+            const fen = currentDisplayedFen(), color = new Chess(fen).get(from).color;
+            if (piecesBySquare[from]) positionPieceEl(piecesBySquare[from].el, from, true);      // пешка ждёт на месте, пока фигура не выбрана
+            clearHints(); draggedPos = null;
+            const ov = document.createElement('div'); ov.id = 'promo-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'В какую фигуру превратить пешку?');
+            ov.style.cssText = 'position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,24,18,.45)';
+            const box = document.createElement('div'); box.style.cssText = 'display:flex;gap:4px;padding:8px;background:#E9E6D6;border:1px solid #B7BAA5;box-shadow:0 12px 40px rgba(0,0,0,.35)';
+            [['q', 'Ферзь'], ['r', 'Ладья'], ['b', 'Слон'], ['n', 'Конь']].forEach(([t, name]) => {
+                const b = document.createElement('button'); b.type = 'button'; b.dataset.promo = t; b.title = name; b.setAttribute('aria-label', name);
+                b.style.cssText = 'width:clamp(52px,17vw,76px);aspect-ratio:1;padding:0;border:1px solid #B7BAA5;cursor:pointer;background:#C9D0B4 center/88% no-repeat';
+                b.style.backgroundImage = `url(${pieceImgs[color === 'w' ? t.toUpperCase() : t]})`;
+                b.onclick = (e) => {
+                    e.stopPropagation(); closePromotion();
+                    if (gameOver && !analysisFreePlay) return;
+                    if (currentDisplayedFen() !== fen) { render(); return; }      // пока выбирали, позиция изменилась
+                    draggedPos = from; attemptMove(to, true, t);
+                };
+                box.appendChild(b);
+            });
+            ov.appendChild(box);
+            ov.onclick = (e) => { e.stopPropagation(); if (e.target === ov) closePromotion(); };      // мимо фигур — отмена хода
+            ov._onKey = (e) => { if (e.key === 'Escape') closePromotion(); };
+            document.addEventListener('keydown', ov._onKey);
+            document.getElementById('board-container').appendChild(ov); promoOverlay = ov;
+            box.firstChild.focus({ preventScroll: true });
+        }
+
+        function attemptMove(pos, confirmed, promotion) {
+            if (!promotion && !tutorMode && isPromotionMove(draggedPos, pos)) { askPromotion(draggedPos, pos); return; }      // выбор фигуры заменяет и подтверждение хода
             if (!confirmed && !analysisFreePlay && !tutorMode && draggedPos && PGS.get().confirm) { askChessConfirm(draggedPos, pos); return; }
             // Если мы сделали ход, находясь в просмотре истории (viewIndex !== -1), —
             // обрезаем историю до этой точки и продолжаем партию новой веткой (как анализ на Lichess).
@@ -5392,13 +5442,17 @@ function createLive(cfg) {
             }
 
             const resolvedPos = resolveCastleTarget(game, draggedPos, pos);
-            const move = game.move({ from: draggedPos, to: resolvedPos, promotion: 'q' });
+            if (!analysisFreePlay && !tutorMode) {
+                chargeClock();
+                if (timers[userCol] <= 0 && game.turn() === userCol && !gameOver) { draggedPos = null; clearHints(); tick(); render(); return; }      // время уже вышло
+            }
+            const move = game.move({ from: draggedPos, to: resolvedPos, promotion: promotion || 'q' });
             if (move) {
                 lastMoveSquares = { from: move.from, to: move.to };
                 playSound(move);
                 if (!analysisFreePlay) {
                     timers[userCol] += inc;
-                    lastTickAt = null;
+                    lastTickAt = Date.now();
                 }
                 historyFens.push(game.fen());
                 historySAN.push(move.san);
@@ -5550,6 +5604,7 @@ function createLive(cfg) {
                 const from = uciMove.slice(0, 2);
                 const to = uciMove.slice(2, 4);
                 const promotion = uciMove.length > 4 ? uciMove[4] : 'q';
+                chargeClock();
                 const move = game.move({ from, to, promotion });
                 if (!move) { checkGameOver(); return; }
                 lastMoveSquares = { from: move.from, to: move.to };
@@ -5557,7 +5612,7 @@ function createLive(cfg) {
                 arrows = [];
                 playSound(move);
                 timers[userCol === 'w' ? 'b' : 'w'] += inc;
-                lastTickAt = null;
+                lastTickAt = Date.now();
                 historyFens.push(game.fen());
                 historySAN.push(move.san);
                 viewIndex = -1;
@@ -5610,30 +5665,41 @@ function createLive(cfg) {
             return base;
         }
 
+        // Списывает с часов ходящего реально прошедшее время, вместе с долями секунды. Вызывается на каждом тике и прямо перед ходом.
+        function chargeClock() {
+            if (gameOver || historySAN.length === 0) { lastTickAt = null; return; }      // часы стоят до первого хода партии
+            const now = Date.now();
+            if (lastTickAt) {
+                const el = Math.max(0, (now - lastTickAt) / 1000);
+                // Партия с компьютером: если страница «спала» (телефон заблокирован, вкладка заморожена), часы стоят на паузе. По сети время идёт всегда.
+                if (gameMode === 'online' || el < 3) timers[game.turn()] -= el;
+            }
+            lastTickAt = now;
+        }
+
+        // У соперника по сети вышло время по НАШИМ часам. Если страница спала, он мог давно сходить, а мы об этом ещё не знаем —
+        // поэтому сначала сверяемся с сервером и только потом засчитываем победу.
+        let timeoutCheckAt = 0;
+        function claimOnlineTimeout() {
+            if (Date.now() - timeoutCheckAt < 2000) return;
+            timeoutCheckAt = Date.now();
+            const id = onlineGameId, side = game.turn();
+            window.OnlineChess.peekGame(id).then((d) => {
+                if (!d || id !== onlineGameId || gameOver || gameMode !== 'online') return;
+                if (d.moveNumber > onlineMoveNumber || d.status === 'finished') { handleOnlineGameUpdate(d); return; }
+                if (game.turn() === side && timers[side] <= 0) endGame('Победа по времени', 'win');
+            }).catch(() => {});
+        }
+
         function tick() {
             if (gameOver) return;
             if (historySAN.length === 0) return; // часы стоят на месте до первого хода партии
             if (game.game_over()) { checkGameOver(); return; }
 
-            const now = Date.now();
+            chargeClock();
             const activeColor = game.turn();
-            const elapsedSinceLastTick = lastTickAt ? (now - lastTickAt) / 1000 : 0;
-
-            // Уменьшаем целую секунду активному игроку только когда реально прошла секунда —
-            // это не даёт счётчику "уплывать" при долгой игре с интервалом 100мс.
-            if (elapsedSinceLastTick >= 1) {
-                timers[activeColor] -= 1;
-                lastTickAt = now;
-            } else if (!lastTickAt) {
-                lastTickAt = now;
-            }
-
-            // Точный остаток времени активного игрока с учётом доли секунды, прошедшей с последнего целого тика
-            const activeRemainder = lastTickAt ? (now - lastTickAt) / 1000 : 0;
-            const activePreciseTime = Math.max(0, timers[activeColor] - activeRemainder);
-
-            const topTime = (topColor() === activeColor) ? activePreciseTime : timers[topColor()];
-            const bottomTime = (bottomColor() === activeColor) ? activePreciseTime : timers[bottomColor()];
+            const topTime = Math.max(0, timers[topColor()]);
+            const bottomTime = Math.max(0, timers[bottomColor()]);
 
             const topShowTenths = topColor() === activeColor && topTime < 10;
             const bottomShowTenths = bottomColor() === activeColor && bottomTime < 10;
@@ -5645,8 +5711,9 @@ function createLive(cfg) {
             document.getElementById('t-top').parentElement.classList.toggle('low-time-bg', topShowTenths);
             document.getElementById('t-bottom').parentElement.classList.toggle('low-time-bg', bottomShowTenths);
 
-            if (timers[activeColor] <= 0 && activePreciseTime <= 0) {
+            if (timers[activeColor] <= 0) {
                 const userLost = activeColor === userCol;
+                if (gameMode === 'online' && !userLost) { claimOnlineTimeout(); return; }
                 endGame(userLost ? 'Поражение по времени' : 'Победа по времени', userLost ? 'loss' : 'win');
             }
         }
@@ -5671,7 +5738,7 @@ function createLive(cfg) {
         let suppressOnlineReport = false; // true, когда результат уже пришёл ОТ соперника — не отправляем его обратно
 
         function endGame(message, resultCode) {
-            gameOver = true; curClear();
+            gameOver = true; curClear(); closePromotion();
             lastEndedGameMessage = message;
             lastEndedGameResultCode = resultCode;
             if (gameTickInterval) clearInterval(gameTickInterval);
