@@ -8,15 +8,32 @@
   const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${body}</svg>`;
   function board(light, dark, n, c) { let o = rect(0, 0, n * c, n * c, light); for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if ((r + k) % 2) o += rect(k * c, r * c, c, c, dark); return `<g shape-rendering="crispEdges">${o}</g>`; }
   const letters = (rows, cell, fn) => rows.map((row, r) => [...row].map((ch, c) => (ch === '.' ? '' : fn(ch, r, c, c * cell, r * cell))).join('')).join('');
+  // часть рисунка, которая оживает, когда на карточку навели мышь (стили — .an в pg-theme.css)
+  const an = (b, st, cls) => `<g class="an${cls ? ' ' + cls : ''}"${st ? ` style="${st}"` : ''}>${b}</g>`;
+  const SUIT = ['M50 4C58 24 94 44 94 66c0 15-12 23-22 23-8 0-14-4-18-10 0 8 3 13 8 17H38c5-4 8-9 8-17-4 6-10 10-18 10C18 89 6 81 6 66 6 44 42 24 50 4z', 'M50 94C40 76 6 60 6 33 6 18 17 8 29 8c10 0 17 6 21 15 4-9 11-15 21-15 12 0 23 10 23 25 0 27-34 43-44 61z', 'M50 5a21 21 0 0 1 19 30 21 21 0 1 1-15 37c0 10 3 18 9 24H37c6-6 9-14 9-24a21 21 0 1 1-15-37A21 21 0 0 1 50 5z', 'M50 4L88 50 50 96 12 50z'];
+  const pip = (s, x, y, w, col) => `<path d="${SUIT[s]}" fill="${col}" transform="translate(${x} ${y}) scale(${w / 100})"/>`;
+  const card = (x, y, w, r, s) => { const h = w * 1.42, col = s & 1 ? '#C42B2B' : '#22272C'; return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.1}" fill="#FFFEFA" stroke="#1B2420" stroke-opacity=".5" stroke-width="1"/><text x="${x + w * 0.09}" y="${y + w * 0.4}" fill="${col}" style="${F};font-size:${w * 0.42}px;font-weight:800;letter-spacing:-.05em">${r}</text>` + pip(s, x + w * 0.62, y + w * 0.1, w * 0.3, col) + pip(s, x + w * 0.22, y + w * 0.66, w * 0.56, col); };
   const ART = {
+    klondike() {      // дома вверху, внизу столбцы с чередованием цветов; туз пик уходит в свой дом
+      const w = 44, X = (i) => 2 + i * 50.6, slot = (x, y) => `<rect x="${x}" y="${y}" width="${w}" height="${w * 1.42}" rx="4.4" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6"/>`; let o = slot(X(0), 2) + pip(0, X(0) + 11, 22, 22, 'rgba(255,255,255,.55)') + card(X(1), 2, w, '2', 1) + card(X(2), 2, w, 'Т', 2) + card(X(3), 2, w, '3', 3);
+      const cols = [[['К', 1], ['Д', 2], ['В', 3]], [['10', 0], ['9', 1], ['8', 2]], [['В', 2], ['10', 3]], [['7', 1], ['6', 0], ['5', 3]]]; cols.forEach((c, i) => c.forEach(([r, s], k) => { o += card(X(i), 82 + k * 21, w, r, s); }));
+      return svg(200, 190, o + an(card(X(2), 82 + 42, w, 'Т', 0), '--dx:-101.2px;--dy:-122px'));
+    },
+    spider() {      // веер одной масти: от короля до девятки
+      const R = ['9', '10', 'В', 'Д', 'К'], w = 68; return svg(200, 200, R.slice().reverse().map((r, i) => `<g class="an fan" style="--a:${(i - 2) * 16}deg;--b:${(i - 2) * 20}deg">${card(100 - w / 2, 34, w, r, 0)}</g>`).join(''));
+    },
+    dice() {      // случайная игра
+      const die = (x, y, w, p, rot, col, ink) => `<g transform="rotate(${rot} ${x + w / 2} ${y + w / 2})"><rect x="${x}" y="${y}" width="${w}" height="${w}" rx="${w * 0.2}" fill="${col}"/>${p.map(([a, b]) => `<circle cx="${x + a * w}" cy="${y + b * w}" r="${w * 0.085}" fill="${ink}"/>`).join('')}</g>`; const q = 0.25, m = 0.5, z = 0.75;
+      return svg(200, 200, an(die(16, 62, 98, [[q, q], [z, q], [m, m], [q, z], [z, z]], -12, '#FFFEFA', '#2A2E24'), '', 'roll') + an(die(104, 20, 76, [[q, q], [m, m], [z, z]], 14, '#E9573F', '#FFFEFA'), '', 'roll2'));
+    },
     chess() {      // испанская партия после 3. Bb5
       let o = board('#E4EFD9', '#5B9A7D', 8, 25);
-      'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R'.split('/').forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) { c += +ch; continue; } o += `<image href="${PIECES[ch]}" x="${c * 25 + 1}" y="${r * 25 + 1}" width="23" height="23"/>`; c++; } });
+      'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R'.split('/').forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) { c += +ch; continue; } const im = `<image href="${PIECES[ch]}" x="${c * 25 + 1}" y="${r * 25 + 1}" width="23" height="23"/>`; o += r === 1 && c === 0 ? an(im, '--dy:25px') : im; c++; } });
       return svg(200, 200, o);
     },
     draughts() {      // русские шашки после 1. c3-d4 d6-c5
       let o = board('#FBE9DA', '#CF6A58', 8, 25);
-      const man = (r, c, w) => { const x = c * 25 + 12.5, y = r * 25 + 12.5; o += `<circle cx="${x}" cy="${y}" r="10" fill="${w ? '#FFFDF6' : '#2A2320'}" stroke="${w ? '#7A3A31' : '#120D0B'}" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${w ? '#D9B7A6' : '#5A4C46'}" stroke-width="1.2"/>`; };
+      const man = (r, c, w) => { const x = c * 25 + 12.5, y = r * 25 + 12.5, mv = r === 5 && c === 4; if (mv) o += '<g class="an" style="--dx:25px;--dy:-25px">'; o += `<circle cx="${x}" cy="${y}" r="10" fill="${w ? '#FFFDF6' : '#2A2320'}" stroke="${w ? '#7A3A31' : '#120D0B'}" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${w ? '#D9B7A6' : '#5A4C46'}" stroke-width="1.2"/>`; if (mv) o += '</g>'; };
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) { if (r < 3 && !(r === 2 && c === 3)) man(r, c, false); if (r > 4 && !(r === 5 && c === 2)) man(r, c, true); }
       man(3, 2, false); man(4, 3, true);
       return svg(200, 200, o);
@@ -26,37 +43,37 @@
       let o = rect(0, 0, 198, 198, '#FFFFFF');
       for (let i = 1; i < 9; i++) if (i % 3) o += rect(i * 22 - 0.5, 0, 1, 198, '#B9CDE4') + rect(0, i * 22 - 0.5, 198, 1, '#B9CDE4');
       for (const i of [0, 66, 132, 198]) o += rect(i - 1, -1, 2, 200, '#143158') + rect(-1, i - 1, 200, 2, '#143158');
-      for (let i = 0; i < 81; i++) { const r = (i / 9) | 0, c = i % 9, given = p[i] !== '0'; o += text(c * 22 + 11, r * 22 + 16.5, z[i], 15, given ? '#143158' : '#4C8FD6', given ? 700 : 500); }
+      for (let i = 0; i < 81; i++) { const r = (i / 9) | 0, c = i % 9, given = p[i] !== '0'; const tx = text(c * 22 + 11, r * 22 + 16.5, z[i], 15, given ? '#143158' : '#4C8FD6', given ? 700 : 500); o += given ? tx : an(tx, `transition-delay:${(r + c) * 22}ms`, 'pop'); }
       return svg(202, 202, `<g transform="translate(2 2)">${o}</g>`);
     },
     crossword() {      // все слова настоящие: вопрос, актер, ветер, кот, рыба, ответ, окно, крот, тигр
       const g = ['.ВОПРОС', 'Р.Т..К.', 'Ы.В..Н.', 'Б.Е.КОТ', 'АКТЕР.И', '....О.Г', '..ВЕТЕР'];
-      return svg(198, 198, `<g transform="translate(1 1)">` + letters(g, 28, (ch, r, c, x, y) => rect(x, y, 28, 28, '#FFFBEA', ' stroke="#2B2208" stroke-width="1.6"') + text(x + 14, y + 20.2, ch, 17, '#2B2208')) + '</g>');
+      return svg(198, 198, `<g transform="translate(1 1)">` + letters(g, 28, (ch, r, c, x, y) => rect(x, y, 28, 28, '#FFFBEA', ' stroke="#2B2208" stroke-width="1.6"' + (r === 0 ? ` class="an key" style="transition-delay:${c * 45}ms"` : '')) + text(x + 14, y + 20.2, ch, 17, '#2B2208')) + '</g>');
     },
     nonogram() {
       const g = ['.##....##.', '####..####', '##########', '##########', '##########', '.########.', '..######..', '...####...', '....##....'], C = 17, L = 26, T = 32, W = 170, H = 153;
       const clue = (l) => (l.match(/#+/g) || []).map((x) => x.length); let o = rect(L, T, W, H, '#FFFFFF');
-      g.forEach((row, r) => { [...row].forEach((ch, c) => { if (ch === '#') o += rect(L + c * C, T + r * C, C, C, '#E0486B'); }); const k = clue(row); k.forEach((n, i) => { o += text(L - 10 - (k.length - 1 - i) * 10, T + r * C + 12.5, n, 11, '#E6EAFF', 600); }); });
+      g.forEach((row, r) => { [...row].forEach((ch, c) => { if (ch === '#') o += rect(L + c * C, T + r * C, C, C, '#E0486B', ` class="an glow" style="transition-delay:${(Math.abs(c - 4.5) + Math.abs(r - 4)) * 30}ms"`); }); const k = clue(row); k.forEach((n, i) => { o += text(L - 10 - (k.length - 1 - i) * 10, T + r * C + 12.5, n, 11, '#E6EAFF', 600); }); });
       for (let c = 0; c < 10; c++) { const k = clue(g.map((r) => r[c]).join('')); k.forEach((n, i) => { o += text(L + c * C + 8.5, T - 6 - (k.length - 1 - i) * 12, n, 11, '#E6EAFF', 600); }); }
       for (let i = 0; i <= 10; i++) { const w = i % 5 ? 0.8 : 2, col = i % 5 ? '#B8C1EE' : '#8C99E0'; o += rect(L + i * C - w / 2, T, w, H, col); if (i < 10) { const v = i % 5 && i !== 9 ? 0.8 : 2; o += rect(L, T + i * C - v / 2, W, v, i % 5 && i !== 9 ? '#B8C1EE' : '#8C99E0'); } }
       return svg(200, 190, o);
     },
     words() {      // шесть зверей: кошка, слон, лиса, волк, мышь, бобр
       const g = ['КОШКА', 'СЛОНВ', 'ЛИСАО', 'МЬБРЛ', 'ЫШОБК'], col = { a: '#176B4D', b: '#2F5FA8', c: '#C9701E', d: '#7A3FA0', e: '#B53A3A', f: '#8A7414' }, m = ['aaaaa', 'bbbbd', 'ccccd', 'eeffd', 'eeffd'];
-      const line = (pts) => `<polyline points="${pts.map(([r, c]) => `${c * 40 + 20},${r * 40 + 20}`).join(' ')}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const line = (pts) => `<polyline points="${pts.map(([r, c]) => `${c * 40 + 20},${r * 40 + 20}`).join(' ')}" class="an line" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
       return svg(200, 200, letters(g, 40, (ch, r, c, x, y) => rect(x + 1, y + 1, 38, 38, col[m[r][c]], ' rx="5"')) + line([[0, 0], [0, 4]]) + line([[1, 0], [1, 3]]) + line([[2, 0], [2, 3]]) + line([[1, 4], [4, 4]]) + line([[3, 0], [4, 0], [4, 1], [3, 1]]) + line([[3, 2], [4, 2], [4, 3], [3, 3]]) + letters(g, 40, (ch, r, c, x, y) => text(x + 20, y + 28, ch, 22, '#fff')));
     },
     code() {      // одинаковое число — одинаковая буква: стол, ключ, луна, нос, оса, час
       const g = ['.СТОЛ', 'К..С.', 'ЛУНА.', 'Ю.О..', 'ЧАС..'], num = { С: 1, Т: 2, О: 3, Л: 4, К: 5, У: 6, Н: 7, А: 8, Ю: 9, Ч: 10 }, open = 'СОЛАК';
-      return svg(202, 202, `<g transform="translate(1 1)">` + letters(g, 40, (ch, r, c, x, y) => { const k = open.includes(ch); return rect(x, y, 40, 40, k ? '#FFF6EE' : '#FFD3B0', ' stroke="#4A1E08" stroke-width="1.8"') + (k ? text(x + 8, y + 12, num[ch], 9.5, '#A5663F', 600) + text(x + 21, y + 31, ch, 23, '#4A1E08') : text(x + 20, y + 28, num[ch], 21, '#A33E0C')); }) + '</g>');
+      return svg(202, 202, `<g transform="translate(1 1)">` + letters(g, 40, (ch, r, c, x, y) => { const k = open.includes(ch); return rect(x, y, 40, 40, k ? '#FFF6EE' : '#FFD3B0', ' stroke="#4A1E08" stroke-width="1.8"') + (k ? text(x + 8, y + 12, num[ch], 9.5, '#A5663F', 600) + text(x + 21, y + 31, ch, 23, '#4A1E08') : an(text(x + 20, y + 28, num[ch], 21, '#A33E0C'), '', 'off') + an(text(x + 20, y + 28.5, ch, 23, '#A33E0C'), '', 'on')); }) + '</g>');
     },
     five() {
       const R = [['ВЕТЕР', '00000'], ['ПИЛОТ', '01000'], ['КАССА', '20002'], ['КНИГА', '22222']], col = ['#59616B', '#D9A62E', '#3E9A5F'];
-      return svg(200, 160, R.map(([w, m], r) => [...w].map((ch, c) => rect(c * 40 + 2, r * 40 + 2, 36, 36, col[+m[c]], ' rx="5"') + text(c * 40 + 20, r * 40 + 27.5, ch, 21, '#fff')).join('')).join(''));
+      return svg(200, 160, R.map(([w, m], r) => [...w].map((ch, c) => (r < 3 ? (b) => b : (b) => an(b, `transition-delay:${c * 60}ms`, 'hop'))(rect(c * 40 + 2, r * 40 + 2, 36, 36, col[+m[c]], ' rx="5"') + text(c * 40 + 20, r * 40 + 27.5, ch, 21, '#fff'))).join('')).join(''));
     },
     sto() {
       const R = [['Палатка', 38], ['Еда', 24], ['Спички', 15], null, null, null];
-      return svg(220, 200, R.map((a, i) => { const y = i * 34; return a ? rect(0, y, 220, 29, '#FFF4D6', ' rx="5"') + `<text x="12" y="${y + 20}" fill="#4B1B43" style="${F};font-size:15px;font-weight:700">${a[0]}</text>` + rect(178, y + 4, 36, 21, '#5C2352', ' rx="4"') + text(196, y + 20, a[1], 14, '#FFD766') : rect(0, y, 220, 29, '#7E3C72', ' rx="5"') + `<circle cx="110" cy="${y + 14.5}" r="10" fill="#FFD766"/>` + text(110, y + 19.5, i + 1, 13.5, '#4B1B43'); }).join(''));
+      return svg(220, 200, R.map((a, i) => { const y = i * 34; return a ? rect(0, y, 220, 29, '#FFF4D6', ' rx="5"') + `<text x="12" y="${y + 20}" fill="#4B1B43" style="${F};font-size:15px;font-weight:700">${a[0]}</text>` + rect(178, y + 4, 36, 21, '#5C2352', ' rx="4"') + text(196, y + 20, a[1], 14, '#FFD766') : rect(0, y, 220, 29, '#7E3C72', ' rx="5"') + `<circle cx="110" cy="${y + 14.5}" r="10" fill="#FFD766"/>` + text(110, y + 19.5, i + 1, 13.5, '#4B1B43') + (i === 3 ? an(rect(0, y, 220, 29, '#FFF4D6', ' rx="5"') + `<text x="12" y="${y + 20}" fill="#4B1B43" style="${F};font-size:15px;font-weight:700">Котелок</text>` + rect(178, y + 4, 36, 21, '#5C2352', ' rx="4"') + text(196, y + 20, 9, 14, '#FFD766'), '', 'on') : ''); }).join(''));
     }
   };
   const paint = () => document.querySelectorAll('[data-art]').forEach((el) => { if (!el.firstChild && ART[el.dataset.art]) el.innerHTML = ART[el.dataset.art](); });

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru" data-game="klondike">
+<head>
+<script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF0E7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Косынка</title>
+<meta name="description" content="Классический пасьянс «Косынка»: по одной или по три карты, расклад дня и проверенные расклады, которые точно сходятся. Работает без интернета.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pep Games">
+<meta property="og:title" content="Косынка — Pep Games">
+<meta property="og:description" content="Классический пасьянс «Косынка»: по одной или по три карты, расклад дня и проверенные расклады, которые точно сходятся. Работает без интернета.">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/klondike.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
+<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
+<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
+<script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png?v=1">
+<link rel="apple-touch-icon" href="icon-192.png?v=1">
+<style>
+:root { --bg:#EEF0E7; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; --cell:#F6F4EB; --sel:#E9C46A; --cs:36px; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; }
+body { font-family:Geologica,system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; min-height:100dvh; display:flex; justify-content:center; align-items:flex-start; padding:12px; padding-top:max(12px, env(safe-area-inset-top)); padding-bottom:max(12px, env(safe-area-inset-bottom)); }
+.serif { font-family:Geologica,system-ui,sans-serif; }
+.hidden { display:none !important; }
+button { font-family:inherit; }
+#menu { margin-top:max(0px, calc(50vh - 380px)); }
+.modal { position:relative; background:var(--k-panel); width:560px; max-width:calc(100vw - 24px); border:1px solid var(--border); box-shadow:0 18px 50px rgba(42,46,36,.10),0 2px 8px rgba(42,46,36,.06); padding-bottom:22px; }
+.back-hub { position:absolute; top:14px; left:16px; font-size:12px; color:var(--muted); text-decoration:none; }
+.brand { text-align:center; font-size:13px; font-weight:600; letter-spacing:3px; text-transform:uppercase; color:var(--green); padding-top:30px; display:flex; align-items:center; justify-content:center; gap:10px; }
+.brand::before,.brand::after { content:''; width:24px; height:1px; background:var(--border); }
+h2 { font-weight:400; font-style:italic; font-size:27px; margin:0; padding:8px 0 6px; text-align:center; }
+.sub { text-align:center; font-size:13.5px; color:var(--muted); margin:0 28px 18px; line-height:1.5; }
+.content { padding:0 28px; }
+.card { display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid var(--border); background:var(--k-surf); padding:12px 14px; margin-bottom:10px; }
+.card b { display:block; font-size:15px; } .card small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; line-height:1.4; }
+.card button { border:none; background:var(--green); color:#fff; font-weight:700; padding:10px 16px; cursor:pointer; white-space:nowrap; font-size:14px; }
+.card.offer { background:#FBF3D6; border-color:#D9C58E; }
+.rec-btn { display:block; width:100%; border:1px dashed var(--border); background:none; color:var(--muted); padding:10px; font-weight:600; font-size:13.5px; cursor:pointer; margin:8px 0; } .rec-btn:hover { color:var(--text); background:var(--k-hover); }
+.title { font-size:13px; color:var(--muted); margin:18px 0 8px; text-align:center; }
+.seg { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--border); } .seg button { border:none; border-right:1px solid var(--border); background:var(--k-surf); padding:10px 4px; cursor:pointer; font-size:13px; color:var(--text); } .seg button:last-child { border-right:none; } .seg button small { display:block; color:var(--muted); font-size:11px; } .seg button.on { background:var(--green); color:#fff; } .seg button.on small { color:#D8E3DB; }
+.big { display:block; width:100%; padding:15px; border:none; font-size:16px; font-weight:700; cursor:pointer; background:var(--green); color:#fff; box-shadow:0 6px 16px rgba(59,93,74,.25); margin-top:16px; }
+table.stats { width:100%; border-collapse:collapse; font-size:13.5px; } table.stats td { border-bottom:1px solid #ECECE2; padding:7px 4px; } table.stats td:last-child { text-align:right; font-weight:700; }
+.ver { font-size:11px; color:var(--k-mu); text-align:center; margin-top:12px; }
+/* ---------- игра ---------- */
+#game { display:flex; flex-direction:column; align-items:center; width:100%; max-width:1060px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; margin-bottom:10px; }
+.tb { border:1px solid var(--border); background:var(--k-panel); padding:8px 12px; font-weight:600; cursor:pointer; font-size:13.5px; color:var(--text); }
+.lv { font-weight:700; font-size:14px; text-align:center; } .lv small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+#timer { font-variant-numeric:tabular-nums; font-weight:700; min-width:52px; text-align:right; }
+#win { position:fixed; inset:0; background:rgba(30,34,28,.45); display:flex; align-items:center; justify-content:center; z-index:40; padding:12px; } #win .modal { padding:0 28px 22px; text-align:center; }
+#win .big-num { font-size:40px; font-weight:800; color:var(--navy); margin:6px 0; } #win .lines { font-size:14px; color:var(--muted); line-height:1.7; }
+#toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2A2E24; color:#fff; padding:10px 16px; font-size:14px; z-index:60; opacity:0; transition:opacity .2s; pointer-events:none; max-width:calc(100vw - 30px); text-align:center; } #toast.show { opacity:1; }
+@media (max-width:560px) { body { padding:8px; } }
+/*PGDARK-VARS*/
+:root{--k-bg:#EEF0E7;--k-panel:#FDFDFA;--k-surf:#F3F2EA;--k-hover:#EAEADF;--k-line:#D9DBCC;--k-line2:#B7BAA5;--k-tx:#2A2E24;--k-mu:#6E7568;--k-mu2:#7B7F70;--k-gt:#3B5D4A;--k-rt:#A23B33;--k-nt:#2F3A56;--k-warm:#F3EEDD;--k-acc:#3B5D4A;color-scheme:light}
+html[data-theme="dark"]{--k-bg:#131815;--k-panel:#1C221E;--k-surf:#252C27;--k-hover:#2E372F;--k-line:#39443C;--k-line2:#4D5A50;--k-tx:#E5E9DE;--k-mu:#A5AC9B;--k-mu2:#7E8677;--k-gt:#8CC3A0;--k-rt:#E8887E;--k-nt:#A9B9E0;--k-warm:#2B291E;--k-acc:#3B5D4A;--bg:#131815;--panel:#1C221E;--side-bg:#1C221E;--text:#E5E9DE;--muted:#A5AC9B;--ink-muted:#A5AC9B;--border:#39443C;--highlight:#2B3A2E;--green2:#8CC3A0;color-scheme:dark}
+
+/* кнопки-переключатели и «светлые острова» в тёмной теме */
+html[data-theme="dark"] .pg-sw::after, html[data-theme="dark"] .sw::after, html[data-theme="dark"] .toggle::after { background:#F1F3EA !important; }
+html[data-theme="dark"] img.piece, html[data-theme="dark"] .piece img { filter:none; }
+html[data-theme="dark"] ::selection { background:#3E6B52; color:#fff; }
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { color-scheme:dark; }
+/* судоку: тёмные клетки вместо палитры светлой доски */
+html[data-theme="dark"] .cell { background:#1F2622; border-right-color:#38443B; border-bottom-color:#38443B; }
+html[data-theme="dark"] .cell.alt { background:#262E29; }
+html[data-theme="dark"] .cell.peer { background:color-mix(in srgb, #4C7A5C 34%, #1F2622); }
+html[data-theme="dark"] .cell.alt.peer { background:color-mix(in srgb, #4C7A5C 34%, #262E29); }
+html[data-theme="dark"] .cell.same { background:color-mix(in srgb, #5878B8 42%, #1F2622) !important; }
+html[data-theme="dark"] .cell.sel { background:color-mix(in srgb, #C49A36 46%, #1F2622) !important; }
+html[data-theme="dark"] .cell.wrong { background:color-mix(in srgb, #C0463C 48%, #1F2622) !important; }
+/* кроссворд */
+html[data-theme="dark"] .c.l { background:#222A25; border-color:rgba(229,233,222,.38); box-shadow:0 1px 1px rgba(0,0,0,.4); }
+html[data-theme="dark"] .c.l.aw { background:color-mix(in srgb, #C49A36 30%, #222A25); border-color:rgba(214,180,90,.6); }
+html[data-theme="dark"] .c.l.ac { background:color-mix(in srgb, #C49A36 56%, #222A25); box-shadow:0 0 0 2px #8CC3A0, 0 2px 4px rgba(0,0,0,.45); }
+html[data-theme="dark"] .c.l.bad { background:color-mix(in srgb, #C0463C 46%, #222A25); }
+html[data-theme="dark"] { --navy:#5B76B8; }
+html[data-theme="dark"] .cell .v, html[data-theme="dark"] .c.l .ch { color:#9DB4EE; }
+html[data-theme="dark"] .cell.given .v { color:#EEF1E6; font-weight:700; }
+html[data-theme="dark"] .cell.wrong .v { color:#FF9A8E; }
+html[data-theme="dark"] .cell.hinted .v { color:#8CC3A0; }
+html[data-theme="dark"] #pad button, html[data-theme="dark"] #kb button { background:#252C27; border-color:#39443C; color:#CBD6F2; }
+html[data-theme="dark"] #pad button:disabled, html[data-theme="dark"] #kb button:disabled { color:#5A6760; }
+html[data-theme="dark"] #minimap { background:rgba(28,34,30,.93); border-color:rgba(229,233,222,.45); box-shadow:0 4px 14px rgba(0,0,0,.5); }
+/* шахматная и шашечная доски чуть приглушены, чтобы не слепили */
+html[data-theme="dark"] #board, html[data-theme="dark"] .board, html[data-theme="dark"] #chessboard { filter:brightness(.86) contrast(1.02); }
+/* кружок «чёрных» шашек и подобные тёмные значки не должны сливаться с тёмным фоном */
+html[data-theme="dark"] .side i.b { box-shadow:0 0 0 1px #6B766D; }
+
+html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#7E6F5A;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
+html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#637680;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
+html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#637060;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
+html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;--k-surf:#F2F2F2;--k-hover:#E4E4E4;--k-line:#5C5C5C;--k-line2:#2E2E2E;--k-tx:#000000;--k-mu:#2B2B2B;--k-mu2:#444444;--k-gt:#005A2B;--k-rt:#B00000;--k-nt:#00227A;--k-warm:#FFF3BF;--k-acc:#00552A;--bg:#FFFFFF;--panel:#FFFFFF;--side-bg:#FFFFFF;--text:#000000;--muted:#2B2B2B;--ink-muted:#2B2B2B;--border:#5C5C5C;--green:#00552A;--green2:#005A2B;--navy:#00227A}
+html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
+html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
+html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
+<style>/* 2.11.0: исправления оформления */
+html[data-theme="dark"][data-pal="studio"] .card button[id$="-btn"], html[data-theme="dark"][data-pal="studio"] .card #tut-start { color:#111A2E; } html[data-theme="dark"][data-pal="studio"] .seg button.on small, html[data-theme="dark"][data-pal="studio"] #tut-later { color:#fff; }
+html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var(--k-gt); }
+.card.offer { flex-wrap:wrap; } .card.offer > div:first-child { flex:1 1 190px; }
+html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
+table.stats td { border-bottom-color:var(--border); }
+#board .c.l.cur i, #board .c.l.same i, #codes button.on small { color:#5A4A10; }
+/* тёмная тема: клетки тёмные — светлые буквы на них читаются */
+html[data-theme="dark"] { --cell:#2A332D; --sel:#8A6A1F; }
+html[data-theme="dark"] #board .c.l { background:var(--cell); box-shadow:inset 0 0 0 1px #5E6B60; }
+html[data-theme="dark"] #board .c.l i, html[data-theme="dark"] #codes button small { color:#A5AC9B; }
+html[data-theme="dark"] #board .c.l.same { background:#4D4426; } html[data-theme="dark"] #board .c.l.cur { background:var(--sel); }
+html[data-theme="dark"] #board .c.l.bad { background:#5E2A25; } html[data-theme="dark"] #board .c.l.bad b { color:#FFB4AA; }
+html[data-theme="dark"] #board .c.l.key b, html[data-theme="dark"] #codes button.key b, html[data-theme="dark"] #codes button.ok b { color:#8CC3A0; }
+html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .c.l.cur i { color:#F3E6BE; }
+</style>
+<link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/pg-cards.css?v=546894b1ca">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+</head>
+<body>
+
+<div id="menu" class="modal">
+  <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><div><h2>Косынка</h2><p>Пасьянс, который знают все</p></div><div data-art="klondike"></div></div>
+  <div class="content">
+    <div id="resume-card" class="card hidden"><div><b>Продолжить</b><small id="resume-info"></small></div><button id="resume-btn" type="button">Играть</button></div>
+    <div class="card"><div><b>Расклад дня</b><small id="daily-info"></small></div><button id="daily-btn" type="button">Играть</button></div>
+    <button class="rec-btn" id="pgr-btn" type="button">🏆 Таблица рекордов расклада дня</button>
+    <button class="rec-btn" data-rules="klondike" type="button">📖 Правила и советы</button>
+    <button class="rec-btn" id="tut-btn" type="button">🎓 Обучение (1 минута)</button>
+    <div id="tut-offer" class="card offer hidden"><div><b>Играете впервые?</b><small>Покажем главное на настоящем раскладе — 1 минута</small></div><div style="display:flex;gap:6px"><button id="tut-start" type="button">Начать</button><button id="tut-later" type="button" style="background:none;color:var(--k-mu);border:1px solid var(--k-line)">Не сейчас</button></div></div>
+    <div class="title">Из колоды открывать</div>
+    <div class="seg" id="vars" style="grid-template-columns:repeat(2,1fr)"></div>
+    <button class="big" id="new-btn" type="button">Разложить пасьянс</button>
+    <div class="title">Карты</div>
+    <label class="opt"><span>Только расклады, которые сходятся<small>Проверены программой: решение точно есть</small></span><input type="checkbox" id="sure"></label>
+    <label class="opt"><span>Четыре цвета мастей<small>Бубны синие, трефы зелёные — легче различать</small></span><input type="checkbox" id="deck4"></label>
+    <div class="opt"><span>Рубашка</span><span class="backs" id="backs"><button type="button" data-b="blue" aria-label="Синяя" style="background:#1D4E89"></button><button type="button" data-b="red" aria-label="Красная" style="background:#A63A3A"></button><button type="button" data-b="green" aria-label="Зелёная" style="background:#24634A"></button><button type="button" data-b="gold" aria-label="Золотая" style="background:#9A6A14"></button></span></div>
+    <div class="title">Ваша статистика</div>
+    <table class="stats" id="stats"></table>
+    <div id="sync-row" style="margin-top:16px"></div>
+    <div class="ver" id="ver"></div>
+  </div>
+</div>
+
+<div id="game" class="hidden">
+  <div class="topbar"><button class="tb" id="menu-btn" type="button">← Меню</button><div class="lv" id="lv"></div><div class="rt"><div id="timer">0:00</div><button class="tb" id="pause-btn" type="button" aria-label="Пауза" title="Пауза">❚❚</button></div></div>
+  <div id="table" aria-label="Игровой стол"><div id="pause" class="hidden">Пауза<button type="button" id="pause-go">Продолжить</button></div></div>
+  <div class="cbar">
+    <button type="button" id="undo-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg>Отменить</button>
+    <button type="button" id="hint-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M8.5 15c-2-1.4-3.5-3.4-3.5-6a7 7 0 0 1 14 0c0 2.600-1.500 4.600-3.500 6z"/></svg>Подсказка</button>
+    <button type="button" id="auto-btn" class="go hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Собрать</button>
+    <button type="button" id="again-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800"/><path d="M20 3v5h-5"/></svg>Заново</button>
+    <button type="button" id="deal-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="11" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/></svg>Новый</button>
+  </div>
+</div>
+<div id="win" class="hidden"><div class="modal"><div class="brand" id="w-brand"></div><div class="big-num" id="w-time"></div><div class="lines" id="w-lines"></div><div class="lines" id="pgr-win" style="margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:16px"><button class="big" id="w-again" type="button" style="margin-top:0">Ещё один</button><button class="big light" id="w-menu" type="button" style="margin-top:0;color:var(--k-tx);border:1px solid var(--k-line)">В меню</button></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../shared/pg-cards.js?v=c786855379"></script>
+<script>
+// Номера раскладов, у которых есть решение (проверены программой-решателем): по биту на расклад
+PGCards.start({ game: 'klondike', board: 'kl_', icon: '🃏', back: 'blue', daily: 1, dailyText: 'Один для всех, по одной карте. Точно сходится', names: { one: 'Косынка', daily: 'Расклад дня' },
+  variants: [{ v: 1, name: 'По одной карте', short: 'по одной', sub: 'проще, спокойная игра' }, { v: 3, name: 'По три карты', short: 'по три', sub: 'труднее, классика' }],
+  version: 'Версия 2.17.0 · 23 декабря 2026', total: {"1": 4096, "3": 4096}, solvable: {"1": "xe/+9M6+8/f/P1f5/73/ynl6///f9///Xv97rv/v02b3f+/u3b39c/33/4e99f9j91vff//b+9f/u6f1f31f/vt9t3b523/d9/7/v+895zn//97s3u//P/37v7M13/61/37N/3t///7/37/97//rt777d+uOm9///219q2P3ff/8vW/1q/9/bp97f/d73+/7d5/8e//vX//xv7v/+/4/9+fv2V/P+91/r+v/93nf/8+a5+12q+VGff/2/n0t+e9b+v99/+vfto5fH838l/91/f/9+v8/l/7H/u9/1m/d/X//t/vbfv73Xu/91vT5vf9f99O//vlqnry/Hdbn/23TX/2qd39+/7v/fS//T83u17yJ9//vfdv/z+3f9///t2/353v13/923+/nv7ey/+/s397vo/Sb/34vjf78/L87//J/f71/pvf3u77/97/Lf1zb/+5v/7P5NP+///bm97z7+s79//flT/vd+b9N/+/2+/9n77/v937v++/Nv//v/v3b9t2937/vr8/NPvav1L+ul/v///3/2m379PfvL2/9Av/e+P//e1/fd7/7/v/2+/9Z9z17u+u9ff94/X9w3/3//u/v///u9/+u7v9Xf9/79oXvv+7z/Z9+9Vf/6//t69/c9Gud7/2/7q9//5e9+b/v/v/+73v/91/N+03/v//f3/8=", "3": "w9v/9J9y+/f1P1fZP7//Qj1p/9/P//5+Qv97rv/v82P2b33e/bTtIvn3v6etdd9jUlPef//b2bPfPs33/3Ff/tt9v/87l3/J5X7/u/t/v33/q49HHmyuMv/bF6cv336/bX7t//p+/f7vy79/af/ro/6P9+uvu9/9/j17qlP2ON/uvWfluz/ffpN/f/R7ze+T9539W/vul/3Rrhq/O54jp19v29/Psz1vK7vnf+n//++e5/32y+VKd9/s/n0v+O5b3v/k/+zfsq5fL+v9v3dkOf//+fs/p/+Hxu33k0/d+f+/pJPbrv/W//799/z9v/tfttr/2vn7mn6/H7/p9W0zX/zmV31+flPv+QX+2c220L/bv/q7dcvt5c7atf+/Nebbx3v13dR23+/3u7bx9+f8z17vMVRb/25sjfz8/b0t//5/7/1Ntt//+6790v/NH1z/727m/7P/FPyn77am17z78tLff//nb+vd+b3F/vf2//1v7f/v1n7v//fNnfvv/3cT9N2917///8/NPkSv9veuhv/bvc3V22z7Y/frL+fxAtNsuv/viw6fc7/a///++3tZ5j27vu+9tfy5/Xfw33//XuXn/+7u8/+t7/9Xf9v58u2vr+Z3v59+xNn/63/16//cUHv/5/m/72////e82b/vdvv/L1vT9svdu43f/9/f1/8="} });
+</script>
+</body>
+</html>

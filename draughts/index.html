@@ -8,12 +8,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Pep Draughts</title>
-<meta name="description" content="Шашки 10 × 10 с другом по ссылке или против компьютера. Без регистрации и рекламы — Pep Games.">
+<meta name="description" content="Международные 10 × 10 и русские 8 × 8: с другом по ссылке или против компьютера. Без регистрации и рекламы — Pep Games.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pep Games">
-<meta property="og:title" content="Pep Draughts — международные шашки">
-<meta property="og:description" content="Шашки 10 × 10 с другом по ссылке или против компьютера. Без регистрации и рекламы — Pep Games.">
-<meta property="og:image" content="https://pepdominator.github.io/pep-chess/og.png">
+<meta property="og:title" content="Шашки — Pep Games">
+<meta property="og:description" content="Международные 10 × 10 и русские 8 × 8: с другом по ссылке или против компьютера. Без регистрации и рекламы — Pep Games.">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/draughts.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -75,10 +75,10 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 <script>window.PG_DRAUGHTS = true;</script>
 <script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
 <script src="../shared/pg-chat.js?v=e247e19a25"></script>
-<script src="../shared/pg-sync.js?v=40efd2924f"></script>
+<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
 <script src="../shared/pg-friends.js?v=7ab5c42667"></script>
-<script src="../shared/pg-ach.js?v=0618617cab"></script>
-<script src="../shared/pg-rules.js?v=68ba8b7a41"></script>
+<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=4">
@@ -109,6 +109,8 @@ input[type=text] { width:100%; background:var(--k-surf); border:1px solid var(--
 input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:0 0 0 3px rgba(59,93,74,.15); }
 .presets { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:6px; }
 .btn-s { background:var(--k-surf); border:1px solid var(--border); color:var(--muted); font-size:13px; padding:7px 4px; cursor:pointer; font-family:inherit; }
+.my-row { display:flex; gap:12px; margin-top:12px; } .my-row.hidden { display:none; } .my-row label { flex:1; font-size:13px; color:var(--muted); }
+.my-row input { display:block; width:100%; margin-top:6px; box-sizing:border-box; background:var(--k-surf); color:var(--text); border:1px solid var(--border); border-radius:12px; padding:11px 14px; font:600 16px Geologica,system-ui,sans-serif; } .my-row input:focus { outline:none; border-color:var(--g,var(--green)); }
 .btn-s:hover { background:var(--k-hover); }
 .btn-s.active { background:var(--green); color:#fff; border-color:var(--green); }
 .levels { display:flex; border:1px solid var(--border); background:var(--k-surf); }
@@ -277,8 +279,8 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 @media (max-width:480px) { .acc-bar { padding-top:42px; } }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=d258fa3170">
-<script src="../shared/pg-art.js?v=442192a10d" defer></script>
+<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
 <div id="boot-loader">Загрузка партии…</div>
@@ -299,6 +301,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
       <input type="text" id="nick" placeholder="Вы" maxlength="20" autocomplete="off">
       <div class="title">Время на партию</div>
       <div class="presets" id="presets"></div>
+      <div id="my-row" class="my-row hidden"><label>Минут на партию<input type="number" inputmode="numeric" id="my-min" min="1" max="999"></label><label>Секунд за ход<input type="number" inputmode="numeric" id="my-inc" min="0" max="999"></label></div>
       <div id="level-box"><div class="title" id="level-title">Сложность (движок Scan 3.1)</div><div class="levels" id="levels"></div></div>
       <div class="title" id="side-title">Сторона</div>
       <div class="sides">
@@ -948,9 +951,13 @@ const rkGame = (v) => (v === 'ru' ? 'ru' : 'draughts');      // рейтинг �
 
 /* ================= настройки меню ================= */
 const PRESETS = [[1,0],[3,2],[5,0],[5,3],[10,0],[10,5],[15,10],[30,0],[30,20],[60,0],[0,0]];
+// выбранное время: готовый вариант или «Свой» — минуты и секунды из полей
+const tcNow = () => (settings.preset === 'my' ? settings.my.slice() : PRESETS[settings.preset] || PRESETS[5]);
 const LEVEL_DEPTH = [1, 2, 3, 5, 7, 9, 12, 16];
-let settings = { preset: 5, level: 3, side: 'r' };
+let settings = { preset: 5, level: 3, side: 'r', my: [10, 5] };
 try { settings = Object.assign(settings, JSON.parse(localStorage.getItem('draughtsSettings') || '{}')); } catch (e) {}
+const clampTc = (m, i) => [Math.min(999, Math.max(1, parseInt(m, 10) || 1)), Math.min(999, Math.max(0, parseInt(i, 10) || 0))];
+settings.my = clampTc(...(Array.isArray(settings.my) ? settings.my : [10, 5])); if (settings.preset !== 'my' && !PRESETS[settings.preset]) settings.preset = 5;
 const saveSettings = () => { try { localStorage.setItem('draughtsSettings', JSON.stringify(settings)); } catch (e) {} };
 let uiMode = 'bot';
 
@@ -958,17 +965,23 @@ PRESETS.forEach(([m, i], idx) => {
   const b = document.createElement('button'); b.className = 'btn-s'; b.textContent = m === 0 ? '∞' : `${m}+${i}`;
   b.onclick = () => { settings.preset = idx; saveSettings(); paintMenu(); }; $('presets').appendChild(b);
 });
+{ const b = document.createElement('button'); b.className = 'btn-s'; b.id = 'preset-my'; b.textContent = 'Свой'; b.title = 'Своё время на партию';
+  b.onclick = () => { settings.preset = 'my'; saveSettings(); paintMenu(); $('my-min').focus({ preventScroll: true }); $('my-min').select(); }; $('presets').appendChild(b);
+  const read = () => { settings.my = clampTc($('my-min').value, $('my-inc').value); settings.preset = 'my'; saveSettings(); paintHint(); };
+  $('my-min').value = settings.my[0]; $('my-inc').value = settings.my[1];
+  for (const id of ['my-min', 'my-inc']) { $(id).oninput = read; $(id).onblur = () => { $('my-min').value = settings.my[0]; $('my-inc').value = settings.my[1]; }; } }
 for (let l = 1; l <= 8; l++) {
   const b = document.createElement('button'); b.className = 'btn-s'; b.textContent = l;
   b.onclick = () => { settings.level = l; saveSettings(); paintMenu(); }; $('levels').appendChild(b);
 }
 document.querySelectorAll('.side').forEach((el) => { el.onclick = () => { settings.side = el.dataset.side; saveSettings(); paintMenu(); }; });
 document.querySelectorAll('#variant button').forEach((b) => { b.onclick = () => { settings.variant = b.dataset.v; saveSettings(); paintMenu(); }; });
+function paintHint() { const [m, i] = tcNow(), c = timeCategory(m, i); $('cat-hint').textContent = c ? 'Рейтинговая категория: ' + CAT_NAME[c] : 'Без часов — партия нерейтинговая'; }
 function paintMenu() {
   { const ru = settings.variant === 'ru'; document.querySelectorAll('#variant button').forEach((b) => b.classList.toggle('on', b.dataset.v === (ru ? 'ru' : 'intl')));
     $('v-title').textContent = ru ? 'Русские шашки' : 'Международные шашки'; $('level-title').textContent = ru ? 'Сложность' : 'Сложность (движок Scan 3.1)';
     document.documentElement.dataset.menuVariant = ru ? 'ru' : 'intl'; }      // урок и предложение урока — про международные: для русских скрыты стилем (они появляются позже меню)
-  [...$('presets').children].forEach((b, i) => b.classList.toggle('active', i === settings.preset));
+  [...$('presets').children].forEach((b, i) => b.classList.toggle('active', i === (settings.preset === 'my' ? PRESETS.length : settings.preset))); show('my-row', settings.preset === 'my');
   [...$('levels').children].forEach((b, i) => b.classList.toggle('active', i + 1 === settings.level));
   document.querySelectorAll('.side').forEach((el) => el.classList.toggle('active', el.dataset.side === settings.side));
   $('tab-bot').classList.toggle('active', uiMode === 'bot'); $('tab-online').classList.toggle('active', uiMode === 'online');
@@ -976,7 +989,7 @@ function paintMenu() {
   $('side-title').textContent = uiMode === 'online' ? 'Ваш цвет' : 'Сторона';
   $('start-btn').textContent = uiMode === 'online' ? 'Создать игру по ссылке' : 'Сыграть с компьютером';
   show('quick-btn', uiMode === 'online'); show('lobby', uiMode === 'online'); show('cat-hint', uiMode === 'online');
-  { const [m, i] = PRESETS[settings.preset], c = timeCategory(m, i); $('cat-hint').textContent = c ? 'Рейтинговая категория: ' + CAT_NAME[c] : 'Без часов — партия нерейтинговая'; }
+  paintHint();
   if (window.__lobby) { if (uiMode === 'online') { window.__lobby.start(); window.__live.start(); } else { window.__lobby.stop(); window.__live.stop(); } }
   show('err', false); if (typeof paintResume === 'function') paintResume();
 }
@@ -1003,7 +1016,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.15.0 · 23 декабря 2026';
+const BUILD = '2.17.0 · 23 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1792,7 +1805,7 @@ function startGame(cfg = { mode: 'bot' }) {
   if (R) { level = R.level; userColor = R.userColor; timed = !!R.timed; incSec = R.incSec || 0; timers = { w: R.timers.w, b: R.timers.b }; curGameId = R.id; }
   else if (mode === 'bot') {
     userColor = settings.side === 'r' ? (Math.random() > 0.5 ? 'w' : 'b') : settings.side;
-    const [m, i] = PRESETS[settings.preset]; timed = m > 0; incSec = i; timers = { w: m * 60, b: m * 60 };
+    const [m, i] = tcNow(); timed = m > 0; incSec = i; timers = { w: m * 60, b: m * 60 };
   } else {
     userColor = cfg.color; timed = cfg.minutes > 0; incSec = cfg.inc;
     timers = { w: (cfg.data && cfg.data.whiteTimeMs != null ? cfg.data.whiteTimeMs : cfg.minutes * 60000) / 1000, b: (cfg.data && cfg.data.blackTimeMs != null ? cfg.data.blackTimeMs : cfg.minutes * 60000) / 1000 };
@@ -2014,7 +2027,7 @@ const tms = (t) => (t == null ? null : (typeof t.toMillis === 'function' ? t.toM
 async function createOnline(open = false) {
   show('err', false);
   if (!(await waitOnline())) return menuError('Не удалось подключиться к серверу сетевой игры. Проверьте интернет.');
-  const [minutes, inc] = PRESETS[settings.preset];
+  const [minutes, inc] = tcNow();
   const hostColor = open || settings.side === 'r' ? (Math.random() > 0.5 ? 'w' : 'b') : settings.side;
   const u = OD().currentUser, key = ratingKeyFor(rkGame(settings.variant), minutes, inc);
   try {
@@ -2076,7 +2089,7 @@ $('inv-ok').onclick = async () => {
 // ----- лобби и быстрый подбор -----
 function joinOpen(id) { return joinGameNow(id, myNick()); }
 $('quick-btn').onclick = async () => {
-  show('err', false); const [minutes, inc] = PRESETS[settings.preset];
+  show('err', false); const [minutes, inc] = tcNow();
   if (!minutes) return menuError('Для поиска соперника выберите партию с часами.');
   if (!(await waitOnline())) return menuError('Не удалось подключиться к серверу сетевой игры.');
   const m = lobby.findMatch({ minutes, inc, variant: settings.variant || 'intl' });

@@ -1,0 +1,243 @@
+// ============ Пасьянсы: правила, стол и управление. Общий модуль «Косынки» и «Паука» ============
+// Партия хранится как номер расклада и список ходов: состояние всегда можно восстановить, отмена — просто на ход короче.
+(function () {
+  'use strict';
+  const RANK = ['Т', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'В', 'Д', 'К'];
+  const SUIT = ['M50 4C58 24 94 44 94 66c0 15-12 23-22 23-8 0-14-4-18-10 0 8 3 13 8 17H38c5-4 8-9 8-17-4 6-10 10-18 10C18 89 6 81 6 66 6 44 42 24 50 4z', 'M50 94C40 76 6 60 6 33 6 18 17 8 29 8c10 0 17 6 21 15 4-9 11-15 21-15 12 0 23 10 23 25 0 27-34 43-44 61z', 'M50 5a21 21 0 0 1 19 30 21 21 0 1 1-15 37c0 10 3 18 9 24H37c6-6 9-14 9-24a21 21 0 1 1-15-37A21 21 0 0 1 50 5z', 'M50 4L88 50 50 96 12 50z'];
+  const svg = (s, c) => `<svg viewBox="0 0 100 100" class="${c || ''}" aria-hidden="true"><path d="${SUIT[s]}"/></svg>`;
+  const rk = (c) => c % 13, st = (c) => ((c % 52) / 13) | 0, red = (c) => (st(c) & 1) === 1;
+  const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const shuffle = (d, seed) => { const r = mulberry(seed >>> 0); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; };
+  const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+  // ---------- правила ----------
+  // Стопка: { c: [номера карт], d: сколько нижних закрыто }. Ход: 'd' — колода, 'откуда,куда,сколько' — перенос.
+  const K = {      // «Косынка»: 0 колода, 1 открытые, 2–5 дома, 6–12 столбцы
+    id: 'klondike', cols: 7, first: 6,
+    deal(no, v) { const d = shuffle(range(52), 1000003 + no * 7919), P = [{ c: d.slice(28), d: 24 }, { c: [], d: 0 }]; for (let i = 0; i < 4; i++) P.push({ c: [], d: 0 }); let p = 0; for (let i = 0; i < 7; i++) { P.push({ c: d.slice(p, p + i + 1), d: i }); p += i + 1; } return { P, v }; },
+    canTake(S, i, k) { const p = S.P[i]; if (i === 0 || k < p.d || k >= p.c.length) return false; return i < 6 ? k === p.c.length - 1 : true; },
+    canPut(S, from, k, to) { if (to === from || to < 2) return false; const a = S.P[from].c[k], n = S.P[from].c.length - k, T = S.P[to].c, t = T[T.length - 1]; if (to < 6) return n === 1 && st(a) === to - 2 && rk(a) === T.length; return T.length ? rk(t) === rk(a) + 1 && red(t) !== red(a) : rk(a) === 12; },
+    apply(S, m) {
+      const P = S.P; if (m === 'd') { const a = P[0], b = P[1]; if (a.c.length) { for (let i = 0; i < S.v && a.c.length; i++) b.c.push(a.c.pop()); } else { a.c = b.c.reverse(); b.c = []; } a.d = a.c.length; return; }
+      const [f, t, n] = m.split(',').map(Number), A = P[f], x = A.c.splice(A.c.length - n, n); P[t].c.push(...x); if (f >= 6 && A.d >= A.c.length) A.d = Math.max(0, A.c.length - 1);
+    },
+    canDraw: (S) => S.P[0].c.length + S.P[1].c.length > 0, won: (S) => S.P[2].c.length + S.P[3].c.length + S.P[4].c.length + S.P[5].c.length === 52,
+    canAuto(S) { return !K.won(S) && S.P.slice(6).every((p) => !p.d) && (S.v === 1 || !(S.P[0].c.length + S.P[1].c.length)); },
+    autoStep(S) { let best = null, br = 99; for (let i = 1; i < 13; i++) { if (i > 1 && i < 6) continue; const p = S.P[i]; if (!p.c.length) continue; const c = p.c[p.c.length - 1]; if (K.canPut(S, i, p.c.length - 1, 2 + st(c)) && rk(c) < br) { br = rk(c); best = `${i},${2 + st(c)},1`; } } return best || (K.canDraw(S) ? 'd' : null); },
+    moves(S) {        // полезные ходы: [ценность, ход]
+      const out = [], P = S.P, need = P.slice(6).some((p) => p.c.length && rk(p.c[p.d]) === 12 && p.d) || (P[1].c.length && rk(P[1].c[P[1].c.length - 1]) === 12);
+      const safe = (c) => { const r = rk(c); if (r < 2) return true; const o = red(c) ? [2, 4] : [3, 5]; return P[o[0]].c.length >= r && P[o[1]].c.length >= r; };
+      for (let i = 1; i < 13; i++) { if (i > 1 && i < 6) continue; const p = P[i]; if (!p.c.length) continue; const top = p.c.length - 1, c = p.c[top];
+        if (K.canPut(S, i, top, 2 + st(c))) out.push([safe(c) ? 100 : i > 5 && p.d === top && p.d ? 88 : 60, `${i},${2 + st(c)},1`]);
+        for (let k = i === 1 ? top : p.d; k <= top; k++) for (let t = 6; t < 13; t++) if (K.canPut(S, i, k, t)) {
+          if (!P[t].c.length && (i > 5 && k === 0)) continue;
+          if (i === 1) out.push([P[t].c.length ? 58 : 64, `1,${t},1`]);
+          else if (k === p.d) { if (p.d) out.push([80 + p.d, `${i},${t},${top - k + 1}`]); else if (need && k === 0) out.push([56, `${i},${t},${top + 1}`]); }
+          else if (K.canPut({ P: P.map((q, z) => (z === i ? { c: q.c.slice(0, k), d: q.d } : q)) }, i, k - 1, 2 + st(p.c[k - 1]))) out.push([54, `${i},${t},${top - k + 1}`]); } }
+      return out.sort((a, b) => b[0] - a[0]);
+    }
+  };
+  const SM = { 1: [0, 0, 0, 0], 2: [0, 1, 0, 1], 4: [0, 1, 2, 3] };
+  const Q = {      // «Паук»: 0 колода, 1 собранные, 2–11 столбцы. Карта = экземпляр*52 + масть*13 + ранг
+    id: 'spider', cols: 10, first: 2,
+    deal(no, v) { const d = shuffle(range(104), 2000003 + v * 100003 + no * 7919).map((i) => SM[v][((i / 13) | 0) % 4] * 13 + (i % 13)), used = {}, ids = d.map((f) => { const n = used[f] = (used[f] || 0) + 1; return (n - 1) * 52 + f; }); const P = [{ c: ids.slice(54), d: 50 }, { c: [], d: 0 }]; let p = 0; for (let i = 0; i < 10; i++) { const n = i < 4 ? 6 : 5; P.push({ c: ids.slice(p, p + n), d: n - 1 }); p += n; } return { P, v }; },
+    canTake(S, i, k) { const p = S.P[i]; if (i < 2 || k < p.d || k >= p.c.length) return false; for (let j = k + 1; j < p.c.length; j++) if (st(p.c[j]) !== st(p.c[j - 1]) || rk(p.c[j]) !== rk(p.c[j - 1]) - 1) return false; return true; },
+    canPut(S, from, k, to) { if (to === from || to < 2) return false; const T = S.P[to].c; return !T.length || rk(T[T.length - 1]) === rk(S.P[from].c[k]) + 1; },
+    clean(S, i) { const p = S.P[i]; for (;;) { const b = p.c.length - 13; if (b < p.d || b < 0 || rk(p.c[b]) !== 12 || !Q.canTake(S, i, b)) break; S.P[1].c.push(...p.c.splice(b, 13)); S.fresh = true; if (p.d >= p.c.length) p.d = Math.max(0, p.c.length - 1); } if (p.d >= p.c.length) p.d = Math.max(0, p.c.length - 1); },
+    apply(S, m) { const P = S.P; S.fresh = false; if (m === 'd') { for (let i = 2; i < 12; i++) P[i].c.push(P[0].c.pop()); P[0].d = P[0].c.length; for (let i = 2; i < 12; i++) Q.clean(S, i); return; } const [f, t, n] = m.split(',').map(Number), A = P[f], x = A.c.splice(A.c.length - n, n); P[t].c.push(...x); Q.clean(S, f); Q.clean(S, t); },
+    canDraw: (S) => S.P[0].c.length > 0 && (S.P.slice(2).every((p) => p.c.length) || S.P.slice(2).reduce((a, p) => a + p.c.length, 0) < 10), won: (S) => S.P[1].c.length === 104, canAuto: () => false,
+    value(S) { let v = S.P[1].c.length / 13 * W[0]; for (const p of S.P.slice(2)) { if (!p.c.length) { v += S.P[0].c.length ? W[1] : W[2]; continue; } v -= p.d * W[3] + (p.d ? W[4] : 0); let run = 1; for (let k = p.d + 1; k < p.c.length; k++) { const a = p.c[k - 1], b = p.c[k]; if (st(a) === st(b) && rk(b) === rk(a) - 1) { run++; v += W[5] + run * W[6]; } else { run = 1; if (rk(b) === rk(a) - 1) v += W[7]; else v -= W[8] + (k - p.d) * W[9]; } } if (!p.d && rk(p.c[0]) === 12) v += W[10]; } return v; },
+    moves(S) {
+      const out = [], v0 = Q.value(S);
+      for (let i = 2; i < 12; i++) { const p = S.P[i]; let em = false; for (let k = p.c.length - 1; k >= p.d && p.c.length && Q.canTake(S, i, k); k--) { em = false; for (let t = 2; t < 12; t++) if (Q.canPut(S, i, k, t)) { if (!S.P[t].c.length) { if (em || k === 0) continue; em = true; }
+        const N = { P: S.P.map((q) => ({ c: q.c.slice(), d: q.d })), v: S.v }, m = `${i},${t},${p.c.length - k}`; Q.apply(N, m); const g = Q.value(N) - v0; if (g > 0.01) out.push([g, m]); } } }
+      return out.sort((a, b) => b[0] - a[0]);
+    }
+  };
+  const W = [1764, 12.3, 13.1, 16.6, 25, 5.52, 14.4, 0.23, 1.69, 0.88, 0.48];      // оценка позиции для подсказок (подобрана автоматически по сыгранным раскладам)
+
+  // ---------- решаемые расклады: биты по номерам ----------
+  const bits = (s) => { const b = atob(s), out = []; for (let i = 0; i < b.length * 8; i++) if (b.charCodeAt(i >> 3) & (128 >> (i & 7))) out.push(i); return out; };
+
+  function start(cfg) {
+    const G = cfg.game === 'spider' ? Q : K, id = G.id, $ = (x) => document.getElementById(x), spider = G === Q;
+    const LS = { stats: id + 'Stats', save: id + 'Save', prefs: id + 'Prefs' }, load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    const sfx = (n) => { try { if (window.PGSfx) PGSfx.play(n); } catch (e) {} };
+    const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 2200); };
+    const fmt = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), p = (n) => String(n).padStart(2, '0'); return (h ? h + ':' + p(m) : m) + ':' + p(s % 60); };
+    const pad = (n) => String(n).padStart(2, '0'), key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, todayKey = () => key(new Date()), dayBefore = (k) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - 1); return key(d); };
+    const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+    const VARS = cfg.variants, NAME = cfg.names, dflt = VARS[0].v, freshStats = () => ({ v: {}, daily: { results: {}, hints: {}, streak: 0, last: null } });
+    const readStats = () => { const s = Object.assign(freshStats(), load(LS.stats, {})); s.daily = Object.assign(freshStats().daily, s.daily); return s; };
+    const lists = {}, solvable = (v) => lists[v] || (lists[v] = bits(cfg.solvable[v]));
+    let prefs = Object.assign({ v: dflt, sure: true, deck: 2, back: '' }, load(LS.prefs, {})), stats = readStats(), S = null, M = null, el = [], slots = [], busy = false, clock = null;
+    if (!VARS.some((x) => x.v === prefs.v)) prefs.v = dflt;
+    const vs = (v) => stats.v[v] || (stats.v[v] = { p: 0, w: 0, bt: 0, bm: 0, run: 0, top: 0 });
+    const paintDeck = () => { const r = document.documentElement; r.dataset.deck = prefs.deck; if (prefs.back) r.dataset.back = prefs.back; else delete r.dataset.back; };
+
+    // ---------- партия ----------
+    const rebuild = () => { S = G.deal(M.no, M.v); for (const m of M.mv) G.apply(S, m); S.fresh = false; };
+    function open(m) { M = m; busy = false; rebuild(); $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden'); if ($('ask')) $('ask').remove(); $('pause').classList.add('hidden'); build(); layout(true); head(); tick(); }
+    function newGame(v, no, o) { o = o || {}; if (no == null) { const L = prefs.sure !== false ? solvable(v) : null; do { no = L ? L[Math.floor(Math.random() * L.length)] : Math.floor(Math.random() * cfg.total[v]); } while (M && M.no === no && M.v === v); } open({ v, no, mv: [], time: 0, hints: 0, undo: 0, daily: !!o.daily, dateKey: o.daily ? todayKey() : null, tutorial: !!o.tutorial, counted: false, done: false }); save(); }
+    function dailyNo(k) { let h = 7; for (const ch of id + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; const L = solvable(cfg.daily); return L[h % L.length]; }
+    const startDaily = () => leave(() => newGame(cfg.daily, dailyNo(todayKey()), { daily: true }));
+    // начатую партию не теряем молча
+    function leave(go) { const sv = M && !M.done ? M : load(LS.save, null); if (!sv || sv.done || sv.tutorial || !sv.mv || sv.mv.length < 5) return go(); ask('Начать новую партию?', 'Начатая партия закончится и не сохранится.', 'Начать новую', go); }
+    function ask(t, p, yes, go) { if ($('ask')) $('ask').remove(); const d = document.createElement('div'); d.id = 'ask'; d.innerHTML = `<div role="dialog" aria-modal="true"><b>${t}</b><p>${p}</p><div class="bt"><button type="button" class="no">Отмена</button><button type="button" class="go">${yes}</button></div></div>`; d.querySelector('.no').onclick = () => d.remove(); d.querySelector('.go').onclick = () => { d.remove(); go(); }; d.onclick = (e) => { if (e.target === d) d.remove(); }; document.body.appendChild(d); d.querySelector('.go').focus(); }
+    function save() { if (!M || M.done || M.tutorial) return; store(LS.save, M); }
+    const paused = () => !$('pause').classList.contains('hidden');
+    function tick() { clearInterval(clock); clock = setInterval(() => { if (!M || M.done || !M.mv.length || document.hidden || paused() || $('game').classList.contains('hidden')) return; M.time++; $('timer').textContent = fmt(M.time); if (M.time % 10 === 0) save(); }, 1000); }
+    function head() {
+      const vn = VARS.find((x) => x.v === M.v); $('lv').innerHTML = `${M.daily ? NAME.daily : M.tutorial ? 'Обучение' : NAME.one + ' · ' + vn.short}<small>ходов: ${M.mv.length}${M.daily ? '' : ` · №\u00a0${M.no + 1}`}</small>`; $('timer').textContent = fmt(M.time);
+      $('undo-btn').disabled = !M.mv.length || M.done; const au = G.canAuto(S) && !M.done; $('auto-btn').classList.toggle('hidden', !au); $('hint-btn').classList.toggle('hidden', au);
+    }
+    function doMove(m, quiet) {
+      if (M.done) return; const free = spider ? S.P[1].c.length : 0; G.apply(S, m); M.mv.push(m); if (!M.counted && !M.tutorial) { M.counted = true; vs(M.v).p++; store(LS.stats, stats); }
+      layout(); head(); if (!quiet) sfx(spider && S.P[1].c.length > free ? 'ok' : m === 'd' ? 'flip' : 'tap'); save(); if (G.won(S)) return finish();
+      if (!quiet) noMoves();
+    }
+    function undo() { if (!M || busy || M.done || !M.mv.length || paused()) return; M.mv.pop(); M.undo++; rebuild(); layout(); head(); save(); }
+    // ходов нет совсем: колода пройдена, полезных переносов не видно
+    function noMoves() {
+      if (G.moves(S).length || (spider && S.P[0].c.length)) return; if (!spider) { const all = S.P[0].c.concat(S.P[1].c); if (S.v === 1 ? all.some((c) => fits(c)) : reach().some((c) => fits(c))) return; if (!all.length && G.canAuto(S)) return; if (S.P.slice(6).some((p) => p.c.length && K.canPut(S, S.P.indexOf(p), p.c.length - 1, 2 + st(p.c[p.c.length - 1])))) return; }
+      toast('Полезных ходов не видно. Отмените несколько ходов или начните расклад заново.', 4200);
+    }
+    const fits = (c) => { for (let t = 2; t < 13; t++) { const T = S.P[t].c, e = T[T.length - 1]; if (t < 6 ? st(c) === t - 2 && rk(c) === T.length : T.length ? rk(e) === rk(c) + 1 && red(e) !== red(c) : rk(c) === 12) return true; } return false; };
+    const reach = () => { const a = S.P[0].c.slice().reverse(), w = S.P[1].c, all = w.concat(a), out = []; for (let p = w.length + S.v; p < all.length + S.v; p += S.v) out.push(all[Math.min(p, all.length) - 1]); for (let p = S.v; p < all.length + S.v; p += S.v) out.push(all[Math.min(p, all.length) - 1]); if (w.length) out.push(w[w.length - 1]); return out.filter((x) => x != null); };
+
+    // ---------- стол ----------
+    let L = null;
+    function build() {
+      const T = $('table'); T.querySelectorAll('.cd,.slot,.cnt').forEach((e) => e.remove()); el = []; slots = []; const add = (cls, h) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = h || ''; T.appendChild(d); return d; };
+      for (let i = 0; i < G.first + G.cols; i++) { if (!spider && i === 1) { slots.push(null); continue; } const s = add('slot' + (i === 0 ? ' stock' : ''), i === 0 ? (spider ? '' : '<span>↻</span>') : !spider && i < 6 ? svg(i - 2) : ''); s.dataset.p = i; slots.push(s); }
+      slots[0].setAttribute('role', 'button'); slots[0].setAttribute('aria-label', 'Колода');
+      for (const p of S.P) for (const c of p.c) { const f = c % 52, r = rk(f), s = st(f), d = add(`cd s${s}${red(f) ? ' red' : ''}${r > 9 ? ' court' : ''}`, `<div class="in"><div class="f"><span class="r">${RANK[r]}</span>${svg(s, 's')}${r > 9 ? `<span class="k">${RANK[r]}</span>` : ''}${svg(s, 'm')}</div><div class="b"></div></div>`); d.dataset.c = c; el[c] = d; }
+      L = { cnt: add('cnt'), done: add('cnt') };
+    }
+    function sizes() {
+      const T = $('table'), W0 = T.clientWidth, H0 = T.clientHeight, n = G.cols, land = W0 > H0 * 1.15; let pad0 = W0 < 520 ? 6 : 16, gap = W0 < 520 ? (spider ? 3 : 5) : 12;
+      let w = Math.floor((W0 - pad0 * 2 - gap * (n - 1)) / n); w = Math.min(w, spider ? 104 : 122, Math.floor(H0 * (land ? 0.17 : 0.2) / 1.42 * (land ? 1.25 : 1))); w = Math.max(w, 24);
+      const h = Math.round(w * 1.42); gap = Math.min(Math.max(gap, (W0 - pad0 * 2 - w * n) / (n - 1)), w * 0.34); const x0 = Math.round((W0 - (w * n + gap * (n - 1))) / 2), y0 = W0 < 520 ? 8 : 16;
+      return { W: W0, H: H0, w, h, gap, x: (i) => Math.round(x0 + i * (w + gap)), y0, y1: y0 + h + (W0 < 520 ? 14 : 22) };
+    }
+    const put = (e, x, y, z) => { e.style.transform = `translate3d(${x}px,${y}px,0)`; e.style.zIndex = z; e._x = x; e._y = y; };
+    function layout(now) {
+      if (!S) return; const z = sizes(), T = $('table'); Object.assign(L, z); T.style.setProperty('--cw', z.w + 'px'); T.style.setProperty('--ch', z.h + 'px'); if (now) { el.forEach((e) => e.classList.add('now')); }
+      const px = spider ? [9, 0] : [0, 1, 3, 4, 5, 6]; L.px = px;
+      const up = (c, on) => { el[c].classList.toggle('up', on); el[c].classList.remove('hint', 'dim', 'cov'); if (!on) el[c].style.removeProperty('--rf'); };
+      slots.forEach((s, i) => { if (!s) return; s.classList.remove('hint'); if (i < G.first) put(s, z.x(px[i]), z.y0, 0); else put(s, z.x(i - G.first), z.y1, 0); });
+      if (spider) {
+        S.P[0].c.forEach((c, k) => { up(c, false); const pile = Math.floor(k / 10); put(el[c], z.x(9) - (pile) * Math.min(9, z.w * 0.2), z.y0, k + 1); });
+        S.P[1].c.forEach((c, k) => { up(c, true); put(el[c], z.x(0) + Math.floor(k / 13) * Math.min(z.w * 0.5, 40), z.y0, k + 1); });
+        L.cnt.textContent = ''; slots[1].style.opacity = S.P[1].c.length ? 0 : 1;
+      } else {
+        S.P[0].c.forEach((c, k) => { up(c, false); put(el[c], z.x(0) + Math.min(3, Math.floor(k / 8)), z.y0 - Math.min(3, Math.floor(k / 8)), k + 1); });
+        const w = S.P[1].c, show = Math.min(S.v === 3 ? 3 : 1, w.length), fan = S.v === 3 ? Math.min(z.w * 0.52, (z.w + z.gap) * 0.47) : 0; w.forEach((c, k) => { up(c, true); const j = k - (w.length - show); put(el[c], z.x(1) + (j > 0 ? j : 0) * fan, z.y0, k + 1); });
+        for (let i = 2; i < 6; i++) S.P[i].c.forEach((c, k) => { up(c, true); put(el[c], z.x(px[i]), z.y0, k + 1); });
+        L.cnt.textContent = S.P[0].c.length || ''; put(L.cnt, z.x(0), z.y0 + z.h - 19, 900); slots[0].style.opacity = S.P[0].c.length + S.P[1].c.length ? 1 : 0.35;
+      }
+      const room = z.H - z.y1 - 10; for (let i = 0; i < G.cols; i++) { const p = S.P[G.first + i], n = p.c.length; if (!n) continue; const ups = n - p.d; let fd = Math.max(z.h * (spider ? 0.1 : 0.13), z.H > 420 ? 8 : 0), fu = Math.max(Math.min(z.h * 0.36, z.w * 0.54), z.H > 420 ? 27 : 0); const need = z.h + fd * p.d + fu * (ups - 1); if (need > room) { fd = Math.max(3, Math.min(fd, (room - z.h - fu * (ups - 1)) / Math.max(1, p.d))); fu = Math.min(fu, (room - z.h - fd * p.d) / Math.max(1, ups - 1)); }      // не помещается: сначала сжимаем закрытые, потом открытые
+        const rf = Math.min(z.w * 0.42, fu * 0.82) + 'px';
+        let y = z.y1; p.c.forEach((c, k) => { up(c, k >= p.d); if (spider && k >= p.d && !G.canTake(S, G.first + i, k)) el[c].classList.add('dim'); if (k < n - 1) { el[c].classList.add('cov'); el[c].style.setProperty('--rf', rf); } else el[c].style.removeProperty('--rf'); put(el[c], z.x(i), Math.round(y), k + 1); y += k < p.d ? fd : fu; }); }
+      if (now) requestAnimationFrame(() => requestAnimationFrame(() => el.forEach((e) => e.classList.remove('now'))));
+    }
+    const where = (c) => { for (let i = 0; i < S.P.length; i++) { const k = S.P[i].c.indexOf(c); if (k >= 0) return [i, k]; } return [-1, -1]; };
+
+    // ---------- управление: касание — сам найдёт место, перетаскивание — куда угодно ----------
+    let drag = null;
+    function down(e) {
+      if (!S || busy || M.done || drag || paused() || (e.button != null && e.button > 0)) return; unhint(); const c = e.target.closest('.cd'), s = e.target.closest('.slot');
+      if (s && +s.dataset.p === 0) { draw(); return; } if (!c) return; const [i, k] = where(+c.dataset.c); if (i === 0) { draw(); return; }
+      if (!G.canTake(S, i, k)) { if (i > 1 && !(spider && i === 1)) nope(c); return; }
+      drag = { i, k, x: e.clientX, y: e.clientY, on: false, ids: S.P[i].c.slice(k), pid: e.pointerId }; try { $('table').setPointerCapture(e.pointerId); } catch (x) {}
+    }
+    function move(e) {
+      if (!drag || e.pointerId !== drag.pid) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) < 7) return;
+      if (!drag.on) { drag.on = true; const under = S.P[drag.i].c[drag.k - 1]; if (under != null) el[under].classList.remove('cov'); drag.at = drag.ids.map((c) => [el[c]._x, el[c]._y]); drag.ids.forEach((c, j) => { el[c].classList.add('drag'); el[c].style.zIndex = 1000 + j; }); } drag.dx = dx; drag.dy = dy;
+      drag.ids.forEach((c, j) => { el[c].style.transform = `translate3d(${drag.at[j][0] + dx}px,${drag.at[j][1] + dy}px,0)`; });
+    }
+    function up(e) {
+      if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; d.ids.forEach((c) => el[c].classList.remove('drag'));
+      if (!d.on) { tap(d.i, d.k); return; } if (e.type === 'pointercancel') { layout(); return; }
+      const bx = d.at[0][0] + d.dx, by = d.at[0][1] + d.dy; let best = -1, bs = 0;
+      for (let t = G.first === 2 ? 2 : 2; t < S.P.length; t++) { if (!G.canPut(S, d.i, d.k, t)) continue; const T = S.P[t].c, e0 = T.length ? el[T[T.length - 1]] : slots[t], w = Math.min(bx, e0._x) + L.w - Math.max(bx, e0._x), h = Math.min(by, e0._y) + L.h * 1.3 - Math.max(by, e0._y); const a = Math.max(0, w) * Math.max(0, h); if (a > bs) { bs = a; best = t; } }
+      if (best < 0 || bs < L.w * L.h * 0.06) { layout(); return; } doMove(`${d.i},${best},${S.P[d.i].c.length - d.k}`);
+    }
+    const nope = (c) => { c.classList.remove('nope'); void c.offsetWidth; c.classList.add('nope'); };
+    function tap(i, k) {
+      const n = S.P[i].c.length - k, a = S.P[i].c[k], ok = []; for (let t = 2; t < S.P.length; t++) if (G.canPut(S, i, k, t)) { const T = S.P[t].c; let v = T.length ? 20 : 5; if (!spider && t < 6) v = i > 1 && i < 6 ? -1 : 50; if (!spider && t >= 6 && i > 1 && i < 6) v = 10; if (spider && T.length && st(T[T.length - 1]) === st(a)) v = 40; if (spider && T.length) { let r = 1, z = T.length - 1; while (z > S.P[t].d && st(T[z]) === st(T[z - 1]) && rk(T[z - 1]) === rk(T[z]) + 1) { z--; r++; } v += r / 20; } if (!T.length && k === 0 && t >= G.first) v = -1; if (v >= 0) ok.push([v, t]); }
+      if (!ok.length) { nope(el[a]); return; } ok.sort((x, y) => y[0] - x[0]); doMove(`${i},${ok[0][1]},${n}`);
+    }
+    function draw() {
+      if (!S || busy || M.done || paused()) return; if (!G.canDraw(S)) { if (spider && S.P[0].c.length) toast('Сначала займите пустые столбцы: раздавать можно, только когда во всех есть карты.', 3000); return; } doMove('d');
+    }
+    const unhint = () => document.querySelectorAll('#table .hint').forEach((x) => x.classList.remove('hint'));
+    function hint() {
+      if (!S || busy || M.done || paused()) return; unhint(); const m = (G.moves(S)[0] || [0, null])[1]; if (!m) { if (G.canDraw(S)) { M.hints++; const top = S.P[0].c.length ? el[S.P[0].c[S.P[0].c.length - 1]] : slots[0]; top.classList.add('hint'); toast(spider ? 'Раздайте карты из колоды' : S.P[0].c.length ? 'Откройте карту из колоды' : 'Переверните колоду'); save(); } else toast(spider && S.P[0].c.length ? 'Займите пустые столбцы и раздайте карты' : 'Полезных ходов не видно — попробуйте отменить несколько ходов', 3000); return; }
+      M.hints++; const [f, t, n] = m.split(',').map(Number); S.P[f].c.slice(-n).forEach((c) => el[c].classList.add('hint')); const T = S.P[t].c; (T.length ? el[T[T.length - 1]] : slots[t]).classList.add('hint'); setTimeout(unhint, 2600); save();
+    }
+    function auto() { if (!S || busy || M.done || !G.canAuto(S)) return; busy = true; const me = M; const step = () => { if (M !== me || M.done) { busy = false; return; } const m = G.autoStep(S); if (!m) { busy = false; head(); return; } doMove(m, true); if (!M.done) setTimeout(step, m === 'd' ? 40 : 75); else busy = false; }; step(); }
+
+    // ---------- конец ----------
+    function finish() {
+      M.done = true; clearInterval(clock); if (M.tutorial) { head(); return; } try { localStorage.removeItem(LS.save); } catch (e) {}
+      const v = vs(M.v), nt = !v.bt || M.time < v.bt, nm = !v.bm || M.mv.length < v.bm; v.w++; v.run++; v.top = Math.max(v.top, v.run); if (nt) v.bt = M.time; if (nm) v.bm = M.mv.length;
+      let first = false; if (M.daily) { const d = stats.daily, k = M.dateKey; if (d.results[k] == null) { first = true; d.results[k] = M.time; d.hints[k] = M.hints; d.streak = d.last === dayBefore(k) ? d.streak + 1 : 1; d.last = k; } } store(LS.stats, stats); head(); sfx('win');
+      if (window.PGA) PGA.event(id, { result: 'win', v: M.v, time: M.time * 1000, moves: M.mv.length, hints: M.hints, undo: M.undo, daily: M.daily, streak: M.daily ? stats.daily.streak : 0 });
+      // карты разбегаются волной
+      const me = M; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.forEach((e, i) => { setTimeout(() => { if (M !== me) return; e.classList.add('up'); const a = i * 2.4, r = Math.min(L.W, L.H) * (0.1 + 0.36 * ((i * 7) % 10) / 10); e.style.transform = `translate3d(${L.W / 2 - L.w / 2 + Math.cos(a) * r * 1.2}px,${L.H / 2 - L.h / 2 + Math.sin(a) * r}px,0) rotate(${(i * 37) % 60 - 30}deg)`; }, 250 + i * 7); });
+      setTimeout(() => { if (M !== me) return; const vn = VARS.find((x) => x.v === me.v); $('w-brand').textContent = 'Пасьянс сошёлся!'; $('w-time').textContent = fmt(me.time);
+        $('w-lines').innerHTML = `${me.daily ? NAME.daily : NAME.one + ' · ' + vn.short} · расклад № ${me.no + 1}<br>Ходов: <b>${me.mv.length}</b>${me.hints ? ` · подсказок: <b>${me.hints}</b>` : ' · без подсказок'}${me.undo ? ` · отмен: <b>${me.undo}</b>` : ''}${nt && v.w > 1 ? '<br><b>Новый рекорд времени!</b>' : nm && v.w > 1 ? '<br><b>Меньше всего ходов!</b>' : ''}${me.daily ? `<br>Серия дней подряд: <b>${stats.daily.streak}</b>` : ''}`;
+        $('pgr-win').innerHTML = ''; const sh = document.querySelector('#win .pgs-share'); if (sh) sh.remove(); if (first && window.PGRec) PGRec.winLine($('pgr-win'), cfg.board + me.dateKey, { time: me.time * 1000, hints: me.hints }); if (me.daily && window.PGShare) PGShare.attach($('pgr-win'), { icon: cfg.icon, title: NAME.daily, date: me.dateKey, time: me.time * 1000, hints: me.hints, extra: `${me.mv.length} ${plural(me.mv.length, 'ход', 'хода', 'ходов')}`, streak: stats.daily.streak, path: id + '/' });
+        $('win').classList.remove('hidden'); $('w-again').focus(); }, 1500);
+    }
+
+    // ---------- меню ----------
+    function showMenu() { save(); if (window.PGTutor && PGTutor.active()) PGTutor.stop(); clearInterval(clock); M = null; S = null; busy = false; drag = null; $('game').classList.add('hidden'); $('win').classList.add('hidden'); $('menu').classList.remove('hidden'); menu(); }
+    function menu() {
+      stats = readStats(); const sv = load(LS.save, null), ok = sv && sv.mv && sv.mv.length && !sv.done; $('resume-card').classList.toggle('hidden', !ok); if (ok) $('resume-info').textContent = `${sv.daily ? NAME.daily : VARS.find((x) => x.v === sv.v).short} · ${sv.mv.length} ${plural(sv.mv.length, 'ход', 'хода', 'ходов')} · ${fmt(sv.time)}`;
+      const dr = stats.daily.results[todayKey()]; $('daily-info').textContent = dr != null ? `Собран сегодня за ${fmt(dr)} ✓ · серия ${stats.daily.streak} дн.` : cfg.dailyText;
+      $('vars').innerHTML = VARS.map((x) => `<button type="button" data-v="${x.v}" class="${x.v === prefs.v ? 'on' : ''}">${x.name}<small>${x.sub}</small></button>`).join(''); $('vars').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.v = +b.dataset.v; store(LS.prefs, prefs); menu(); }; });
+      $('sure').checked = prefs.sure !== false; $('deck4').checked = +prefs.deck === 4; $('backs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.b === (prefs.back || cfg.back)));
+      $('stats').innerHTML = '<tr><th></th><th>Собрано</th><th>Лучшее время</th><th>Меньше ходов</th></tr>' + VARS.map((x) => { const v = stats.v[x.v] || { p: 0, w: 0, bt: 0, bm: 0 }; return `<tr><td>${x.name}</td><td>${v.w} из ${v.p}</td><td>${v.bt ? fmt(v.bt) : '—'}</td><td>${v.bm || '—'}</td></tr>`; }).join('') + `<tr><td>${NAME.daily}: серия</td><td>${stats.daily.streak || 0}</td><td></td><td></td></tr>`;
+      const total = VARS.reduce((a, x) => a + ((stats.v[x.v] || {}).p || 0), 0); let later = false; try { later = !!localStorage.getItem(id + 'TutorLater'); } catch (e) {} $('tut-offer').classList.toggle('hidden', !!(total || ok || later || (window.PGTutor && PGTutor.isDone(id)))); $('ver').textContent = cfg.version;
+    }
+    // ---------- обучение ----------
+    function tutorial() {
+      newGame(dflt, solvable(dflt)[cfg.tutorDeal || 3], { tutorial: true }); const bx = (a, b) => { const t = $('table').getBoundingClientRect(), z = L; return { x: t.left + z.x(a), y: t.top + b, w: 0, h: 0 }; };
+      const cols = () => { const t = $('table').getBoundingClientRect(); return { x: t.left + 2, y: t.top + L.y1 - 6, w: t.width - 4, h: L.h * 2.1 }; }, top = (a, n) => { const p = bx(a, L.y0 - 4); return { x: p.x - 3, y: p.y, w: L.w * n + L.gap * (n - 1) + 6, h: L.h + 8 }; }, cen = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.3 }; };
+      const n0 = () => M && M.mv.filter((m) => m !== 'd').length > 0, dr = () => M && M.mv.includes('d'), demoMove = async (h) => { const m = (G.moves(S)[0] || [])[1]; if (!m) return; const [f, t, n] = m.split(',').map(Number), a = el[S.P[f].c[S.P[f].c.length - n]], T = S.P[t].c, b = T.length ? el[T[T.length - 1]] : slots[t]; await h.path([cen(a), cen(b)], (i) => { if (i === 1) doMove(m); }); }, demoDraw = async (h) => { const c = S.P[0].c; await h.path([cen(el[c[c.length - 1]])], () => doMove('d')); };
+      const table = () => { const r = $('table').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height * 0.55 }; }, bar = () => { const r = document.querySelector('.cbar').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+      const steps = spider ? [
+        { text: 'Это <b>«Паук»</b>. Цель — собрать восемь рядов <b>от короля до туза</b> одной масти. Готовый ряд сам уходит со стола.', target: cols, avoid: table, button: 'Понятно' },
+        { text: 'Карту кладут на карту <b>на единицу старше</b>: девятку — на десятку, валета — на даму. Коснитесь карты, и она сама найдёт место, или перетащите её. Сделайте ход!', target: cols, avoid: table, done: n0, demo: demoMove },
+        { text: 'Когда ходы кончились, раздайте <b>по карте на каждый столбец</b> — коснитесь колоды справа вверху. Пустых столбцов при этом быть не должно.', target: () => { const r = top(9, 1), k = Math.max(0, Math.ceil(S.P[0].c.length / 10) - 1) * Math.min(9, L.w * 0.2); r.x -= k; r.w += k; return r; }, avoid: table, done: dr, demo: demoDraw },
+        { text: 'Внизу — <b>отмена</b> без ограничений и <b>подсказка</b>. Пустой столбец — самое ценное: на него можно положить любую карту. Удачи!', target: bar, avoid: table, button: 'Сыграть' }
+      ] : [
+        { text: 'Это <b>«Косынка»</b>. Цель — собрать четыре масти <b>от туза до короля</b> в «домах» вверху справа.', target: () => top(3, 4), avoid: table, button: 'Понятно' },
+        { text: 'В столбцах карты кладут <b>по убыванию</b>, чередуя цвета: красную девятку — на чёрную десятку. Коснитесь карты, и она сама найдёт место, или перетащите её. Сделайте ход!', target: cols, avoid: table, done: n0, demo: demoMove },
+        { text: 'Когда ходов не видно, откройте карту из <b>колоды</b>. Когда колода кончится, коснитесь ↻ — и по кругу, сколько угодно раз.', target: () => top(0, 2), avoid: table, done: dr, demo: demoDraw },
+        { text: 'На пустой столбец можно положить только <b>короля</b>. Внизу — отмена без ограничений и подсказка. Удачи!', target: bar, avoid: table, button: 'Сыграть' }
+      ];
+      if (window.PGTutor) PGTutor.run({ id, title: 'Обучение', steps, onFinish: () => newGame(dflt), onExit: () => showMenu() });
+    }
+
+    // ---------- кнопки ----------
+    const T = $('table'); T.addEventListener('pointerdown', down); T.addEventListener('pointermove', move); T.addEventListener('pointerup', up); T.addEventListener('pointercancel', up); T.addEventListener('contextmenu', (e) => e.preventDefault());
+    $('new-btn').onclick = () => leave(() => newGame(prefs.v)); $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => { const sv = load(LS.save, null); if (sv) open(sv); }; $('menu-btn').onclick = showMenu;
+    $('undo-btn').onclick = undo; $('hint-btn').onclick = hint; $('auto-btn').onclick = auto; $('again-btn').onclick = () => { if (!M || busy) return; const go = () => { const m = M; if (!m) return; open(Object.assign({}, m, { mv: [], time: 0, hints: 0, undo: 0, done: false, counted: false })); save(); }; if (M.mv.length < 5) go(); else ask('Начать этот расклад заново?', 'Карты вернутся на свои места, время пойдёт сначала.', 'Заново', go); }; $('deal-btn').onclick = () => { if (!M || busy) return; const v = M.v; leave(() => newGame(v)); };
+    $('pause-btn').onclick = () => $('pause').classList.toggle('hidden'); $('pause-go').onclick = () => $('pause').classList.add('hidden');
+    $('w-again').onclick = () => { const v = M ? M.v : prefs.v; newGame(v); }; $('w-menu').onclick = showMenu; $('sure').onchange = (e) => { prefs.sure = e.target.checked; store(LS.prefs, prefs); }; $('deck4').onchange = (e) => { prefs.deck = e.target.checked ? 4 : 2; store(LS.prefs, prefs); paintDeck(); }; $('backs').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.back = b.dataset.b; store(LS.prefs, prefs); paintDeck(); menu(); }; });
+    $('tut-btn').onclick = () => leave(tutorial); $('tut-start').onclick = () => tutorial(); $('tut-later').onclick = () => { try { localStorage.setItem(id + 'TutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
+    document.addEventListener('keydown', (e) => { if ($('game').classList.contains('hidden') || !$('win').classList.contains('hidden') || $('ask')) { if (e.key === 'Escape' && $('ask')) $('ask').remove(); return; } if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'я')) { e.preventDefault(); undo(); } else if (e.ctrlKey || e.metaKey || e.altKey) return; else if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); draw(); } else if (e.code === 'KeyH') hint(); else if (e.code === 'KeyZ' || k === 'backspace') undo(); });
+    let rs = null; addEventListener('resize', () => { if (!S) return; clearTimeout(rs); rs = setTimeout(() => { if (S && !drag && !M.done) layout(true); }, 60); }); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
+    window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if (k === LS.prefs) { prefs = Object.assign(prefs, load(LS.prefs, {})); paintDeck(); } if (k === LS.stats) stats = readStats(); if ($('game').classList.contains('hidden')) menu(); });
+    if (window.PGRec) PGRec.config({ boards: () => { const t = todayKey(), y = dayBefore(t); return [{ id: cfg.board + t, title: 'Сегодня', sub: NAME.daily + ' · ' + t }, { id: cfg.board + y, title: 'Вчера', sub: NAME.daily + ' · ' + y }]; },
+      pending: () => { const d = stats.daily, lim = dayBefore(dayBefore(todayKey())); return Object.keys(d.results).filter((k) => k >= lim && d.hints[k] != null).map((k) => ({ id: cfg.board + k, time: d.results[k] * 1000, hints: d.hints[k] })); }, local: (b) => { const k = b.slice(cfg.board.length), d = stats.daily; return d.results[k] != null && d.hints[k] != null ? { time: d.results[k] * 1000, hints: d.hints[k] } : null; } });
+    if (window.PGSync) PGSync.mountRow($('sync-row'), true);
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    paintDeck(); menu(); if (!document.fonts || !document.fonts.ready) return; document.fonts.ready.then(() => { if (S) layout(true); });
+    window.__cards = { get S() { return S; }, get M() { return M; }, G, newGame, doMove, undo, hint, auto, draw, dailyNo, todayKey, solvable, showMenu, layout, el: (c) => el[c] };
+  }
+  window.PGCards = { start, K, Q };
+})();

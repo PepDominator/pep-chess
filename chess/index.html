@@ -66,10 +66,10 @@ html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-ri
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
     <script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
 <script src="../shared/pg-chat.js?v=e247e19a25"></script>
-<script src="../shared/pg-sync.js?v=40efd2924f"></script>
+<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
 <script src="../shared/pg-friends.js?v=7ab5c42667"></script>
-<script src="../shared/pg-ach.js?v=0618617cab"></script>
-<script src="../shared/pg-rules.js?v=68ba8b7a41"></script>
+<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-512.png?v=4">
@@ -78,9 +78,9 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
     <meta name="description" content="Шахматы с другом по ссылке или против компьютера любой силы. Без регистрации и рекламы — Pep Games.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pep Games">
-<meta property="og:title" content="Pep Chess — сыграем партию?">
+<meta property="og:title" content="Шахматы — сыграем партию?">
 <meta property="og:description" content="Шахматы с другом по ссылке или против компьютера любой силы. Без регистрации и рекламы — Pep Games.">
-<meta property="og:image" content="https://pepdominator.github.io/pep-chess/og.png">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/chess.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -2419,8 +2419,8 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 .side-btn.active .king-icon { color:#fff; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=d258fa3170">
-<script src="../shared/pg-art.js?v=442192a10d" defer></script>
+<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
 <div id="boot-loader">Загрузка партии…</div>
@@ -4785,7 +4785,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.15.0 · 23 декабря 2026';
+        const BUILD = '2.17.0 · 23 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'; } });

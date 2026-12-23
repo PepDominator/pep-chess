@@ -8,20 +8,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Pep Games — шахматы, шашки, судоку и кроссворды</title>
-<meta name="description" content="Шахматы, шашки (международные и русские), судоку, кроссворды, японские кроссворды, «Сто к одному», филворд, ключворд и «Пять букв». С компьютером и по сети — бесплатно, без рекламы и даже без интернета.">
+<meta name="description" content="Шахматы, шашки (международные и русские), косынка, паук, судоку, кроссворды, японские кроссворды, «Сто к одному», филворд, ключворд и «Пять букв». С компьютером и по сети — бесплатно, без рекламы и даже без интернета.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pep Games">
-<meta property="og:title" content="Pep Games — девять игр для ума">
-<meta property="og:description" content="Девять игр для ума — бесплатно и без рекламы: шахматы, шашки, судоку, кроссворды, «Пять букв» и другие. С компьютером, по сети и даже без интернета.">
-<meta property="og:image" content="https://pepdominator.github.io/pep-chess/og.png">
+<meta property="og:title" content="Pep Games — Одиннадцать игр для ума">
+<meta property="og:description" content="Одиннадцать игр для ума — бесплатно и без рекламы: шахматы, шашки, косынка, паук, судоку, кроссворды, «Пять букв» и другие. С компьютером, по сети и даже без интернета.">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/home.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="shared/pg-sync.js?v=40efd2924f"></script>
+<script src="shared/pg-sync.js?v=524de6e5e9"></script>
 <script src="shared/pg-friends.js?v=7ab5c42667"></script>
-<script src="shared/pg-ach.js?v=0618617cab"></script>
-<script src="shared/pg-rules.js?v=68ba8b7a41"></script>
+<script src="shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="preload" href="shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.json">
@@ -216,8 +216,8 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 }
 </style>
 <link rel="preload" href="shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="shared/pg-theme.css?v=d258fa3170">
-<script src="shared/pg-art.js?v=442192a10d" defer></script>
+<link rel="stylesheet" href="shared/pg-theme.css?v=366f07f4b5">
+<script src="shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -233,46 +233,58 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 
   <header class="home-head">
     <h1>Во что сыграем?</h1>
-    <p>Девять игр для ума. Бесплатно, без рекламы и даже без интернета.</p>
+    <p>Одиннадцать игр для ума. Бесплатно, без рекламы и даже без интернета.</p>
   </header>
 
   <main class="games">
-    <a class="game half" data-g="chess" href="chess/" id="card-chess">
+    <a class="game" data-g="chess" href="chess/" id="card-chess">
       <div class="art" data-art="chess"></div>
-      <div class="tx"><h2>Шахматы</h2><p>С компьютером, с другом по ссылке или на рейтинг</p></div>
+      <div class="tx"><h2>Шахматы</h2><p>С компьютером, другом или на рейтинг</p></div>
     </a>
-    <a class="game half" data-g="draughts" href="draughts/" id="card-draughts">
+    <a class="game" data-g="draughts" href="draughts/" id="card-draughts">
       <div class="art" data-art="draughts"></div>
-      <div class="tx"><h2>Шашки</h2><p>Международные 10 × 10 и русские 8 × 8. С компьютером и по сети</p></div>
+      <div class="tx"><h2>Шашки</h2><p>Международные и русские, с другом и компьютером</p></div>
     </a>
-    <a class="game full-m" data-g="crossword" href="crossword/" id="card-crossword">
+    <a class="game" data-g="klondike" href="klondike/" id="card-klondike">
+      <div class="art" data-art="klondike"></div>
+      <div class="tx"><h2>Косынка</h2><p>Пасьянс, который знают все</p><span class="day" id="day-klondike">Расклад дня</span></div>
+    </a>
+    <a class="game" data-g="spider" href="spider/" id="card-spider">
+      <div class="art" data-art="spider"></div>
+      <div class="tx"><h2>Паук</h2><p>Пасьянс на две колоды</p><span class="day" id="day-spider">Паук дня</span></div>
+    </a>
+    <a class="game" data-g="crossword" href="crossword/" id="card-crossword">
       <div class="art" data-art="crossword"></div>
-      <div class="tx"><h2>Кроссворды</h2><p>От разминки на 6 слов до суперкроссворда на 150</p><span class="day" id="day-crossword">Кроссворд дня</span></div>
+      <div class="tx"><h2>Кроссворды</h2><p>От разминки до суперкроссворда на 150 слов</p><span class="day" id="day-crossword">Кроссворд дня</span></div>
     </a>
     <a class="game" data-g="sudoku" href="sudoku/" id="card-sudoku">
       <div class="art" data-art="sudoku"></div>
-      <div class="tx"><h2>Судоку</h2><p>Обычное 9 × 9 и большое 12 × 12</p><span class="day" id="day-sudoku">Судоку дня</span></div>
+      <div class="tx"><h2>Судоку</h2><p>Обычное 9&nbsp;×&nbsp;9 и большое 12&nbsp;×&nbsp;12</p><span class="day" id="day-sudoku">Судоку дня</span></div>
     </a>
     <a class="game" data-g="nonogram" href="nonogram/" id="card-nonogram">
       <div class="art" data-art="nonogram"></div>
       <div class="tx"><h2>Японские кроссворды</h2><p>Картинка, спрятанная в числах</p><span class="day" id="day-nonogram">Картинка дня</span></div>
     </a>
-    <a class="game quarter" data-g="words" href="words/" id="card-words">
+    <a class="game" data-g="words" href="words/" id="card-words">
       <div class="art" data-art="words"></div>
       <div class="tx"><h2>Филворд</h2><p>Слова петляют по сетке</p><span class="day" id="day-words">Филворд дня</span></div>
     </a>
-    <a class="game quarter" data-g="code" href="code/" id="card-code">
+    <a class="game" data-g="code" href="code/" id="card-code">
       <div class="art" data-art="code"></div>
       <div class="tx"><h2>Ключворд</h2><p>Вместо букв числа</p><span class="day" id="day-code">Ключворд дня</span></div>
     </a>
-    <a class="game quarter" data-g="five" href="five/" id="card-five">
+    <a class="game" data-g="five" href="five/" id="card-five">
       <div class="art" data-art="five"></div>
       <div class="tx"><h2>Пять букв</h2><p>Слово за шесть попыток</p><span class="day" id="day-five">Слово дня</span></div>
     </a>
-    <a class="game quarter" data-g="sto" href="sto/" id="card-sto">
+    <a class="game" data-g="sto" href="sto/" id="card-sto">
       <div class="art" data-art="sto"></div>
       <div class="tx"><h2>Сто к одному</h2><p>Угадайте ответы ста человек</p></div>
     </a>
+    <button class="game" data-g="random" type="button" id="card-random">
+      <div class="art" data-art="dice"></div>
+      <div class="tx"><h2>Случайная игра</h2><p>Не знаете, что выбрать? Бросьте кости</p></div>
+    </button>
   </main>
 
   <section class="rank" id="rank">
@@ -286,7 +298,7 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 
   <footer>
     <div>Pep Games · бесплатно, без рекламы</div>
-    <div style="margin-top:6px;font-size:11px;color:var(--k-mu2)">Версия 2.15.0 · 23 декабря 2026</div><div style="font-size:11px;color:var(--k-mu2)"><a href="#" id="fb-open" style="color:inherit">Обратная связь</a> · <a href="licenses/" style="color:inherit">Лицензии и авторы</a></div><div style="margin-top:4px;font-size:11px;color:var(--k-mu2)">Сайт защищён reCAPTCHA: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:inherit">конфиденциальность</a> и <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:inherit">условия</a> Google</div>
+    <div style="margin-top:6px;font-size:11px;color:var(--k-mu2)">Версия 2.17.0 · 23 декабря 2026</div><div style="font-size:11px;color:var(--k-mu2)"><a href="#" id="fb-open" style="color:inherit">Обратная связь</a> · <a href="licenses/" style="color:inherit">Лицензии и авторы</a></div><div style="margin-top:4px;font-size:11px;color:var(--k-mu2)">Сайт защищён reCAPTCHA: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:inherit">конфиденциальность</a> и <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:inherit">условия</a> Google</div>
   </footer>
 </div>
 
@@ -309,7 +321,8 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 // задание дня уже решено сегодня — отмечаем галочкой
 (function () {
   const d = new Date(), p = (n) => String(n).padStart(2, '0'), key = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-  ['sudoku', 'crossword', 'nonogram', 'words', 'code', 'five'].forEach((g) => {
+  document.getElementById('card-random').onclick = () => { const a = [...document.querySelectorAll('a.game')]; location.href = a[Math.floor(Math.random() * a.length)].href; };
+  ['sudoku', 'crossword', 'nonogram', 'words', 'code', 'five', 'klondike', 'spider'].forEach((g) => {
     let r = null; try { r = ((JSON.parse(localStorage.getItem(g + 'Stats') || '{}').daily || {}).results || {})[key]; } catch (e) {}
     const el = document.getElementById('day-' + g); if (el && r != null) { el.classList.add('ok'); el.textContent = '✓ ' + el.textContent; }
   });
@@ -471,7 +484,7 @@ const PF = (() => {
   const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const pl = (n, a, b, c) => { const m = n % 10, x = n % 100; return m === 1 && x !== 11 ? a : m >= 2 && m <= 4 && (x < 10 || x >= 20) ? b : c; };
-  const GAMES = [[1, 'chess', '♞', 'Шахматы'], [2, 'draughts', '⛀', 'Шашки'], [4, 'sudoku', '🔢', 'Судоку'], [8, 'crossword', '🔤', 'Кроссворды'], [16, 'nonogram', '🧩', 'Японские кроссворды'], [32, 'sto', '🎤', 'Сто к одному'], [64, 'words', '🔍', 'Филворд'], [128, 'code', '🔑', 'Ключворд'], [256, 'five', '🟩', 'Пять букв']];
+  const GAMES = [[1, 'chess', '♞', 'Шахматы'], [2, 'draughts', '⛀', 'Шашки'], [4, 'sudoku', '🔢', 'Судоку'], [8, 'crossword', '🔤', 'Кроссворды'], [16, 'nonogram', '🧩', 'Японские кроссворды'], [32, 'sto', '🎤', 'Сто к одному'], [64, 'words', '🔍', 'Филворд'], [128, 'code', '🔑', 'Ключворд'], [256, 'five', '🟩', 'Пять букв'], [512, 'klondike', '🂡', 'Косынка'], [1024, 'spider', '🕷', 'Паук']];
   let dsel = 'sudoku';
   const ach = () => { const A = load('pgAch', { u: {}, c: {}, d: {} }); return { u: A.u || {}, c: A.c || {}, d: A.d || {} }; };
   // «Обзор»: звание, сводка, последние достижения
@@ -508,7 +521,7 @@ const PF = (() => {
     $('pf-perday').innerHTML = totalN ? `<svg class="pf-chart" viewBox="0 0 ${W} ${H + 22}"><line class="ax" x1="0" y1="${H}" x2="${W}" y2="${H}"/>` + pts.map(([dt, n], i) => `<rect class="bar2" x="${i * bw + 3}" y="${H - (n / mx) * (H - 10)}" width="${bw - 6}" height="${(n / mx) * (H - 10)}"><title>${dt.getDate()} ${months[dt.getMonth()]}: ${n}</title></rect>` + (i % 5 === 0 || i === 29 ? `<text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle">${dt.getDate()}.${String(dt.getMonth() + 1).padStart(2, '0')}</text>` : '')).join('') + `<text x="2" y="12">${mx}</text></svg>` : '<div class="pf-empty">Пока пусто — сыграйте во что-нибудь.</div>';
     const cnt = GAMES.map(([bit, id, , n]) => [n, Object.values(d).filter((x) => (x.g | 0) & bit).length, id]).sort((a, b) => b[1] - a[1]), top = Math.max(1, cnt[0][1]);
     $('pf-fav').innerHTML = cnt[0][1] ? cnt.filter((x) => x[1]).map(([n, v, id]) => `<div data-g="${id}"><span>${n}</span><span class="b"><i style="width:${Math.round(100 * v / top)}%;background:var(--g)"></i></span><span>${v} ${pl(v, 'день', 'дня', 'дней')}</span></div>`).join('') : '<div class="pf-empty">Здесь появятся игры, в которые вы играете чаще всего.</div>';
-    const st = (k) => load(k, {}), sto = st('stoStats'), ws = st('wordsStats'), code = st('codeStats'), five = st('fiveStats');
+    const st = (k) => load(k, {}), sto = st('stoStats'), ws = st('wordsStats'), code = st('codeStats'), five = st('fiveStats'), kl = st('klondikeStats'), sp = st('spiderStats'), cardRows = (q) => { const v = Object.values(q.v || {}), w = v.reduce((a, x) => a + num(x.w), 0), p = v.reduce((a, x) => a + num(x.p), 0), d = num((q.daily || {}).streak); return [['Собрано', num(w)], ['Начато', num(p)], ['Серия расклада дня', `${d} ${pl(d, 'день', 'дня', 'дней')}`]]; };
     const pct = (w, p) => (p ? Math.round(100 * w / p) + '%' : '—'), sumS = (o) => Object.values((o && o.solved) || {}).reduce((a, b) => a + (+b || 0), 0);
     const daily = (k) => { const o = st(k).daily || {}; return `${num(o.streak)} ${pl(num(o.streak), 'день', 'дня', 'дней')}`; };
     const cards = [
@@ -520,9 +533,10 @@ const PF = (() => {
       ['sto', 'Сто к одному', [['Игр', num(sto.games)], ['Лучший счёт', num(sto.best)], ['Побед в большой игре', num(sto.bigWins)], ['Полных табло', num(sto.fullBoards)]]],
       ['words', 'Филворд', [['Филвордов', sumS(ws.fil)], ['«Поиск слов»', sumS(ws)], ['Тайных слов', num(ws.secrets)], ['Серия филворда дня', daily('wordsStats')]]],
       ['code', 'Ключворд', [['Разгадано', sumS(code)], ['Сложных', num((code.solved || {})[3])], ['Серия ключворда дня', daily('codeStats')]]],
+      ['klondike', 'Косынка', cardRows(kl)], ['spider', 'Паук', cardRows(sp)],
       ['five', 'Пять букв', [['Сыграно', num(five.played)], ['Угадано', num(five.wins)], ['Серия слова дня', `${num((five.daily || {}).streak)} ${pl(num((five.daily || {}).streak), 'день', 'дня', 'дней')}`]]]];
     $('pf-games').innerHTML = cards.map(([href, n, rows]) => `<a class="pf-game" data-g="${href}" href="${href}/"><div class="n"><span>${n}</span><span data-art="${href}"></span></div><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></a>`).join(''); if (window.PGArt) PGArt.paint();
-    const DS = [['sudoku', 'Судоку', 'sudokuStats', 1000], ['crossword', 'Кроссворд', 'crosswordStats', 1000], ['nonogram', 'Картинка', 'nonogramStats', 1000], ['words', 'Филворд', 'wordsStats', 1], ['code', 'Ключворд', 'codeStats', 1]];
+    const DS = [['sudoku', 'Судоку', 'sudokuStats', 1000], ['crossword', 'Кроссворд', 'crosswordStats', 1000], ['nonogram', 'Картинка', 'nonogramStats', 1000], ['words', 'Филворд', 'wordsStats', 1], ['code', 'Ключворд', 'codeStats', 1], ['klondike', 'Косынка', 'klondikeStats', 1], ['spider', 'Паук', 'spiderStats', 1]];
     $('pf-dsel').innerHTML = DS.map(([id, n]) => `<button type="button" data-g="${id}" class="${dsel === id ? 'on' : ''}">${n}</button>`).join('');
     $('pf-dsel').querySelectorAll('button').forEach((b) => { b.onclick = () => { dsel = b.dataset.g; fill(); }; });
     const [, , key, div] = DS.find((x) => x[0] === dsel), res = (st(key).daily || {}).results || {};

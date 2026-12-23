@@ -117,6 +117,17 @@
     ['fv2', 'Пять букв', '🎯', 'Со второй попытки', 'Угадайте слово всего за две попытки', 1, (c) => Math.min(1, C(c, 'fv2'))],
     ['fv25', 'Пять букв', '📚', 'Знаток слов', 'Угадайте 25 слов', 25, (c) => Math.min(25, C(c, 'fvwin'))],
     ['fvdaily7', 'Пять букв', '📅', 'Неделя слов', 'Угадывайте слово дня 7 дней подряд', 7, (c) => Math.min(7, C(c, 'fvstreak'))],
+    ['kl1', 'Косынка', '🃏', 'Сошлось!', 'Соберите первую «Косынку»', 1, (c) => Math.min(1, C(c, 'kl'))],
+    ['kl25', 'Косынка', '🗃️', 'Крупье', 'Соберите 25 «Косынок»', 25, (c) => Math.min(25, C(c, 'kl'))],
+    ['kl3', 'Косынка', '🎩', 'По три карты', 'Соберите «Косынку», открывая из колоды по три карты', 1, (c) => Math.min(1, C(c, 'kl3'))],
+    ['klfast', 'Косынка', '⏱️', 'Ловкие руки', 'Соберите «Косынку» быстрее чем за три минуты', 1, (c) => Math.min(1, C(c, 'klfast'))],
+    ['klclean', 'Косынка', '🧊', 'Без права на ошибку', 'Соберите «Косынку» без отмен и подсказок', 1, (c) => Math.min(1, C(c, 'klclean'))],
+    ['kldaily7', 'Косынка', '📅', 'Неделя пасьянсов', 'Собирайте расклад дня 7 дней подряд', 7, (c) => Math.min(7, C(c, 'klstreak'))],
+    ['sp1', 'Паук', '🕸️', 'Первая паутина', 'Соберите первого «Паука»', 1, (c) => Math.min(1, C(c, 'sp'))],
+    ['sp2', 'Паук', '🕷️', 'Две масти', 'Соберите «Паука» в две масти', 1, (c) => Math.min(1, C(c, 'sp2'))],
+    ['sp4', 'Паук', '👑', 'Повелитель пауков', 'Соберите «Паука» в четыре масти', 1, (c) => Math.min(1, C(c, 'sp4'))],
+    ['spshort', 'Паук', '✂️', 'Короткая нить', 'Соберите «Паука» не больше чем за 100 ходов', 1, (c) => Math.min(1, C(c, 'spshort'))],
+    ['spdaily7', 'Паук', '📅', 'Неделя «Паука»', 'Собирайте «Паука дня» 7 дней подряд', 7, (c) => Math.min(7, C(c, 'spstreak'))],
     // ---- каждый день ----
     ['tutor1', 'Общие', '🎓', 'Прилежный ученик', 'Пройдите интерактивное обучение по любой игре', 1, (c) => Math.min(1, C(c, 'tutor'))],
     ['tutorall', 'Общие', '🏫', 'Отличник', 'Пройдите обучение во всех восьми играх', 8, (c) => ['chess', 'draughts', 'sudoku', 'crossword', 'nonogram', 'sto', 'words', 'code'].filter((id) => C(c, 'tut_' + id) > 0).length],
@@ -193,7 +204,7 @@
 @keyframes pgaIn { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }`;
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
-  const rootUrl = () => { let p = location.pathname.replace(/index\.html$/, '').replace(/\/(chess|draughts|sudoku|crossword|nonogram|sto|words|code)\/$/, '/'); if (!p.endsWith('/')) p += '/'; return location.origin + p; };
+  const rootUrl = () => { let p = location.pathname.replace(/index\.html$/, '').replace(/\/(chess|draughts|sudoku|crossword|nonogram|sto|words|code|five|klondike|spider)\/$/, '/'); if (!p.endsWith('/')) p += '/'; return location.origin + p; };
   function toasts(list) {
     if (!document.body) return; let box = document.getElementById('pga-toasts'); if (!box) { box = document.createElement('div'); box.id = 'pga-toasts'; document.body.appendChild(box); }
     if (list.length > 3) { const rest = list.length - 2; list = list.slice(0, 2).concat([{ id: 'more', icon: '🏅', title: 'Ещё достижений: ' + rest, desc: 'Нажмите, чтобы посмотреть все' }]); }          // не заваливаем экран, если достижений сразу много
@@ -236,7 +247,7 @@
   }
   // Записывает завершённую игру в «день активности»: какая игра, в какое время суток, выполнены ли задания дня
   function touchDay(s, game, d) {
-    const gbit = { chess: 1, draughts: 2, sudoku: 4, crossword: 8, nonogram: 16, sto: 32, words: 64, code: 128, five: 256 }[game]; if (!gbit) return;
+    const gbit = { chess: 1, draughts: 2, sudoku: 4, crossword: 8, nonogram: 16, sto: 32, words: 64, code: 128, five: 256, klondike: 512, spider: 1024 }[game]; if (!gbit) return;
     const now = new Date(), k = keyOf(now), h = now.getHours(), tb = h < 5 ? 8 : h < 12 ? 1 : h < 18 ? 2 : 4;
     if (!s.d[k]) { const prev = Object.keys(s.d).sort().pop(); if (prev && dnum(k) - dnum(prev) >= 14) s.c.comeback = (s.c.comeback || 0) + 1; s.d[k] = { g: 0, t: 0, n: 0, q: 0, w: 0 }; }
     const day = s.d[k]; day.g |= gbit; day.t |= tb; day.n = (day.n | 0) + 1; day.q |= 8; if (d.daily) day.q |= ({ sudoku: 1, crossword: 2, nonogram: 4, words: 16, code: 32 }[game] || 0); if (d.result === 'win') day.w |= gbit;
@@ -252,8 +263,8 @@
       if (d.result === 'win') { inc(p + 'W'); if (d.online) inc(p + 'On'); else if (d.level) max(p + 'Bot', d.level); if (d.color === 'b') inc(p + 'Blk'); if (!d.online && d.level >= 3 && d.moves && d.moves <= (game === 'chess' ? 30 : 40)) inc(p + 'Mini'); }
       if (d.moves >= (game === 'chess' ? 120 : 100)) inc(p + 'Long');
     }
-    if (game === 'sudoku' || game === 'crossword' || game === 'nonogram' || game === 'chess' || game === 'draughts' || game === 'sto' || game === 'words' || game === 'code' || game === 'five') { const h = new Date().getHours(); if (h < 5) inc('night'); else if (h < 8) inc('early'); if (navigator.onLine === false) inc('offline'); }
-    const completion = game === 'sudoku' || game === 'crossword' || game === 'nonogram' || game === 'chess' || game === 'draughts' || game === 'sto' || game === 'words' || game === 'code' || game === 'five';
+    if (game === 'sudoku' || game === 'crossword' || game === 'nonogram' || game === 'chess' || game === 'draughts' || game === 'sto' || game === 'words' || game === 'code' || game === 'five' || game === 'klondike' || game === 'spider') { const h = new Date().getHours(); if (h < 5) inc('night'); else if (h < 8) inc('early'); if (navigator.onLine === false) inc('offline'); }
+    const completion = game === 'sudoku' || game === 'crossword' || game === 'nonogram' || game === 'chess' || game === 'draughts' || game === 'sto' || game === 'words' || game === 'code' || game === 'five' || game === 'klondike' || game === 'spider';
     if (completion) {
       touchDay(s, game, d); const now = new Date(), H = now.getHours(), M = now.getMinutes(), dd = now.getDate(), mm = now.getMonth() + 1, hhmm = String(H).padStart(2, '0') + String(M).padStart(2, '0');
       if (dd === 13 && now.getDay() === 5) inc('fri13'); if ((mm === 12 && dd === 31) || (mm === 1 && dd === 1)) inc('ny'); if (mm === 2 && dd === 29) inc('leap'); if (mm === 4 && dd === 1) inc('apr1'); if (dd === mm) inc('round');
@@ -265,6 +276,8 @@
     }
     if (game === 'secret' && d.id === 'logo') inc('slogo');
     if (game === 'five') { inc('fv'); inc('done'); if (d.result === 'win') { inc('fvwin'); if (d.tries <= 2) inc('fv2'); if (d.daily) max('fvstreak', d.streak || 1); } }      // «Пять букв»
+    if (game === 'klondike') { inc('kl'); inc('done'); if (d.v === 3) inc('kl3'); if (d.time < 180000) inc('klfast'); if (!d.hints && !d.undo) inc('klclean'); if (d.daily) max('klstreak', d.streak || 1); }
+    if (game === 'spider') { inc('sp'); inc('done'); if (d.v === 2) inc('sp2'); if (d.v === 4) inc('sp4'); if (d.moves <= 100) inc('spshort'); if (d.daily) max('spstreak', d.streak || 1); }
     if (game === 'code') { inc('kw'); if (d.level >= 3) inc('kwhard'); if (d.level >= 2 && !d.hints && !d.checks) inc('kwclean'); if (d.daily) max('kwstreak', d.streak || 1); }
     if (game === 'words') { inc('ws'); if (d.level >= 4) inc('wsexp'); if (d.secret) inc('wssecret'); if (d.daily) max('wsstreak', d.streak || 1); if (d.mode === 'fil' && d.noList && d.level >= 2 && !d.hints) inc('wsnolist'); }
     if (game === 'sto') { inc('sto'); if (d.full) inc('stofull'); if (d.bigWin) inc('stobig'); }

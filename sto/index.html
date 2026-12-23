@@ -13,15 +13,15 @@
 <meta property="og:site_name" content="Pep Games">
 <meta property="og:title" content="Сто к одному — Pep Games">
 <meta property="og:description" content="Угадайте, что ответили сто человек: тысячи настоящих вопросов из телеигры и большая игра на время.">
-<meta property="og:image" content="https://pepdominator.github.io/pep-chess/og.png">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/sto.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="../shared/pg-sync.js?v=40efd2924f"></script>
+<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=0618617cab"></script>
-<script src="../shared/pg-rules.js?v=68ba8b7a41"></script>
+<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
 // Движок «Сто к одному»: понимание ответа игрока.
@@ -451,8 +451,8 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 .card.main button { color:#2A2E24; } table.stats td, .flines div { border-bottom-color:var(--border); }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=d258fa3170">
-<script src="../shared/pg-art.js?v=442192a10d" defer></script>
+<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
 
@@ -502,7 +502,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.15.0 · 23 декабря 2026';
+  const VERSION = 'Версия 2.17.0 · 23 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };

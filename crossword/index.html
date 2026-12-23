@@ -13,15 +13,15 @@
 <meta property="og:site_name" content="Pep Games">
 <meta property="og:title" content="Кроссворды — Pep Games">
 <meta property="og:description" content="Тематические кроссворды любого размера, кроссворд дня и суперкроссворд недели.">
-<meta property="og:image" content="https://pepdominator.github.io/pep-chess/og.png">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/crossword.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="../shared/pg-sync.js?v=40efd2924f"></script>
+<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=0618617cab"></script>
-<script src="../shared/pg-rules.js?v=68ba8b7a41"></script>
+<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=4">
@@ -182,8 +182,8 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 html[data-theme="dark"] .cl h4 { color:var(--k-gt); } html[data-theme="dark"] .c.l .num { color:#B4BBA9; } .topbar .tb { white-space:nowrap; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=d258fa3170">
-<script src="../shared/pg-art.js?v=442192a10d" defer></script>
+<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
 
@@ -391,7 +391,7 @@ const $ = (id) => document.getElementById(id);
 const CW = new Function($('cw-engine').textContent + '\nreturn CW;')();
 let DICT = null, DICT_TEXT = '';              // словарь подгружается отдельным файлом после открытия страницы (и хранится для офлайна)
 const dictReady = fetch('dict.json').then((r) => { if (!r.ok) throw new Error('dict'); return r.text(); }).then((s) => { DICT_TEXT = s; DICT = JSON.parse(s); return DICT; });
-const BUILD = '2.15.0 · 23 декабря 2026';
+const BUILD = '2.17.0 · 23 декабря 2026';
 const SIZE = { small: 'Малый', medium: 'Средний', large: 'Большой', huge: 'Огромный', super: 'Супербольшой', mega: 'Суперкроссворд' };
 const LVL = { 1: 'Очень лёгкий', 2: 'Лёгкий', 3: 'Средний', 4: 'Сложный', 5: 'Эксперт' };
 const LVL_INFO = { 1: 'Самые знакомые слова, простые вопросы', 2: 'Знакомые слова, прямые вопросы', 3: 'Разные слова, как в обычном кроссворде', 4: 'Редкие слова, вопросы с намёком', 5: 'Редкие и узкие слова, вопросы с подвохом' };
@@ -571,7 +571,7 @@ function render() {
   P.words.forEach((w, i) => { const fl = wordCells(w).every((k) => S.val[k]); w.li.className = (i === wi ? 'act ' : i === other ? 'cross ' : '') + (fl ? 'filled' : ''); });
   if (wi >= 0) { const li = P.words[wi].li, box = li.parentNode; if (li.offsetTop < box.scrollTop || li.offsetTop + li.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, li.offsetTop - 40); }
   mapSched();
-  $('lv').innerHTML = (S.week ? 'Суперкроссворд недели' : S.daily ? 'Кроссворд дня' : SIZE[S.size] + ' · ' + LVL[S.level]) + `<small>${S.week ? S.week : S.daily ? S.dateKey : (S.theme || 'Любая тема')}</small>`; $('timer').textContent = fmt(S.time);
+  $('lv').innerHTML = (S.week ? 'Суперкроссворд недели' : S.daily ? 'Кроссворд дня' : ((n) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'слово' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 'слова' : 'слов'))(S.words) + ' · ' + LVL[S.level]) + `<small>${S.week ? S.week : S.daily ? S.dateKey : (S.theme || 'Любая тема')}</small>`; $('timer').textContent = fmt(S.time);
   const sc = S.cells[S.sel], wrap = $('grid-wrap'); if (sc) { const l = sc.offsetLeft, t = sc.offsetTop; if (l < wrap.scrollLeft || l + sc.offsetWidth > wrap.scrollLeft + wrap.clientWidth) wrap.scrollLeft = l - wrap.clientWidth / 2; if (t < wrap.scrollTop || t + sc.offsetHeight > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = t - wrap.clientHeight / 2; }
 }
 
