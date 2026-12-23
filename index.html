@@ -23,6 +23,7 @@
 <script src="shared/pg-ach.js?v=b0b78657dc"></script>
 <script src="shared/pg-rules.js?v=36370d77cb"></script>
 <script src="shared/pg-tutor.js?v=1e14fcb6e3"></script>
+<link rel="preload" href="shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=5">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
@@ -34,19 +35,11 @@
 * { box-sizing:border-box; }
 html,body { margin:0; }
 body {
-  font-family:'Noto Sans',system-ui,-apple-system,'Segoe UI',sans-serif; color:var(--text); background:var(--bg);
+  font-family:'Geologica','Noto Sans',system-ui,-apple-system,'Segoe UI',sans-serif; color:var(--text); background:var(--bg);
   min-height:100vh; min-height:100dvh; overflow-x:hidden; position:relative;
   padding:max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
 }
-.serif { font-family:Georgia,'Iowan Old Style','Palatino Linotype','Times New Roman',serif; }
-
-/* ---------- фон: еле заметные фигуры, плавно дрейфуют ---------- */
-.bg { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
-  background:radial-gradient(ellipse 60% 50% at 15% 12%, rgba(59,93,74,.07), transparent 60%),
-             radial-gradient(ellipse 55% 45% at 88% 90%, rgba(47,58,86,.05), transparent 60%), var(--bg); }
-.bg span { position:absolute; line-height:1; color:rgba(42,46,36,.05); user-select:none; animation:drift 28s ease-in-out infinite; will-change:transform; }
-.bg .disc { border-radius:50%; border:10px solid rgba(42,46,36,.05); background:transparent; box-shadow:inset 0 0 0 14px rgba(42,46,36,.025); }
-@keyframes drift { 0%,100% { transform:translate(0,0) rotate(0); } 50% { transform:translate(16px,-22px) rotate(5deg); } }
+.serif { font-family:'Geologica','Noto Sans',system-ui,sans-serif; }
 
 /* ---------- каркас ---------- */
 .wrap { position:relative; z-index:1; max-width:1060px; margin:0 auto; }
@@ -57,9 +50,6 @@ body {
 .top .nav-btn { display:inline-flex; align-items:center; gap:7px; padding:7px 12px 7px 10px; border:1px solid transparent; font:600 13px/1 'Noto Sans',system-ui,sans-serif; letter-spacing:.01em; color:var(--k-mu); background:none; cursor:pointer; }
 .top .nav-btn svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
 .top .nav-btn:hover, .top .nav-btn:focus-visible { color:var(--k-tx); background:var(--k-panel); border-color:var(--k-line); outline:none; }
-@media (max-width:460px) { .top .nav-btn { padding:7px 4px; gap:3px; font-size:11.5px; letter-spacing:0; } .top .nav-btn svg { width:16px; height:16px; } }
-@media (max-width:460px) { .top #pgp-btn span { display:none; } .top #pgp-btn { padding:7px 8px; } }
-@media (max-width:386px) { .top .nav-btn { padding:7px 8px; } .top .nav-btn span { display:none; } }
 .acc-in { display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--border); padding:7px 14px; font-size:13px; color:var(--text); cursor:pointer; font-family:inherit; transition:background .15s, border-color .15s; }
 .acc-in:hover { background:var(--k-surf); border-color:var(--k-line2); }
 .acc-user { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; }
@@ -67,11 +57,6 @@ body {
 .acc-out { background:none; border:none; color:var(--muted); text-decoration:underline; cursor:pointer; font-size:12px; font-family:inherit; padding:0; }
 .hidden { display:none !important; }
 
-header { text-align:center; padding:clamp(18px, 5vh, 52px) 0 clamp(26px, 5vh, 46px); animation:rise .7s var(--ease) both; }
-.brand { font-size:13px; font-weight:600; letter-spacing:4px; text-transform:uppercase; color:var(--green); display:flex; align-items:center; justify-content:center; gap:12px; }
-.brand::before,.brand::after { content:''; width:34px; height:1px; background:var(--border); }
-h1 { font-weight:400; font-style:italic; font-size:clamp(34px, 6vw, 56px); line-height:1.1; margin:14px 0 12px; letter-spacing:-.5px; }
-.lead { color:var(--muted); font-size:clamp(14px, 2vw, 16px); max-width:520px; margin:0 auto; line-height:1.6; }
 
 /* ---------- карточки ---------- */
 .fwmini { background:var(--k-panel) !important; background-image:none !important; } .fwmini svg { width:100%; height:100%; } .fw-e { fill:var(--k-surf); stroke:#C7CAB4; stroke-width:1.2; } .fw-l { fill:var(--k-nt); font:700 19px Georgia,serif; } .fw-lw { fill:var(--k-panel); font:700 19px Georgia,serif; } .fw-p { fill:none; stroke:rgba(255,255,255,.5); stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
@@ -81,55 +66,31 @@ h1 { font-weight:400; font-style:italic; font-size:clamp(34px, 6vw, 56px); line-
 .ngm .ngt.dn { opacity:.45; } .ngm .ngt.hd { transition:opacity .3s ease var(--d); }
 .ngm .ngh { opacity:0; transform:scale(.25); transform-box:fill-box; transform-origin:center; transition:opacity .25s ease var(--d), transform .35s cubic-bezier(.3,1.4,.5,1) var(--d); }
 .ngm .ngx { stroke:var(--k-mu); stroke-width:2.2; stroke-linecap:round; fill:none; stroke-dasharray:var(--l); stroke-dashoffset:var(--l); transition:stroke-dashoffset .3s ease var(--d); } .ngm .ngx.on { stroke-dashoffset:0; }
-.card:hover .ngm .ngh, .card:focus-visible .ngm .ngh { opacity:1; transform:none; }
-.card:hover .ngm .ngx, .card:focus-visible .ngm .ngx { stroke-dashoffset:0; }
-.card:hover .ngm .ngt.hd, .card:focus-visible .ngm .ngt.hd { opacity:.45; }
-.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap:clamp(16px, 2.4vw, 28px); }
-.card {
-  display:flex; flex-direction:column; text-decoration:none; color:inherit; background:var(--panel); border:1px solid var(--border);
-  box-shadow:0 14px 40px rgba(42,46,36,.08), 0 2px 6px rgba(42,46,36,.05); position:relative; overflow:hidden;
-  transition:transform .35s var(--ease), box-shadow .35s var(--ease), border-color .25s;
-  animation:rise .7s var(--ease) both;
-}
-.card:nth-child(2) { animation-delay:.12s; } .card:nth-child(3) { animation-delay:.24s; } .card:nth-child(4) { animation-delay:.36s; }
-.card:nth-child(5) { animation-delay:.48s; }
+.tile:hover .ngm .ngh, .tile:focus-visible .ngm .ngh { opacity:1; transform:none; }
+.tile:hover .ngm .ngx, .tile:focus-visible .ngm .ngx { stroke-dashoffset:0; }
+.tile:hover .ngm .ngt.hd, .tile:focus-visible .ngm .ngt.hd { opacity:.45; }
 .cwm { display:grid; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(9,1fr); background:var(--k-panel) !important; background-image:none !important; padding:7%; }
-.cwm b { background:transparent; display:flex; align-items:center; justify-content:center; font:700 clamp(9px,1.6vw,17px) Georgia,serif; color:var(--k-nt); } .cwm b.w { background:var(--k-surf); box-shadow:0 0 0 1.3px #2A2E24 inset; } .cwm b.n { color:transparent; transition:color .5s; } .card:hover .cwm b.n, .card:focus-visible .cwm b.n { color:var(--k-gt); }
+.cwm b { background:transparent; display:flex; align-items:center; justify-content:center; font:700 clamp(9px,1.6vw,17px) Georgia,serif; color:var(--k-nt); } .cwm b.w { background:var(--k-surf); box-shadow:0 0 0 1.3px #2A2E24 inset; } .cwm b.n { color:transparent; transition:color .5s; } .tile:hover .cwm b.n, .tile:focus-visible .cwm b.n { color:var(--k-gt); }
 .sdk { background:var(--k-panel); display:grid; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(9,1fr); }
-.sdk b { display:flex; align-items:center; justify-content:center; font:600 clamp(9px,1.5vw,16px) Georgia,serif; color:var(--k-tx); border-right:1px solid var(--k-line); border-bottom:1px solid var(--k-line); } .sdk b:nth-child(9n) { border-right:none; } .sdk b:nth-child(n+73) { border-bottom:none; } .sdk b.r3 { border-right:2px solid #2A2E24; } .sdk b.b3 { border-bottom:2px solid #2A2E24; } .sdk b.n { color:transparent; transition:color .5s; } .card:hover .sdk b.n, .card:focus-visible .sdk b.n { color:var(--k-gt); }      /* прячем только цифру — линии клетки остаются видны */
-.card::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:var(--green); transform:scaleX(0); transform-origin:left; transition:transform .45s var(--ease); z-index:2; }
-.card:hover, .card:focus-visible { transform:translateY(-6px); box-shadow:0 26px 60px rgba(42,46,36,.14), 0 4px 10px rgba(42,46,36,.06); border-color:var(--k-line2); outline:none; }
-.card:hover::before, .card:focus-visible::before { transform:scaleX(1); }
+.sdk b { display:flex; align-items:center; justify-content:center; font:600 clamp(9px,1.5vw,16px) Georgia,serif; color:var(--k-tx); border-right:1px solid var(--k-line); border-bottom:1px solid var(--k-line); } .sdk b:nth-child(9n) { border-right:none; } .sdk b:nth-child(n+73) { border-bottom:none; } .sdk b.r3 { border-right:2px solid #2A2E24; } .sdk b.b3 { border-bottom:2px solid #2A2E24; } .sdk b.n { color:transparent; transition:color .5s; } .tile:hover .sdk b.n, .tile:focus-visible .sdk b.n { color:var(--k-gt); }      /* прячем только цифру — линии клетки остаются видны */
 
-.art { padding:clamp(22px, 4vw, 34px) 0 6px; display:flex; justify-content:center; }
 .mini { position:relative; width:min(66%, 250px); aspect-ratio:1/1; box-shadow:0 0 0 1px rgba(42,46,36,.12), 0 8px 22px rgba(42,46,36,.12);
   background:repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0/33.3333% 33.3333%; }
 .mini i { position:absolute; left:0; top:0; width:16.6667%; height:16.6667%; background-size:86%; background-repeat:no-repeat; background-position:center;
   transform:translate(calc(var(--x)*100%), calc(var(--y)*100%)); transition:transform .7s var(--ease), opacity .5s .25s; }
 .sto-rv { opacity:0; transform:scaleY(0); transform-box:fill-box; transform-origin:center; transition:transform .38s var(--ease) var(--d), opacity .2s var(--d); } .sto-num { transition:opacity .2s var(--d); }
-.card:hover .sto-rv, .card:focus-visible .sto-rv { opacity:1; transform:none; } .card:hover .sto-num, .card:focus-visible .sto-num { opacity:0; }
+.tile:hover .sto-rv, .tile:focus-visible .sto-rv { opacity:1; transform:none; } .tile:hover .sto-num, .tile:focus-visible .sto-num { opacity:0; }
 .fw-h { transition:fill .3s var(--d), stroke .3s var(--d); } .fw-ht { transition:fill .3s var(--d); } .fw-hp { stroke-dasharray:160; stroke-dashoffset:160; transition:stroke-dashoffset .45s calc(var(--d) + .1s) var(--ease); }
-.card:hover .fw-h, .card:focus-visible .fw-h { fill:var(--c); stroke:var(--c); } .card:hover .fw-ht, .card:focus-visible .fw-ht { fill:var(--k-panel); } .card:hover .fw-hp, .card:focus-visible .fw-hp { stroke-dashoffset:0; }
+.tile:hover .fw-h, .tile:focus-visible .fw-h { fill:var(--c); stroke:var(--c); } .tile:hover .fw-ht, .tile:focus-visible .fw-ht { fill:var(--k-panel); } .tile:hover .fw-hp, .tile:focus-visible .fw-hp { stroke-dashoffset:0; }
 .fvmini { background:var(--k-panel); display:flex; align-items:center; justify-content:center; } .fvmini svg { width:100%; height:100%; }
 .fv-t { fill:var(--k-panel); stroke:#C9CBBB; stroke-width:1.5; } .fv-t.fv-m { fill:#8C9083; stroke:none; } .fv-t.fv-n { fill:#C49A36; stroke:none; }
 .fv-t.fv-w { fill:var(--k-panel); stroke:var(--k-mu2); transition:fill .35s var(--d), stroke .35s var(--d); } .fv-l { font:700 19px 'Noto Sans',sans-serif; fill:var(--k-panel); } .fv-l.fv-w { fill:var(--k-tx); transition:fill .35s var(--d); }
-.card:hover .fv-t.fv-w, .card:focus-visible .fv-t.fv-w { fill:#3B7D4F; stroke:#3B7D4F; } .card:hover .fv-l.fv-w, .card:focus-visible .fv-l.fv-w { fill:var(--k-panel); }
+.tile:hover .fv-t.fv-w, .tile:focus-visible .fv-t.fv-w { fill:#3B7D4F; stroke:#3B7D4F; } .tile:hover .fv-l.fv-w, .tile:focus-visible .fv-l.fv-w { fill:var(--k-panel); }
 .kwmini { background:var(--k-panel) !important; background-image:none !important; } .kwmini svg { width:100%; height:100%; } .kw-c { fill:var(--k-surf); stroke:var(--k-nt); stroke-width:1.3; } .kw-n { fill:var(--k-mu2); font:600 9px 'Noto Sans',sans-serif; } .kw-k { fill:var(--k-gt); font:700 19px Georgia,serif; } .kw-h { fill:var(--k-nt); font:700 19px Georgia,serif; opacity:0; transform:translateY(5px); transform-box:fill-box; transition:opacity .25s var(--d), transform .25s var(--d); }
-.card:hover .kw-h, .card:focus-visible .kw-h { opacity:1; transform:none; }
-.card:hover .mini i.mv, .card:focus-visible .mini i.mv { transform:translate(calc(var(--hx)*100%), calc(var(--hy)*100%)); }
-.card:hover .mini i.gone, .card:focus-visible .mini i.gone { opacity:0; }
+.tile:hover .kw-h, .tile:focus-visible .kw-h { opacity:1; transform:none; }
+.tile:hover .mini i.mv, .tile:focus-visible .mini i.mv { transform:translate(calc(var(--hx)*100%), calc(var(--hy)*100%)); }
+.tile:hover .mini i.gone, .tile:focus-visible .mini i.gone { opacity:0; }
 
-.info { padding:12px clamp(20px, 3vw, 30px) clamp(22px, 3vw, 30px); display:flex; flex-direction:column; flex:1; }
-.info h2 { font-weight:400; font-size:clamp(26px, 3.4vw, 32px); margin:6px 0 8px; letter-spacing:-.2px; }
-.info p { margin:0 0 16px; color:var(--muted); font-size:14px; line-height:1.6; }
-.chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:22px; }
-.chips b { font-weight:600; font-size:12px; color:var(--text); background:var(--k-surf); border:1px solid var(--border); padding:4px 10px; }
-.foot { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.count { font-size:12px; color:var(--muted); }
-.go { display:inline-flex; align-items:center; gap:10px; background:var(--green); color:#fff; font-weight:700; font-size:14px; padding:12px 22px; box-shadow:0 6px 16px rgba(59,93,74,.25); transition:gap .25s var(--ease), filter .2s; }
-.go svg { transition:transform .25s var(--ease); }
-.card:hover .go, .card:focus-visible .go { filter:brightness(1.1); }
-.card:hover .go svg, .card:focus-visible .go svg { transform:translateX(4px); }
 
 footer { text-align:center; color:var(--muted); font-size:12.5px; line-height:1.7; margin-top:clamp(26px, 5vh, 48px); animation:rise .7s .25s var(--ease) both; }
 footer b { color:var(--text); font-weight:600; }
@@ -225,48 +186,10 @@ svg.pf-chart { width:100%; height:auto; display:block; } .pf-chart .ax { stroke:
 @keyframes fade { from { opacity:0; } to { opacity:1; } }
 
 @media (max-width:720px) {
-  .cards { grid-template-columns:1fr; }
-  .mini { width:min(52%, 210px); }
-  .art { padding-top:22px; }
   .lb-row { grid-template-columns:26px 34px 1fr auto; gap:10px; }
   .ph, .pg, .chips2, .filters { padding-left:20px; padding-right:20px; }
   .gi { padding-left:20px; padding-right:20px; grid-template-columns:12px 20px 1fr; } .gi-open { display:none; }
   .note { margin-left:20px; margin-right:20px; }
-}
-/* ---------- сетка карточек игр: 3 + 2 на широких экранах, 2 + 2 + широкая на планшетах, список на телефоне ---------- */
-@media (min-width:1100px) {
-  .wrap { max-width:1240px; }
-  .cards { grid-template-columns:repeat(6, 1fr); }
-  .cards .card { grid-column:span 2; }
-  .cards .card:last-child:nth-child(3n+1) { grid-column:3 / span 2; }
-  .cards .card:last-child:nth-child(3n+2) { grid-column:4 / span 2; } .cards .card:nth-last-child(2):nth-child(3n+1) { grid-column:2 / span 2; }
-  .info p { font-size:13.5px; }
-}
-@media (min-width:721px) and (max-width:1099px) {
-  .cards { grid-template-columns:repeat(2, 1fr); }
-  .cards .card:last-child:nth-child(odd) { grid-column:1 / -1; flex-direction:row; align-items:center; }
-  .cards .card:last-child:nth-child(odd) .art { width:36%; flex-shrink:0; padding:26px 6px 26px 26px; }
-  .cards .card:last-child:nth-child(odd) .mini { width:100%; max-width:220px; }
-  .cards .card:last-child:nth-child(odd) .info { padding:24px 30px 24px 22px; }
-}
-@media (max-width:720px) {
-  .cards { grid-template-columns:1fr; gap:12px; }
-  .cards .card { flex-direction:row; align-items:stretch; min-height:128px; }
-  .cards .card .art { width:112px; flex-shrink:0; padding:14px 0 14px 14px; align-items:center; }
-  .cards .card .mini { width:98px; }
-  .cards .card .info { padding:12px 14px 12px 14px; min-width:0; }
-  .cards .card .info h2 { font-size:21px; margin:0 0 4px; line-height:1.15; }
-  .cards .card .info p { font-size:12.5px; line-height:1.45; margin:0 0 8px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .cards .card .chips { display:none; }
-  .cards .card .foot { margin-top:auto; gap:8px; }
-  .cards .card .count { font-size:12px; white-space:nowrap; }
-  .cards .card .go { padding:7px 12px; font-size:13px; }
-  .card:hover, .card:focus-visible { transform:none; }
-}
-@media (max-width:360px) {
-  .cards .card .art { width:92px; padding:12px 0 12px 10px; } .cards .card .mini { width:80px; }
-  .cards .card .info { padding:10px 10px 10px 10px; } .cards .card .info h2 { font-size:18px; overflow-wrap:anywhere; hyphens:auto; }
-  .cards .card .go { padding:6px 10px; font-size:12px; } .cards .card .count { display:none; } .cards .card .foot { justify-content:flex-end; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
 /*PGDARK-VARS*/
@@ -311,22 +234,68 @@ html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;-
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
-<style>/* 2.11.0: исправления оформления */
+<style>
+/* ==================== главная: игровое поле из цветных клеток ==================== */
+@font-face { font-family:'Geologica'; font-style:normal; font-display:swap; font-weight:100 900; src:url(shared/fonts/geologica-cyrillic.woff2) format('woff2'); unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family:'Geologica'; font-style:normal; font-display:swap; font-weight:100 900; src:url(shared/fonts/geologica-latin.woff2) format('woff2'); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+.wrap { max-width:1280px; }
+.logo { font-weight:800; font-size:19px; letter-spacing:-.03em; margin-right:18px; color:var(--k-tx); }
+.top .nav-btn { font-family:inherit; font-weight:500; font-size:14px; letter-spacing:0; border-radius:10px; } .acc-in { border-radius:10px; padding:9px 15px; }
+header { padding:clamp(26px,5vw,60px) 0 clamp(22px,3.4vw,40px); display:flex; align-items:flex-end; justify-content:space-between; gap:18px 40px; flex-wrap:wrap; }
+h1 { margin:0; font-weight:750; font-size:clamp(42px,8.2vw,108px); line-height:.94; letter-spacing:-.045em; }
+.lead { margin:0 0 .5em; max-width:19em; font-size:clamp(15px,1.5vw,18px); line-height:1.45; color:var(--k-mu); }
+.tiles { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:calc((min(100vw - 40px, 1280px)) / 4); border-radius:22px; overflow:hidden; grid-auto-flow:dense; }
+.tile { position:relative; overflow:hidden; display:block; color:var(--ink); background:var(--c0); text-decoration:none; outline:none; }
+.tile::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:4; } .tile:focus-visible::after { box-shadow:inset 0 0 0 4px var(--ink); }
+.tile .txt { position:absolute; z-index:3; left:clamp(14px,1.7vw,24px); top:clamp(13px,1.6vw,22px); right:clamp(12px,1.4vw,20px); }
+.tile h2 { margin:0; font-weight:700; font-size:clamp(19px,2.15vw,29px); line-height:1.02; letter-spacing:-.035em; text-wrap:balance; }
+.tile p { margin:.45em 0 0; font-size:clamp(12.5px,1.08vw,14.5px); line-height:1.32; opacity:.86; max-width:17em; }
+.tile .st { display:block; margin-top:.55em; font-size:clamp(12.5px,1.02vw,14px); font-weight:650; line-height:1.25; } .tile .st:empty { display:none; }
+.tile .mini { position:absolute; width:var(--w,74%); aspect-ratio:1/1; right:var(--r,-5%); bottom:var(--b,-13%); box-shadow:none; background:none; transform-origin:100% 100%; }
+.tile .mini svg { display:block; width:100%; height:100%; overflow:visible; } .tile .mini:not(#mini-chess):not(#mini-draughts) { background:none !important; }
+.big { grid-column:span 2; grid-row:span 2; } .wide { grid-column:span 2; }
+.big h2 { font-size:clamp(34px,5vw,66px); letter-spacing:-.05em; } .big p { font-size:clamp(14px,1.35vw,18px); max-width:20em; }
+.wide .txt { right:55%; } .wide h2 { font-size:clamp(21px,2.7vw,37px); } .wide .mini { width:auto; height:var(--h,118%); right:var(--r,-1%); bottom:var(--b,-9%); }
+
+#card-chess { --c0:#16493C; --ink:#F2F4E6; --w:78%; --r:-6%; --b:-15%; } #card-chess .mini { background:repeating-conic-gradient(#4C8F74 0 25%, #CFE3C6 0 50%) 0 0/33.3333% 33.3333%; }
+#card-draughts { --c0:#B3322E; --ink:#FFF1E6; --w:78%; --r:-9%; --b:-18%; } #card-draughts .mini { background:repeating-conic-gradient(#DE7A66 0 25%, #FBE3D2 0 50%) 0 0/33.3333% 33.3333%; }
+#card-sudoku { --c0:#BBD6F0; --ink:#10294A; --w:78%; --r:-9%; --b:-26%; --k-line:#8FB4D8; --k-tx:#10294A; }
+.sdk { background:none; } .sdk b { font-family:inherit; font-weight:600; font-size:clamp(10px,1.45vw,19px); border-color:#8FB4D8; } .sdk b.r3 { border-right-color:#10294A !important; } .sdk b.b3 { border-bottom-color:#10294A !important; }
+#card-crossword { --c0:#F6C83F; --ink:#201A08; --h:104%; --r:1%; --b:-2%; --k-nt:#201A08; --k-surf:#FFF6D6; }
+.tile .cwm { background:none !important; padding:0; } .cwm b { font-family:inherit; font-size:clamp(11px,1.75vw,23px); } .cwm b.w { background:#FFF6D6; box-shadow:0 0 0 1.5px #201A08; }
+#card-nonogram { --c0:#2C3FA6; --ink:#F1F3FF; --w:66%; --r:-5%; --b:-9%; --k-surf:#3A4EBB; --k-nt:#F1F3FF; --k-line2:#5B6ED2; --k-mu:#C5CEFF; }
+#card-sto { --c0:#5C2352; --ink:#FFE9F4; --h:104%; --r:1%; --b:-6%; --k-surf:#F3C54B; --k-nt:#5C2352; --k-panel:#5C2352; } #card-sto .sto-tile { fill:#7A3A6E; stroke:none; } #card-sto .sto-open { stroke:none; } #card-sto .sto-num { fill:#F3C54B; } #card-sto .sto-pts { fill:#5C2352; } #card-sto .sto-t { display:none; }
+#card-words { --c0:#93D3B4; --ink:#0D3327; --w:80%; --r:-10%; --b:-24%; --k-surf:#B4E3CC; --k-nt:#0D3327; --k-gt:#0D5A43; --k-panel:#F3FFF9; } #card-words .fw-e { stroke:#93D3B4; }
+#card-code { --c0:#F08B52; --ink:#2C1206; --h:103%; --r:1%; --b:-5%; --k-surf:#FFD9BF; --k-nt:#2C1206; --k-gt:#A8330A; --k-mu2:#8A4A28; } 
+#card-five { --c0:#25292F; --ink:#F3F4F1; --h:102%; --r:1.5%; --b:-10%; --k-panel:#F3F4F1; --k-mu2:#6B727B; --k-tx:#25292F; } #card-five .fv-t { stroke:#555C65; fill:#25292F; } #card-five .fv-t.fv-m { fill:#555C65; } #card-five .fv-t.fv-n { fill:#E2B23C; } #card-five .fv-t.fv-w { fill:#F3F4F1; stroke:none; } #card-five:hover .fv-t.fv-w, #card-five:focus-visible .fv-t.fv-w { fill:#3FA062; }
+.fw-l,.fw-lw,.kw-k,.kw-h,.kw-n,.fv-l,.ngm .ngt { font-family:'Geologica',sans-serif; }
+.rank { border-radius:22px; overflow:hidden; box-shadow:none; animation:none; } .rank-head h2 { font-weight:700; letter-spacing:-.035em; } .seg { border-radius:10px; overflow:hidden; } .lb-pos { font-family:inherit; font-style:normal; font-weight:700; } footer { animation:none; }
+.ph h3 { font-weight:700; letter-spacing:-.03em; }
+@media (max-width:960px) { .tile:not(.big):not(.wide) p { display:none; } .tile .st { margin-top:.45em; } }
+@media (max-width:760px) {
+  body { padding-left:12px; padding-right:12px; }
+  .tiles { grid-template-columns:repeat(2,1fr); grid-auto-rows:calc((100vw - 24px) / 2); border-radius:18px; }
+  .logo { margin-right:auto; } .top { row-gap:10px; } .top .acc-in, .top .acc-user { margin-left:0; order:0; } .top .logo { order:0; }
+  .top .nav-btn { order:2; flex:1 1 0; margin:0 !important; padding:8px 2px; flex-direction:column; gap:5px; font-size:11.5px; justify-content:center; min-width:0; }
+  .top .brk { order:1; flex-basis:100%; height:0; }
+  .lead { max-width:none; } h1 { font-size:clamp(40px,13.4vw,84px); }
+  .tile h2 { font-size:clamp(18px,5.2vw,30px); } .tile p { font-size:12.5px; } .big h2 { font-size:clamp(38px,12vw,72px); } .big p { font-size:14px; } .wide h2 { font-size:clamp(22px,6.6vw,38px); }
+  .sdk b { font-size:clamp(9px,2.9vw,20px); } .cwm b { font-size:clamp(10px,3.4vw,24px); }
+  .tile:not(.big):not(.wide) p { display:none; } .tile .st { font-size:12.5px; margin-top:.4em; }
+  #card-nonogram { --w:60%; --b:-12%; }
+  .wide { --h:96% !important; } .wide .mini { height:97%; bottom:var(--mb,1.5%); right:1%; } #card-five .mini { height:100%; bottom:-7%; }
+  #card-chess { --w:74%; } #card-chess .mini { bottom:-13%; }
+  .top .acc-user { max-width:calc(100% - 130px); } .top .acc-btn { min-width:0; } .top #acc-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .top .acc-btn .chev { display:none; }
+}
+/* 2.11.0: исправления оформления */
 html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var(--k-gt); }
 @media (max-width:480px) { .seg-wrap .seg { width:100%; } .seg-wrap .seg button, #seg-cat button { flex:1 1 auto; padding:8px 5px; font-size:12.5px; } }
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true">
-  <span style="top:6%;left:4%;font-size:230px;animation-duration:26s">♞</span>
-  <span style="top:58%;left:-1%;font-size:190px;animation-duration:31s;animation-delay:-6s">♟</span>
-  <span style="top:2%;right:3%;font-size:260px;animation-duration:24s;animation-delay:-3s">♛</span>
-  <span class="disc" style="bottom:4%;right:7%;width:190px;height:190px;animation-duration:30s;animation-delay:-9s"></span>
-  <span class="disc" style="top:46%;left:44%;width:120px;height:120px;animation-duration:34s;animation-delay:-14s"></span>
-</div>
-
 <div class="wrap">
   <div class="top">
+    <span class="logo">Pep Games</span><span class="brk" aria-hidden="true"></span>
     <button class="pg-gear static nav-btn" onclick="openPgSettings()" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9.6M18.4 6H20M4 12h2M10.4 12H20M4 18h7.6M16.4 18H20"/><circle cx="16" cy="6" r="2.4"/><circle cx="8" cy="12" r="2.4"/><circle cx="14" cy="18" r="2.4"/></svg><span>Настройки</span></button>
     <button class="pg-gear static nav-btn" id="pgf-btn" type="button" title="Друзья: приглашение по ссылке, вызов на партию" aria-label="Друзья"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.2" r="3.3"/><path d="M3 19.2c0-3.4 2.7-5.6 6-5.6s6 2.2 6 5.6"/><circle cx="17.2" cy="9.2" r="2.5"/><path d="M16.8 13.9c2.6.2 4.4 2 4.4 4.7"/></svg><span>Друзья</span></button>
     <button class="pg-gear static nav-btn" id="pga-btn" type="button" title="Достижения и серии" aria-label="Достижения"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5.2"/><path d="m8.7 13.4-1.5 7.4L12 18.4l4.8 2.4-1.5-7.4"/><path d="m12 6.5.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/></svg><span>Достижения</span></button>
@@ -336,97 +305,51 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
   </div>
 
   <header>
-    <div class="brand">Pep Games</div>
-    <h1 class="serif">Во что сыграем?</h1>
-    <p class="lead">Девять игр для ума — бесплатно и без рекламы. Шахматы и шашки с компьютером или с друзьями, судоку, кроссворды, японские кроссворды, «Сто к одному», филворд, ключворд и «Пять букв». Играйте даже без интернета и ставьте на телефон как приложение.</p>
+    <h1>Во что сыграем?</h1>
+    <p class="lead">Девять игр для ума. Бесплатно, без рекламы и даже без интернета.</p>
   </header>
 
-  <main class="cards">
-    <a class="card" href="chess/" id="card-chess" aria-label="Играть в шахматы">
-      <div class="art"><div class="mini" id="mini-chess"></div></div>
-      <div class="info">
-        <h2 class="serif">Шахматы</h2>
-        <p>Вечная игра королей. Сыграйте с компьютером любой силы — от новичка до гроссмейстера, — позовите друга по ссылке и разберите партию ход за ходом.</p>
-        <div class="chips"><b>Stockfish 19</b><b>По сети</b><b>Анализ</b><b>Офлайн</b></div>
-        <div class="foot"><span class="count" id="cnt-chess"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+  <main class="tiles">
+    <a class="tile big" href="chess/" id="card-chess" aria-label="Играть в шахматы">
+      <div class="mini" id="mini-chess"></div>
+      <div class="txt"><h2>Шахматы</h2><p>С компьютером, с другом по ссылке или на рейтинг</p><span class="st" id="cnt-chess"></span></div>
     </a>
 
-    <a class="card" href="draughts/" id="card-draughts" aria-label="Играть в шашки">
-      <div class="art"><div class="mini" id="mini-draughts"></div></div>
-      <div class="info">
-        <h2 class="serif">Шашки</h2>
-        <p>Два вида на выбор: международные 10 × 10 и русские 8 × 8. Компьютер подстроится под ваш уровень, а с друзьями можно сыграть по сети — с рейтингом и таблицей лидеров.</p>
-        <div class="chips"><b>10×10 и 8×8</b><b>По сети</b><b>Обучение</b><b>Офлайн</b></div>
-        <div class="foot"><span class="count" id="cnt-draughts"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+    <a class="tile" href="draughts/" id="card-draughts" aria-label="Играть в шашки">
+      <div class="mini" id="mini-draughts"></div>
+      <div class="txt"><h2>Шашки</h2><p>Международные и русские</p><span class="st" id="cnt-draughts"></span></div>
     </a>
 
-    <a class="card" href="sudoku/" id="card-sudoku" aria-label="Играть в судоку">
-      <div class="art"><div class="mini sdk" id="mini-sudoku" style="background-image:none"></div></div>
-      <div class="info">
-        <h2 class="serif">Судоку</h2>
-        <p>Чистая логика на поле 9 × 9 или большом 12 × 12. Головоломки от лёгких до по-настоящему трудных, заметки для сложных мест и одна общая задача дня для всех.</p>
-        <div class="chips"><b>9×9 и 12×12</b><b>Заметки</b><b>Судоку дня</b><b>Офлайн</b></div>
-        <div class="foot"><span class="count" id="cnt-sudoku"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+    <a class="tile" href="sudoku/" id="card-sudoku" aria-label="Играть в судоку">
+      <div class="mini sdk" id="mini-sudoku" style="background-image:none"></div>
+      <div class="txt"><h2>Судоку</h2><p>9 × 9 и большое 12 × 12</p><span class="st" id="cnt-sudoku"></span></div>
     </a>
 
-    <a class="card" href="crossword/" id="card-crossword" aria-label="Разгадывать кроссворды">
-      <div class="art"><div class="mini cwm" id="mini-crossword" style="background-image:none"></div></div>
-      <div class="info">
-        <h2 class="serif">Кроссворды</h2>
-        <p>Неспешный вечер со словами: тематические кроссворды любого размера — от короткой разминки за чашкой чая до большого суперкроссворда недели.</p>
-        <div class="chips"><b>31 тема</b><b>6–150 слов</b><b>5 уровней</b><b>Суперкроссворд</b></div>
-        <div class="foot"><span class="count" id="cnt-crossword"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+    <a class="tile wide" href="crossword/" id="card-crossword" aria-label="Разгадывать кроссворды">
+      <div class="mini cwm" id="mini-crossword" style="background-image:none"></div>
+      <div class="txt"><h2>Кроссворды</h2><p>От разминки на 6 слов до суперкроссворда на 150</p><span class="st" id="cnt-crossword"></span></div>
     </a>
 
-    <a class="card" href="nonogram/" id="card-nonogram" aria-label="Решать японские кроссворды">
-      <div class="art"><div class="mini ngmini"><svg viewBox="0 0 250 250" class="ngm" aria-hidden="true"><rect x="64" y="64" width="170" height="170" class="ngbg"/><rect x="100" y="66" width="30" height="30" class="ngf"/><rect x="168" y="66" width="30" height="30" class="ngf"/><rect x="66" y="100" width="30" height="30" class="ngf"/><rect x="100" y="100" width="30" height="30" class="ngf"/><rect x="134" y="100" width="30" height="30" class="ngf"/><rect x="168" y="100" width="30" height="30" class="ngf"/><rect x="202" y="100" width="30" height="30" class="ngf"/><rect x="66" y="134" width="30" height="30" class="ngf ngh" style="--d:0.00s"/><rect x="100" y="134" width="30" height="30" class="ngf ngh" style="--d:0.09s"/><rect x="134" y="134" width="30" height="30" class="ngf ngh" style="--d:0.18s"/><rect x="168" y="134" width="30" height="30" class="ngf ngh" style="--d:0.27s"/><rect x="202" y="134" width="30" height="30" class="ngf ngh" style="--d:0.36s"/><rect x="100" y="168" width="30" height="30" class="ngf ngh" style="--d:0.45s"/><rect x="134" y="168" width="30" height="30" class="ngf ngh" style="--d:0.54s"/><rect x="168" y="168" width="30" height="30" class="ngf ngh" style="--d:0.63s"/><rect x="134" y="202" width="30" height="30" class="ngf ngh" style="--d:0.72s"/><path d="M64 64V234" class="ngl"/><path d="M64 64H234" class="ngl"/><path d="M98 64V234" class="ngl"/><path d="M64 98H234" class="ngl"/><path d="M132 64V234" class="ngl"/><path d="M64 132H234" class="ngl"/><path d="M166 64V234" class="ngl"/><path d="M64 166H234" class="ngl"/><path d="M200 64V234" class="ngl"/><path d="M64 200H234" class="ngl"/><path d="M234 64V234" class="ngl"/><path d="M64 234H234" class="ngl"/><text x="32" y="88" text-anchor="end" class="ngt dn">1</text><path class="ngx on" style="--l:18;--d:0.00s" d="M18 80H34"/><text x="54" y="88" text-anchor="end" class="ngt dn">1</text><path class="ngx on" style="--l:18;--d:0.00s" d="M40 80H56"/><text x="54" y="122" text-anchor="end" class="ngt dn">5</text><path class="ngx on" style="--l:18;--d:0.00s" d="M40 114H56"/><text x="54" y="156" text-anchor="end" class="ngt hd" style="--d:0.60s">5</text><path class="ngx" style="--l:18;--d:0.60s" d="M40 148H56"/><text x="54" y="190" text-anchor="end" class="ngt hd" style="--d:0.95s">3</text><path class="ngx" style="--l:18;--d:0.95s" d="M40 182H56"/><text x="54" y="224" text-anchor="end" class="ngt hd" style="--d:1.30s">1</text><path class="ngx" style="--l:18;--d:1.30s" d="M40 216H56"/><text x="81" y="54" text-anchor="middle" class="ngt hd" style="--d:1.50s">2</text><path class="ngx" style="--l:18;--d:1.50s" d="M72 46H90"/><text x="115" y="54" text-anchor="middle" class="ngt hd" style="--d:1.60s">4</text><path class="ngx" style="--l:18;--d:1.60s" d="M106 46H124"/><text x="149" y="54" text-anchor="middle" class="ngt hd" style="--d:1.70s">4</text><path class="ngx" style="--l:18;--d:1.70s" d="M140 46H158"/><text x="183" y="54" text-anchor="middle" class="ngt hd" style="--d:1.80s">4</text><path class="ngx" style="--l:18;--d:1.80s" d="M174 46H192"/><text x="217" y="54" text-anchor="middle" class="ngt hd" style="--d:1.90s">2</text><path class="ngx" style="--l:18;--d:1.90s" d="M208 46H226"/></svg></div></div>
-      <div class="info">
-        <h2 class="serif">Японские кроссворды</h2>
-        <p>Закрашивайте клетки по числам — и из сетки проступает картинка. Сотни сюжетов, от крошечных полей на пару минут до огромных полотен на много вечеров.</p>
-        <div class="chips"><b>5×5 — 100×100</b><b>Картинка дня</b><b>Подсказки</b><b>Офлайн</b></div>
-        <div class="foot"><span class="count" id="cnt-nonogram"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+    <a class="tile" href="nonogram/" id="card-nonogram" aria-label="Решать японские кроссворды">
+      <div class="mini ngmini"><svg viewBox="10 20 226 216" class="ngm" aria-hidden="true"><rect x="64" y="64" width="170" height="170" class="ngbg"/><rect x="100" y="66" width="30" height="30" class="ngf"/><rect x="168" y="66" width="30" height="30" class="ngf"/><rect x="66" y="100" width="30" height="30" class="ngf"/><rect x="100" y="100" width="30" height="30" class="ngf"/><rect x="134" y="100" width="30" height="30" class="ngf"/><rect x="168" y="100" width="30" height="30" class="ngf"/><rect x="202" y="100" width="30" height="30" class="ngf"/><rect x="66" y="134" width="30" height="30" class="ngf ngh" style="--d:0.00s"/><rect x="100" y="134" width="30" height="30" class="ngf ngh" style="--d:0.09s"/><rect x="134" y="134" width="30" height="30" class="ngf ngh" style="--d:0.18s"/><rect x="168" y="134" width="30" height="30" class="ngf ngh" style="--d:0.27s"/><rect x="202" y="134" width="30" height="30" class="ngf ngh" style="--d:0.36s"/><rect x="100" y="168" width="30" height="30" class="ngf ngh" style="--d:0.45s"/><rect x="134" y="168" width="30" height="30" class="ngf ngh" style="--d:0.54s"/><rect x="168" y="168" width="30" height="30" class="ngf ngh" style="--d:0.63s"/><rect x="134" y="202" width="30" height="30" class="ngf ngh" style="--d:0.72s"/><path d="M64 64V234" class="ngl"/><path d="M64 64H234" class="ngl"/><path d="M98 64V234" class="ngl"/><path d="M64 98H234" class="ngl"/><path d="M132 64V234" class="ngl"/><path d="M64 132H234" class="ngl"/><path d="M166 64V234" class="ngl"/><path d="M64 166H234" class="ngl"/><path d="M200 64V234" class="ngl"/><path d="M64 200H234" class="ngl"/><path d="M234 64V234" class="ngl"/><path d="M64 234H234" class="ngl"/><text x="32" y="88" text-anchor="end" class="ngt dn">1</text><path class="ngx on" style="--l:18;--d:0.00s" d="M18 80H34"/><text x="54" y="88" text-anchor="end" class="ngt dn">1</text><path class="ngx on" style="--l:18;--d:0.00s" d="M40 80H56"/><text x="54" y="122" text-anchor="end" class="ngt dn">5</text><path class="ngx on" style="--l:18;--d:0.00s" d="M40 114H56"/><text x="54" y="156" text-anchor="end" class="ngt hd" style="--d:0.60s">5</text><path class="ngx" style="--l:18;--d:0.60s" d="M40 148H56"/><text x="54" y="190" text-anchor="end" class="ngt hd" style="--d:0.95s">3</text><path class="ngx" style="--l:18;--d:0.95s" d="M40 182H56"/><text x="54" y="224" text-anchor="end" class="ngt hd" style="--d:1.30s">1</text><path class="ngx" style="--l:18;--d:1.30s" d="M40 216H56"/><text x="81" y="54" text-anchor="middle" class="ngt hd" style="--d:1.50s">2</text><path class="ngx" style="--l:18;--d:1.50s" d="M72 46H90"/><text x="115" y="54" text-anchor="middle" class="ngt hd" style="--d:1.60s">4</text><path class="ngx" style="--l:18;--d:1.60s" d="M106 46H124"/><text x="149" y="54" text-anchor="middle" class="ngt hd" style="--d:1.70s">4</text><path class="ngx" style="--l:18;--d:1.70s" d="M140 46H158"/><text x="183" y="54" text-anchor="middle" class="ngt hd" style="--d:1.80s">4</text><path class="ngx" style="--l:18;--d:1.80s" d="M174 46H192"/><text x="217" y="54" text-anchor="middle" class="ngt hd" style="--d:1.90s">2</text><path class="ngx" style="--l:18;--d:1.90s" d="M208 46H226"/></svg></div>
+      <div class="txt"><h2>Японские кроссворды</h2><p>Картинка, спрятанная в числах</p><span class="st" id="cnt-nonogram"></span></div>
     </a>
-    <a class="card" href="sto/" id="card-sto" aria-label="Играть в «Сто к одному»">
-      <div class="art"><div class="mini stomini"><svg viewBox="0 0 250 250" aria-hidden="true"><text x="125" y="46" text-anchor="middle" class="sto-t">100 : 1</text><rect x="34" y="62" width="182" height="24" class="sto-open"/><rect x="44" y="71" width="88" height="6" class="sto-ink"/><rect x="180" y="66" width="28" height="16" class="sto-pts"/><rect x="34" y="92" width="182" height="24" class="sto-tile"/><circle cx="125" cy="104" r="8" class="sto-num" style="--d:0.0s"/><g class="sto-rv" style="--d:0.0s"><rect x="34" y="92" width="182" height="24" class="sto-open"/><rect x="44" y="101" width="62" height="6" class="sto-ink"/><rect x="180" y="96" width="28" height="16" class="sto-pts"/></g><rect x="34" y="122" width="182" height="24" class="sto-open"/><rect x="44" y="131" width="70" height="6" class="sto-ink"/><rect x="180" y="126" width="28" height="16" class="sto-pts"/><rect x="34" y="152" width="182" height="24" class="sto-tile"/><circle cx="125" cy="164" r="8" class="sto-num" style="--d:0.22s"/><g class="sto-rv" style="--d:0.22s"><rect x="34" y="152" width="182" height="24" class="sto-open"/><rect x="44" y="161" width="54" height="6" class="sto-ink"/><rect x="180" y="156" width="28" height="16" class="sto-pts"/></g><rect x="34" y="182" width="182" height="24" class="sto-tile"/><circle cx="125" cy="194" r="8" class="sto-num" style="--d:0.44s"/><g class="sto-rv" style="--d:0.44s"><rect x="34" y="182" width="182" height="24" class="sto-open"/><rect x="44" y="191" width="76" height="6" class="sto-ink"/><rect x="180" y="186" width="28" height="16" class="sto-pts"/></g><rect x="34" y="212" width="182" height="24" class="sto-tile"/><circle cx="125" cy="224" r="8" class="sto-num" style="--d:0.66s"/><g class="sto-rv" style="--d:0.66s"><rect x="34" y="212" width="182" height="24" class="sto-open"/><rect x="44" y="221" width="40" height="6" class="sto-ink"/><rect x="180" y="216" width="28" height="16" class="sto-pts"/></g></svg></div></div>
-      <div class="info">
-        <h2 class="serif">Сто к одному</h2>
-        <p>Угадайте, что ответили сто человек. Тысячи настоящих вопросов из телеигры: азартная большая игра на время или спокойная тренировка без спешки.</p>
-        <div class="chips"><b>3800 вопросов</b><b>Большая игра</b><b>Тренировка</b><b>Офлайн</b></div>
-        <div class="foot"><span class="count" id="cnt-sto"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+    <a class="tile wide" href="sto/" id="card-sto" aria-label="Играть в «Сто к одному»">
+      <div class="mini stomini"><svg viewBox="30 58 190 182" aria-hidden="true"><text x="125" y="46" text-anchor="middle" class="sto-t">100 : 1</text><rect x="34" y="62" width="182" height="24" class="sto-open"/><rect x="44" y="71" width="88" height="6" class="sto-ink"/><rect x="180" y="66" width="28" height="16" class="sto-pts"/><rect x="34" y="92" width="182" height="24" class="sto-tile"/><circle cx="125" cy="104" r="8" class="sto-num" style="--d:0.0s"/><g class="sto-rv" style="--d:0.0s"><rect x="34" y="92" width="182" height="24" class="sto-open"/><rect x="44" y="101" width="62" height="6" class="sto-ink"/><rect x="180" y="96" width="28" height="16" class="sto-pts"/></g><rect x="34" y="122" width="182" height="24" class="sto-open"/><rect x="44" y="131" width="70" height="6" class="sto-ink"/><rect x="180" y="126" width="28" height="16" class="sto-pts"/><rect x="34" y="152" width="182" height="24" class="sto-tile"/><circle cx="125" cy="164" r="8" class="sto-num" style="--d:0.22s"/><g class="sto-rv" style="--d:0.22s"><rect x="34" y="152" width="182" height="24" class="sto-open"/><rect x="44" y="161" width="54" height="6" class="sto-ink"/><rect x="180" y="156" width="28" height="16" class="sto-pts"/></g><rect x="34" y="182" width="182" height="24" class="sto-tile"/><circle cx="125" cy="194" r="8" class="sto-num" style="--d:0.44s"/><g class="sto-rv" style="--d:0.44s"><rect x="34" y="182" width="182" height="24" class="sto-open"/><rect x="44" y="191" width="76" height="6" class="sto-ink"/><rect x="180" y="186" width="28" height="16" class="sto-pts"/></g><rect x="34" y="212" width="182" height="24" class="sto-tile"/><circle cx="125" cy="224" r="8" class="sto-num" style="--d:0.66s"/><g class="sto-rv" style="--d:0.66s"><rect x="34" y="212" width="182" height="24" class="sto-open"/><rect x="44" y="221" width="40" height="6" class="sto-ink"/><rect x="180" y="216" width="28" height="16" class="sto-pts"/></g></svg></div>
+      <div class="txt"><h2>Сто к одному</h2><p>Почти 4000 вопросов из телеигры. Угадайте, что ответили люди</p><span class="st" id="cnt-sto"></span></div>
     </a>
-    <a class="card" href="words/" id="card-words" aria-label="Играть в филворд">
-      <div class="art"><div class="mini fwmini"><svg viewBox="0 0 250 250" aria-hidden="true"><rect x="38" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="55" y="62" text-anchor="middle" class="fw-lw">К</text><rect x="74" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="91" y="62" text-anchor="middle" class="fw-lw">О</text><rect x="110" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="127" y="62" text-anchor="middle" class="fw-lw">Ш</text><rect x="146" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="163" y="62" text-anchor="middle" class="fw-lw">К</text><rect x="182" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="199" y="62" text-anchor="middle" class="fw-lw">А</text><rect x="182" y="74" width="34" height="34" style="fill:#C99A2E"/><text x="199" y="98" text-anchor="middle" class="fw-lw">В</text><rect x="182" y="110" width="34" height="34" style="fill:#C99A2E"/><text x="199" y="134" text-anchor="middle" class="fw-lw">О</text><rect x="182" y="146" width="34" height="34" style="fill:#C99A2E"/><text x="199" y="170" text-anchor="middle" class="fw-lw">Л</text><rect x="182" y="182" width="34" height="34" style="fill:#C99A2E"/><text x="199" y="206" text-anchor="middle" class="fw-lw">К</text><rect x="38" y="146" width="34" height="34" style="fill:#B5483C"/><text x="55" y="170" text-anchor="middle" class="fw-lw">М</text><rect x="38" y="182" width="34" height="34" style="fill:#B5483C"/><text x="55" y="206" text-anchor="middle" class="fw-lw">Ы</text><rect x="74" y="182" width="34" height="34" style="fill:#B5483C"/><text x="91" y="206" text-anchor="middle" class="fw-lw">Ш</text><rect x="74" y="146" width="34" height="34" style="fill:#B5483C"/><text x="91" y="170" text-anchor="middle" class="fw-lw">Ь</text><rect x="38" y="74" width="34" height="34" class="fw-e fw-h" style="--c:#2F3A56;--d:0.0s"/><text x="55" y="98" text-anchor="middle" class="fw-l fw-ht" style="--d:0.0s">С</text><rect x="74" y="74" width="34" height="34" class="fw-e fw-h" style="--c:#2F3A56;--d:0.0s"/><text x="91" y="98" text-anchor="middle" class="fw-l fw-ht" style="--d:0.0s">Л</text><rect x="110" y="74" width="34" height="34" class="fw-e fw-h" style="--c:#2F3A56;--d:0.0s"/><text x="127" y="98" text-anchor="middle" class="fw-l fw-ht" style="--d:0.0s">О</text><rect x="146" y="74" width="34" height="34" class="fw-e fw-h" style="--c:#2F3A56;--d:0.0s"/><text x="163" y="98" text-anchor="middle" class="fw-l fw-ht" style="--d:0.0s">Н</text><rect x="38" y="110" width="34" height="34" class="fw-e fw-h" style="--c:#6A4C93;--d:0.35s"/><text x="55" y="134" text-anchor="middle" class="fw-l fw-ht" style="--d:0.35s">Л</text><rect x="74" y="110" width="34" height="34" class="fw-e fw-h" style="--c:#6A4C93;--d:0.35s"/><text x="91" y="134" text-anchor="middle" class="fw-l fw-ht" style="--d:0.35s">И</text><rect x="110" y="110" width="34" height="34" class="fw-e fw-h" style="--c:#6A4C93;--d:0.35s"/><text x="127" y="134" text-anchor="middle" class="fw-l fw-ht" style="--d:0.35s">С</text><rect x="146" y="110" width="34" height="34" class="fw-e fw-h" style="--c:#6A4C93;--d:0.35s"/><text x="163" y="134" text-anchor="middle" class="fw-l fw-ht" style="--d:0.35s">А</text><rect x="110" y="146" width="34" height="34" class="fw-e fw-h" style="--c:#1D7A8C;--d:0.7s"/><text x="127" y="170" text-anchor="middle" class="fw-l fw-ht" style="--d:0.7s">Б</text><rect x="110" y="182" width="34" height="34" class="fw-e fw-h" style="--c:#1D7A8C;--d:0.7s"/><text x="127" y="206" text-anchor="middle" class="fw-l fw-ht" style="--d:0.7s">О</text><rect x="146" y="182" width="34" height="34" class="fw-e fw-h" style="--c:#1D7A8C;--d:0.7s"/><text x="163" y="206" text-anchor="middle" class="fw-l fw-ht" style="--d:0.7s">Б</text><rect x="146" y="146" width="34" height="34" class="fw-e fw-h" style="--c:#1D7A8C;--d:0.7s"/><text x="163" y="170" text-anchor="middle" class="fw-l fw-ht" style="--d:0.7s">Р</text><polyline points="55,55 91,55 127,55 163,55 199,55" class="fw-p"/><polyline points="199,91 199,127 199,163 199,199" class="fw-p"/><polyline points="55,163 55,199 91,199 91,163" class="fw-p"/><polyline points="55,91 91,91 127,91 163,91" class="fw-p fw-hp" style="--d:0.0s"/><polyline points="55,127 91,127 127,127 163,127" class="fw-p fw-hp" style="--d:0.35s"/><polyline points="127,163 127,199 163,199 163,163" class="fw-p fw-hp" style="--d:0.7s"/></svg></div></div>
-      <div class="info">
-        <h2 class="serif">Филворд</h2>
-        <p>Слова прячутся в сетке букв и петляют зигзагом — найдите их все, пока сетка не заполнится целиком. А в режиме «Поиск слов» они идут по прямой и складываются в тайное слово.</p>
-        <div class="chips"><b>2 режима</b><b>5 уровней</b><b>Филворд дня</b><b>Офлайн</b></div>
-        <div class="foot"><span class="count" id="cnt-words"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+    <a class="tile" href="words/" id="card-words" aria-label="Играть в филворд">
+      <div class="mini fwmini"><svg viewBox="36 36 182 182" aria-hidden="true"><rect x="38" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="55" y="62" text-anchor="middle" class="fw-lw">К</text><rect x="74" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="91" y="62" text-anchor="middle" class="fw-lw">О</text><rect x="110" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="127" y="62" text-anchor="middle" class="fw-lw">Ш</text><rect x="146" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="163" y="62" text-anchor="middle" class="fw-lw">К</text><rect x="182" y="38" width="34" height="34" style="fill:var(--k-gt)"/><text x="199" y="62" text-anchor="middle" class="fw-lw">А</text><rect x="182" y="74" width="34" height="34" style="fill:#C99A2E"/><text x="199" y="98" text-anchor="middle" class="fw-lw">В</text><rect x="182" y="110" width="34" height="34" style="fill:#C99A2E"/><text x="199" y="134" text-anchor="middle" class="fw-lw">О</text><rect x="182" y="146" width="34" height="34" style="fill:#C99A2E"/><text x="199" y="170" text-anchor="middle" class="fw-lw">Л</text><rect x="182" y="182" width="34" height="34" style="fill:#C99A2E"/><text x="199" y="206" text-anchor="middle" class="fw-lw">К</text><rect x="38" y="146" width="34" height="34" style="fill:#B5483C"/><text x="55" y="170" text-anchor="middle" class="fw-lw">М</text><rect x="38" y="182" width="34" height="34" style="fill:#B5483C"/><text x="55" y="206" text-anchor="middle" class="fw-lw">Ы</text><rect x="74" y="182" width="34" height="34" style="fill:#B5483C"/><text x="91" y="206" text-anchor="middle" class="fw-lw">Ш</text><rect x="74" y="146" width="34" height="34" style="fill:#B5483C"/><text x="91" y="170" text-anchor="middle" class="fw-lw">Ь</text><rect x="38" y="74" width="34" height="34" class="fw-e fw-h" style="--c:#2F3A56;--d:0.0s"/><text x="55" y="98" text-anchor="middle" class="fw-l fw-ht" style="--d:0.0s">С</text><rect x="74" y="74" width="34" height="34" class="fw-e fw-h" style="--c:#2F3A56;--d:0.0s"/><text x="91" y="98" text-anchor="middle" class="fw-l fw-ht" style="--d:0.0s">Л</text><rect x="110" y="74" width="34" height="34" class="fw-e fw-h" style="--c:#2F3A56;--d:0.0s"/><text x="127" y="98" text-anchor="middle" class="fw-l fw-ht" style="--d:0.0s">О</text><rect x="146" y="74" width="34" height="34" class="fw-e fw-h" style="--c:#2F3A56;--d:0.0s"/><text x="163" y="98" text-anchor="middle" class="fw-l fw-ht" style="--d:0.0s">Н</text><rect x="38" y="110" width="34" height="34" class="fw-e fw-h" style="--c:#6A4C93;--d:0.35s"/><text x="55" y="134" text-anchor="middle" class="fw-l fw-ht" style="--d:0.35s">Л</text><rect x="74" y="110" width="34" height="34" class="fw-e fw-h" style="--c:#6A4C93;--d:0.35s"/><text x="91" y="134" text-anchor="middle" class="fw-l fw-ht" style="--d:0.35s">И</text><rect x="110" y="110" width="34" height="34" class="fw-e fw-h" style="--c:#6A4C93;--d:0.35s"/><text x="127" y="134" text-anchor="middle" class="fw-l fw-ht" style="--d:0.35s">С</text><rect x="146" y="110" width="34" height="34" class="fw-e fw-h" style="--c:#6A4C93;--d:0.35s"/><text x="163" y="134" text-anchor="middle" class="fw-l fw-ht" style="--d:0.35s">А</text><rect x="110" y="146" width="34" height="34" class="fw-e fw-h" style="--c:#1D7A8C;--d:0.7s"/><text x="127" y="170" text-anchor="middle" class="fw-l fw-ht" style="--d:0.7s">Б</text><rect x="110" y="182" width="34" height="34" class="fw-e fw-h" style="--c:#1D7A8C;--d:0.7s"/><text x="127" y="206" text-anchor="middle" class="fw-l fw-ht" style="--d:0.7s">О</text><rect x="146" y="182" width="34" height="34" class="fw-e fw-h" style="--c:#1D7A8C;--d:0.7s"/><text x="163" y="206" text-anchor="middle" class="fw-l fw-ht" style="--d:0.7s">Б</text><rect x="146" y="146" width="34" height="34" class="fw-e fw-h" style="--c:#1D7A8C;--d:0.7s"/><text x="163" y="170" text-anchor="middle" class="fw-l fw-ht" style="--d:0.7s">Р</text><polyline points="55,55 91,55 127,55 163,55 199,55" class="fw-p"/><polyline points="199,91 199,127 199,163 199,199" class="fw-p"/><polyline points="55,163 55,199 91,199 91,163" class="fw-p"/><polyline points="55,91 91,91 127,91 163,91" class="fw-p fw-hp" style="--d:0.0s"/><polyline points="55,127 91,127 127,127 163,127" class="fw-p fw-hp" style="--d:0.35s"/><polyline points="127,163 127,199 163,199 163,163" class="fw-p fw-hp" style="--d:0.7s"/></svg></div>
+      <div class="txt"><h2>Филворд</h2><p>Слова петляют по сетке</p><span class="st" id="cnt-words"></span></div>
     </a>
-    <a class="card" href="code/" id="card-code" aria-label="Играть в ключворд">
-      <div class="art"><div class="mini kwmini"><svg viewBox="0 0 250 250" aria-hidden="true"><rect x="38" y="38" width="34" height="34" class="kw-c"/><text x="42" y="49" class="kw-n">3</text><text x="55" y="64" text-anchor="middle" class="kw-h" style="--d:0.00s">К</text><rect x="74" y="38" width="34" height="34" class="kw-c"/><text x="78" y="49" class="kw-n">2</text><text x="91" y="64" text-anchor="middle" class="kw-k" style="--d:0.12s">Л</text><rect x="110" y="38" width="34" height="34" class="kw-c"/><text x="114" y="49" class="kw-n">5</text><text x="127" y="64" text-anchor="middle" class="kw-h" style="--d:0.24s">Ю</text><rect x="146" y="38" width="34" height="34" class="kw-c"/><text x="150" y="49" class="kw-n">4</text><text x="163" y="64" text-anchor="middle" class="kw-h" style="--d:0.36s">Ч</text><rect x="74" y="74" width="34" height="34" class="kw-c"/><text x="78" y="85" class="kw-n">1</text><text x="91" y="100" text-anchor="middle" class="kw-k" style="--d:0.48s">О</text><rect x="182" y="74" width="34" height="34" class="kw-c"/><text x="186" y="85" class="kw-n">2</text><text x="199" y="100" text-anchor="middle" class="kw-k" style="--d:0.60s">Л</text><rect x="38" y="110" width="34" height="34" class="kw-c"/><text x="42" y="121" class="kw-n">6</text><text x="55" y="136" text-anchor="middle" class="kw-h" style="--d:0.72s">С</text><rect x="74" y="110" width="34" height="34" class="kw-c"/><text x="78" y="121" class="kw-n">2</text><text x="91" y="136" text-anchor="middle" class="kw-k" style="--d:0.00s">Л</text><rect x="110" y="110" width="34" height="34" class="kw-c"/><text x="114" y="121" class="kw-n">1</text><text x="127" y="136" text-anchor="middle" class="kw-k" style="--d:0.12s">О</text><rect x="146" y="110" width="34" height="34" class="kw-c"/><text x="150" y="121" class="kw-n">7</text><text x="163" y="136" text-anchor="middle" class="kw-h" style="--d:0.24s">В</text><rect x="182" y="110" width="34" height="34" class="kw-c"/><text x="186" y="121" class="kw-n">1</text><text x="199" y="136" text-anchor="middle" class="kw-k" style="--d:0.36s">О</text><rect x="74" y="146" width="34" height="34" class="kw-c"/><text x="78" y="157" class="kw-n">8</text><text x="91" y="172" text-anchor="middle" class="kw-h" style="--d:0.48s">Д</text><rect x="182" y="146" width="34" height="34" class="kw-c"/><text x="186" y="157" class="kw-n">10</text><text x="199" y="172" text-anchor="middle" class="kw-h" style="--d:0.60s">Т</text><rect x="74" y="182" width="34" height="34" class="kw-c"/><text x="78" y="193" class="kw-n">9</text><text x="91" y="208" text-anchor="middle" class="kw-h" style="--d:0.72s">Е</text><rect x="110" y="182" width="34" height="34" class="kw-c"/><text x="114" y="193" class="kw-n">2</text><text x="127" y="208" text-anchor="middle" class="kw-k" style="--d:0.00s">Л</text><rect x="146" y="182" width="34" height="34" class="kw-c"/><text x="150" y="193" class="kw-n">3</text><text x="163" y="208" text-anchor="middle" class="kw-h" style="--d:0.12s">К</text><rect x="182" y="182" width="34" height="34" class="kw-c"/><text x="186" y="193" class="kw-n">11</text><text x="199" y="208" text-anchor="middle" class="kw-h" style="--d:0.24s">А</text></svg></div></div>
-      <div class="info">
-        <h2 class="serif">Ключворд</h2>
-        <p>Кроссворд без вопросов: каждая буква спрятана под числом. Начните с нескольких открытых букв-ключей и шаг за шагом проявите все слова в сетке.</p>
-        <div class="chips"><b>3 уровня</b><b>Ключворд дня</b><b>Подсказки</b><b>Офлайн</b></div>
-        <div class="foot"><span class="count" id="cnt-code"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+    <a class="tile wide" href="code/" id="card-code" aria-label="Играть в ключворд">
+      <div class="mini kwmini"><svg viewBox="36 36 182 182" aria-hidden="true"><rect x="38" y="38" width="34" height="34" class="kw-c"/><text x="42" y="49" class="kw-n">3</text><text x="55" y="64" text-anchor="middle" class="kw-h" style="--d:0.00s">К</text><rect x="74" y="38" width="34" height="34" class="kw-c"/><text x="78" y="49" class="kw-n">2</text><text x="91" y="64" text-anchor="middle" class="kw-k" style="--d:0.12s">Л</text><rect x="110" y="38" width="34" height="34" class="kw-c"/><text x="114" y="49" class="kw-n">5</text><text x="127" y="64" text-anchor="middle" class="kw-h" style="--d:0.24s">Ю</text><rect x="146" y="38" width="34" height="34" class="kw-c"/><text x="150" y="49" class="kw-n">4</text><text x="163" y="64" text-anchor="middle" class="kw-h" style="--d:0.36s">Ч</text><rect x="74" y="74" width="34" height="34" class="kw-c"/><text x="78" y="85" class="kw-n">1</text><text x="91" y="100" text-anchor="middle" class="kw-k" style="--d:0.48s">О</text><rect x="182" y="74" width="34" height="34" class="kw-c"/><text x="186" y="85" class="kw-n">2</text><text x="199" y="100" text-anchor="middle" class="kw-k" style="--d:0.60s">Л</text><rect x="38" y="110" width="34" height="34" class="kw-c"/><text x="42" y="121" class="kw-n">6</text><text x="55" y="136" text-anchor="middle" class="kw-h" style="--d:0.72s">С</text><rect x="74" y="110" width="34" height="34" class="kw-c"/><text x="78" y="121" class="kw-n">2</text><text x="91" y="136" text-anchor="middle" class="kw-k" style="--d:0.00s">Л</text><rect x="110" y="110" width="34" height="34" class="kw-c"/><text x="114" y="121" class="kw-n">1</text><text x="127" y="136" text-anchor="middle" class="kw-k" style="--d:0.12s">О</text><rect x="146" y="110" width="34" height="34" class="kw-c"/><text x="150" y="121" class="kw-n">7</text><text x="163" y="136" text-anchor="middle" class="kw-h" style="--d:0.24s">В</text><rect x="182" y="110" width="34" height="34" class="kw-c"/><text x="186" y="121" class="kw-n">1</text><text x="199" y="136" text-anchor="middle" class="kw-k" style="--d:0.36s">О</text><rect x="74" y="146" width="34" height="34" class="kw-c"/><text x="78" y="157" class="kw-n">8</text><text x="91" y="172" text-anchor="middle" class="kw-h" style="--d:0.48s">Д</text><rect x="182" y="146" width="34" height="34" class="kw-c"/><text x="186" y="157" class="kw-n">10</text><text x="199" y="172" text-anchor="middle" class="kw-h" style="--d:0.60s">Т</text><rect x="74" y="182" width="34" height="34" class="kw-c"/><text x="78" y="193" class="kw-n">9</text><text x="91" y="208" text-anchor="middle" class="kw-h" style="--d:0.72s">Е</text><rect x="110" y="182" width="34" height="34" class="kw-c"/><text x="114" y="193" class="kw-n">2</text><text x="127" y="208" text-anchor="middle" class="kw-k" style="--d:0.00s">Л</text><rect x="146" y="182" width="34" height="34" class="kw-c"/><text x="150" y="193" class="kw-n">3</text><text x="163" y="208" text-anchor="middle" class="kw-h" style="--d:0.12s">К</text><rect x="182" y="182" width="34" height="34" class="kw-c"/><text x="186" y="193" class="kw-n">11</text><text x="199" y="208" text-anchor="middle" class="kw-h" style="--d:0.24s">А</text></svg></div>
+      <div class="txt"><h2>Ключворд</h2><p>Кроссворд без вопросов: вместо букв числа</p><span class="st" id="cnt-code"></span></div>
     </a>
 
-    <a class="card" href="five/" id="card-five" aria-label="Играть в «Пять букв»">
-      <div class="art"><div class="mini fvmini"><svg viewBox="0 0 250 250" aria-hidden="true"><rect x="35" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.0s"/><text x="51" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.0s">В</text><rect x="72" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.1s"/><text x="88" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.1s">Е</text><rect x="109" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.2s"/><text x="125" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.2s">Т</text><rect x="146" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.3s"/><text x="162" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.3s">Е</text><rect x="183" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.4s"/><text x="199" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.4s">Р</text><rect x="35" y="54" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.0s"/><text x="51" y="76" text-anchor="middle" class="fv-l fv-m" style="--d:0.0s">П</text><rect x="72" y="54" width="32" height="32" rx="3" class="fv-t fv-n" style="--d:0.1s"/><text x="88" y="76" text-anchor="middle" class="fv-l fv-n" style="--d:0.1s">И</text><rect x="109" y="54" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.2s"/><text x="125" y="76" text-anchor="middle" class="fv-l fv-m" style="--d:0.2s">Л</text><rect x="146" y="54" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.3s"/><text x="162" y="76" text-anchor="middle" class="fv-l fv-m" style="--d:0.3s">О</text><rect x="183" y="54" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.4s"/><text x="199" y="76" text-anchor="middle" class="fv-l fv-m" style="--d:0.4s">Т</text><rect x="35" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.0s"/><text x="51" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.0s">К</text><rect x="72" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.1s"/><text x="88" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.1s">Н</text><rect x="109" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.2s"/><text x="125" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.2s">И</text><rect x="146" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.3s"/><text x="162" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.3s">Г</text><rect x="183" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.4s"/><text x="199" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.4s">А</text><rect x="35" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="72" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="109" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="146" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="183" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="35" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="72" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="109" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="146" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="183" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="35" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="72" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="109" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="146" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="183" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/></svg></div></div>
-      <div class="info">
-        <h2 class="serif">Пять букв</h2>
-        <p>Угадайте слово из пяти букв за шесть попыток. Зелёная буква стоит на месте, жёлтая есть в слове — остальное подскажет логика. Слово дня одно для всех: сравните, кто угадал быстрее.</p>
-        <div class="chips"><b>Слово дня</b><b>Свободная игра</b><b>Поделиться</b><b>Офлайн</b></div>
-        <div class="foot"><span class="count" id="cnt-five"></span><span class="go">Играть <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </div>
+    <a class="tile wide" href="five/" id="card-five" aria-label="Играть в «Пять букв»">
+      <div class="mini fvmini"><svg viewBox="33 14 184 184" aria-hidden="true"><rect x="35" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.0s"/><text x="51" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.0s">В</text><rect x="72" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.1s"/><text x="88" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.1s">Е</text><rect x="109" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.2s"/><text x="125" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.2s">Т</text><rect x="146" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.3s"/><text x="162" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.3s">Е</text><rect x="183" y="16" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.4s"/><text x="199" y="38" text-anchor="middle" class="fv-l fv-m" style="--d:0.4s">Р</text><rect x="35" y="54" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.0s"/><text x="51" y="76" text-anchor="middle" class="fv-l fv-m" style="--d:0.0s">П</text><rect x="72" y="54" width="32" height="32" rx="3" class="fv-t fv-n" style="--d:0.1s"/><text x="88" y="76" text-anchor="middle" class="fv-l fv-n" style="--d:0.1s">И</text><rect x="109" y="54" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.2s"/><text x="125" y="76" text-anchor="middle" class="fv-l fv-m" style="--d:0.2s">Л</text><rect x="146" y="54" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.3s"/><text x="162" y="76" text-anchor="middle" class="fv-l fv-m" style="--d:0.3s">О</text><rect x="183" y="54" width="32" height="32" rx="3" class="fv-t fv-m" style="--d:0.4s"/><text x="199" y="76" text-anchor="middle" class="fv-l fv-m" style="--d:0.4s">Т</text><rect x="35" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.0s"/><text x="51" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.0s">К</text><rect x="72" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.1s"/><text x="88" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.1s">Н</text><rect x="109" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.2s"/><text x="125" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.2s">И</text><rect x="146" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.3s"/><text x="162" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.3s">Г</text><rect x="183" y="90" width="32" height="32" rx="3" class="fv-t fv-w" style="--d:0.4s"/><text x="199" y="112" text-anchor="middle" class="fv-l fv-w" style="--d:0.4s">А</text><rect x="35" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="72" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="109" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="146" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="183" y="128" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="35" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="72" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="109" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="146" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="183" y="164" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="35" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="72" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="109" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="146" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/><rect x="183" y="202" width="32" height="32" rx="3" class="fv-t fv-e"/></svg></div>
+      <div class="txt"><h2>Пять букв</h2><p>Угадайте слово за шесть попыток</p><span class="st" id="cnt-five"></span></div>
     </a>
   </main>
 
@@ -441,7 +364,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 
   <footer>
     <div>Pep Games · бесплатно, без рекламы</div>
-    <div style="margin-top:6px;font-size:11px;color:var(--k-mu2)">Версия 2.11.1 · 23 декабря 2026</div><div style="font-size:11px;color:var(--k-mu2)"><a href="#" id="fb-open" style="color:inherit">Обратная связь</a> · <a href="licenses/" style="color:inherit">Лицензии и авторы</a></div><div style="margin-top:4px;font-size:11px;color:var(--k-mu2)">Сайт защищён reCAPTCHA: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:inherit">конфиденциальность</a> и <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:inherit">условия</a> Google</div>
+    <div style="margin-top:6px;font-size:11px;color:var(--k-mu2)">Версия 2.13.0 · 23 декабря 2026</div><div style="font-size:11px;color:var(--k-mu2)"><a href="#" id="fb-open" style="color:inherit">Обратная связь</a> · <a href="licenses/" style="color:inherit">Лицензии и авторы</a></div><div style="margin-top:4px;font-size:11px;color:var(--k-mu2)">Сайт защищён reCAPTCHA: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:inherit">конфиденциальность</a> и <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:inherit">условия</a> Google</div>
   </footer>
 </div>
 
@@ -501,16 +424,25 @@ paintMini('mini-draughts', DRAUGHTS, [
   for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) { const b = document.createElement('b'), ch = g[r][c]; if (ch) { b.className = 'w'; b.textContent = ch; if (hide.has(r + ',' + c)) b.className = 'w n'; } box.appendChild(b); }
 })();
 // счётчики сыгранных партий из localStorage браузера
-function count(key) { try { const n = JSON.parse(localStorage.getItem(key) || '[]').length; return n ? `Сыграно партий: ${n}` : 'Новая игра'; } catch (e) { return ''; } }
+function count(key) { try { const n = JSON.parse(localStorage.getItem(key) || '[]').length; return n ? `Сыграно партий: ${n}` : ''; } catch (e) { return ''; } }
 document.getElementById('cnt-chess').textContent = count('chessGameHistory');
 document.getElementById('cnt-draughts').textContent = count('draughtsHistory');
-try { const st = JSON.parse(localStorage.getItem('codeStats') || '{}'), n = Object.values(st.solved || {}).reduce((a, b) => a + b, 0); document.getElementById('cnt-code').textContent = n ? `Разгадано: ${n}` : 'Новая игра'; } catch (e) {}
-  try { const st = JSON.parse(localStorage.getItem('fiveStats') || '{}'); document.getElementById('cnt-five').textContent = st.wins ? `Угадано: ${st.wins}` : 'Новая игра'; } catch (e) {}
-try { const st = JSON.parse(localStorage.getItem('wordsStats') || '{}'), n = Object.values(st.solved || {}).concat(Object.values((st.fil || {}).solved || {})).reduce((a, b) => a + b, 0); document.getElementById('cnt-words').textContent = n ? `Решено: ${n}` : 'Новая игра'; } catch (e) {}
-try { const st = JSON.parse(localStorage.getItem('stoStats') || '{}'); document.getElementById('cnt-sto').textContent = st.games ? `Сыграно игр: ${st.games}` : 'Новая игра'; } catch (e) {}
-try { const st = JSON.parse(localStorage.getItem('crosswordStats') || '{}'), n = Object.values(st.solved || {}).reduce((a, b) => a + b, 0); document.getElementById('cnt-crossword').textContent = n ? `Разгадано: ${n}` : 'Новая игра'; } catch (e) { document.getElementById('cnt-crossword').textContent = ''; }
-try { const st = JSON.parse(localStorage.getItem('sudokuStats') || '{}'), n = Object.values(st.solved || {}).reduce((a, b) => a + b, 0); document.getElementById('cnt-sudoku').textContent = n ? `Решено: ${n}` : 'Новая игра'; } catch (e) { document.getElementById('cnt-sudoku').textContent = ''; }
+try { const st = JSON.parse(localStorage.getItem('codeStats') || '{}'), n = Object.values(st.solved || {}).reduce((a, b) => a + b, 0); document.getElementById('cnt-code').textContent = n ? `Разгадано: ${n}` : ''; } catch (e) {}
+  try { const st = JSON.parse(localStorage.getItem('fiveStats') || '{}'); document.getElementById('cnt-five').textContent = st.wins ? `Угадано: ${st.wins}` : ''; } catch (e) {}
+try { const st = JSON.parse(localStorage.getItem('wordsStats') || '{}'), n = Object.values(st.solved || {}).concat(Object.values((st.fil || {}).solved || {})).reduce((a, b) => a + b, 0); document.getElementById('cnt-words').textContent = n ? `Решено: ${n}` : ''; } catch (e) {}
+try { const st = JSON.parse(localStorage.getItem('stoStats') || '{}'); document.getElementById('cnt-sto').textContent = st.games ? `Сыграно игр: ${st.games}` : ''; } catch (e) {}
+try { const st = JSON.parse(localStorage.getItem('crosswordStats') || '{}'), n = Object.values(st.solved || {}).reduce((a, b) => a + b, 0); document.getElementById('cnt-crossword').textContent = n ? `Разгадано: ${n}` : ''; } catch (e) { document.getElementById('cnt-crossword').textContent = ''; }
+try { const st = JSON.parse(localStorage.getItem('sudokuStats') || '{}'), n = Object.values(st.solved || {}).reduce((a, b) => a + b, 0); document.getElementById('cnt-sudoku').textContent = n ? `Решено: ${n}` : ''; } catch (e) { document.getElementById('cnt-sudoku').textContent = ''; }
 
+
+// задание дня: решено сегодня или ещё ждёт (у этих игр оно одно для всех)
+(function () {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0'), key = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  [['sudoku', 'Судоку дня решено', 'Есть судоку дня'], ['crossword', 'Кроссворд дня разгадан', 'Есть кроссворд дня'], ['nonogram', 'Картинка дня решена', 'Есть картинка дня'], ['words', 'Филворд дня решён', 'Есть филворд дня'], ['code', 'Ключворд дня разгадан', 'Есть ключворд дня'], ['five', 'Слово дня сыграно', 'Есть слово дня']].forEach(([g, done, wait]) => {
+    let r = null; try { r = ((JSON.parse(localStorage.getItem(g + 'Stats') || '{}').daily || {}).results || {})[key]; } catch (e) {}
+    const el = document.getElementById('cnt-' + g); if (el) el.textContent = r != null ? '✓ ' + done : wait;
+  });
+})();
 
 // ---------- таблица лидеров и профили (данные приходят из модуля ниже через window.PGData) ----------
 const GAME_NAME = { chess: 'Шахматы', draughts: 'Международные шашки', ru: 'Русские шашки' };

@@ -2394,7 +2394,21 @@ if (typeof define !== 'undefined')
 :root[data-theme="dark"] .tut-offer { background:#33301F; border-color:#6B5E33; }
 .tut-menu-btn { display:block; width:100%; margin-top:8px; padding:10px; border:1px dashed var(--k-line); background:none; color:var(--k-mu); font:600 13.5px inherit; font-family:inherit; cursor:pointer; } .tut-menu-btn:hover { color:var(--k-tx); background:var(--k-hover); }
 </style>
-<style>/* 2.11.0: исправления оформления */
+<style>/* разбор всей партии */
+#review { display:none; border-bottom:1px solid var(--border); background:var(--k-surf); padding:10px 16px; font-size:13px; }
+#game-ui.analysis-mode #review { display:block; } #game-ui.analysis-mode.watch-live :is(#review, #analysis-bar-row, #analysis-lines, #eval-bar-outer) { display:none !important; }
+#rv-run { width:100%; border:none; background:var(--green); color:#fff; font:700 14px inherit; font-family:inherit; padding:10px; cursor:pointer; } #rv-run.stop { background:var(--k-panel); color:var(--text); border:1px solid var(--border); }
+#rv-bar { height:4px; background:var(--k-line); margin-top:8px; } #rv-bar i { display:block; height:100%; width:0; background:var(--k-gt); }
+#rv-prog { color:var(--ink-muted); margin-top:5px; font-size:12px; }
+#rv-graph { position:relative; height:76px; background:#3A3F38; cursor:pointer; overflow:hidden; touch-action:manipulation; } #rv-graph svg { position:absolute; inset:0; width:100%; height:100%; }
+#rv-graph .dot { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; border:1px solid #fff; } #rv-graph .cur { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#C99A2E; }
+.rv-side { display:grid; grid-template-columns:1fr auto auto; gap:2px 12px; align-items:baseline; margin-top:9px; } .rv-side b { font-size:14px; } .rv-side .n { color:var(--ink-muted); font-size:12px; text-align:right; }
+#rv-note { margin-top:9px; min-height:38px; line-height:1.45; } .rv-btns { display:flex; gap:6px; margin-top:8px; } .rv-btns button { flex:1; background:var(--k-panel); border:1px solid var(--border); color:var(--text); padding:8px 6px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; } .rv-btns button:disabled { opacity:.45; cursor:default; }
+.rv-m { font-weight:800; margin-left:2px; } .rv-m1 { color:#8A6A00; } .rv-m2 { color:#B4570F; } .rv-m3 { color:var(--k-rt); } html[data-theme="dark"] .rv-m1 { color:#E3C45C; } html[data-theme="dark"] .rv-m2 { color:#F0A060; } .move-text.current .rv-m { color:#fff; }
+#rv-graph .d1 { background:#D9B52B; } #rv-graph .d2 { background:#E07A24; } #rv-graph .d3 { background:#D23B30; }
+#game-ui.analysis-mode #move-history { min-height:110px; } #game-ui.analysis-mode #side-panel > * { flex-shrink:0; } #game-ui.analysis-mode #side-panel > #move-history { flex-shrink:1; }
+@media (min-width:761px) { #game-ui.analysis-mode .analysis-lines { max-height:84px; } #game-ui.analysis-mode .timer-row.top-row { padding-top:4px; padding-bottom:4px; } #game-ui.analysis-mode .analysis-mode-header { padding-top:6px; padding-bottom:6px; } }
+/* 2.11.0: исправления оформления */
 html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var(--k-gt); }
 @media (max-width:480px) { .account-bar { padding-top:42px; } }
 @media (max-width:760px) { #game-ui { padding-top:8px; } }
@@ -2619,6 +2633,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
                 <button onclick="shareChessLink()">Ссылка на партию</button>
                 <span id="share-msg"></span>
             </div>
+            <div id="review"></div>
 
             <div class="status-bar">
                 <div class="dot"></div>
@@ -3185,7 +3200,7 @@ function createLive(cfg) {
 
         function toggleAnalysis() {
             // во время партии подсказки движка запрещены — включить анализ можно только в разборе законченной партии
-            if (!document.getElementById('game-ui').classList.contains('analysis-mode')) document.getElementById('analysis-checkbox').checked = false;
+            if (watchingLive || !document.getElementById('game-ui').classList.contains('analysis-mode')) document.getElementById('analysis-checkbox').checked = false;
             analysisEnabled = document.getElementById('analysis-checkbox').checked;
             document.getElementById('eval-bar-outer').classList.toggle('visible', analysisEnabled);
             if (analysisEnabled) {
@@ -3221,7 +3236,7 @@ function createLive(cfg) {
 
         let refreshAnalysisTimer = null;
         function refreshAnalysis() {
-            if (!analysisEnabled) return;
+            if (!analysisEnabled || reviewRun) return;      // пока идёт разбор всей партии, живой анализ на паузе
             const fen = currentDisplayedFen();
             if (fen === analysisCurrentFen) return; // позиция не изменилась, не перезапускаем
             analysisCurrentFen = fen;
@@ -3336,6 +3351,138 @@ function createLive(cfg) {
             highlightedSquares = {};
             arrows = [{ from, to, color: 'blue' }];
             renderMarkup();
+        }
+
+        // ==================== РАЗБОР ВСЕЙ ПАРТИИ: график, точность, ошибки ====================
+        // Каждую позицию партии оценивает Stockfish; потеря хода считается в «шансах на победу» (0–100 %), как на Lichess:
+        // проигрыш одной пешки в равной позиции важнее, чем в давно выигранной.
+        const RV_MARK = ['', '?!', '?', '??'], RV_NAME = ['', 'неточность', 'ошибка', 'зевок'], RV_DEPTH = 16, RV_MAX_MS = 1000, RV_DEEP = 20, RV_DEEP_MS = 2500, RV_CACHE = 'chessReviews';
+        let review = null, reviewRun = null, reviewShown = -1;      // review — готовый разбор; reviewRun — разбор, который считается сейчас
+        const rvGame = () => savedRealGameSnapshot;
+        const rvWin = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
+        const rvCp = (e) => (e.m != null ? (e.m > 0 ? 1000 : -1000) : e.c);      // e — оценка за белых: c — сантипешки, m — мат (знак: кто ставит)
+        function rvText(e) {      // как и везде в разборе: «+» — в пользу пользователя
+            const k = userCol === 'w' ? 1 : -1;
+            if (e.over) return e.c === 0 && e.m == null ? 'ничья' : 'мат';
+            if (e.m != null) return (e.m * k > 0 ? '+' : '-') + 'M' + Math.abs(e.m);
+            const v = e.c * k / 100; return (v >= 0 ? '+' : '') + v.toFixed(1);
+        }
+        function rvEvalPosition(uciMoves, fen, run, deep) {
+            const g = new Chess(fen);
+            if (g.in_checkmate()) return Promise.resolve({ m: g.turn() === 'w' ? -1 : 1, over: true, best: null });
+            if (g.in_stalemate() || g.insufficient_material()) return Promise.resolve({ c: 0, over: true, best: null });
+            const job = () => initStockfish().then((engine) => new Promise((resolve) => {
+                if (run.cancel) { resolve(null); return; }
+                let last = null; const sign = g.turn() === 'w' ? 1 : -1;
+                engine._pendingHandler = (line) => {
+                    const p = parseInfoLine(line); if (p && !/\b(lower|upper)bound\b/.test(line)) last = p;
+                    if (!line.startsWith('bestmove')) return;
+                    engine._pendingHandler = null; const best = line.split(' ')[1];
+                    if (!last) { resolve(null); return; }
+                    resolve(Object.assign({ best: best && best !== '(none)' ? best : null }, last.scoreType === 'mate' ? { m: last.scoreValue * sign } : { c: last.scoreValue * sign }));
+                };
+                engine.sendCommand('setoption name Skill Level value 20');
+                engine.sendCommand('position startpos' + (uciMoves.length ? ' moves ' + uciMoves.join(' ') : ''));
+                engine.sendCommand('go depth ' + (deep ? RV_DEEP : RV_DEPTH) + ' movetime ' + (deep ? RV_DEEP_MS : RV_MAX_MS));
+            }));
+            const res = sfQueue.then(job, job); sfQueue = res.then(() => {}, () => {}); return res;
+        }
+        function rvBuild(sans, ucis, evals) {
+            const win = evals.map((e) => rvWin(rvCp(e))), marks = [0], acc = { w: [], b: [] }, count = { w: [0, 0, 0, 0], b: [0, 0, 0, 0] };
+            const size = Math.max(2, Math.min(8, Math.floor(sans.length / 10)));
+            for (let i = 1; i <= sans.length; i++) {
+                const side = i % 2 ? 'w' : 'b', drop = Math.max(0, side === 'w' ? win[i - 1] - win[i] : win[i] - win[i - 1]), isBest = evals[i - 1].best === ucis[i - 1];
+                const a = isBest ? 100 : Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * drop) - 3.1669));
+                const from = Math.max(0, Math.min(i - 1, win.length - size)), part = win.slice(from, from + size), avg = part.reduce((x, y) => x + y, 0) / part.length;
+                acc[side].push({ a, w: Math.max(0.5, Math.min(12, Math.sqrt(part.reduce((x, y) => x + (y - avg) * (y - avg), 0) / part.length))) });      // в острых местах ход весит больше
+                const m = isBest ? 0 : drop >= 15 ? 3 : drop >= 10 ? 2 : drop >= 5 ? 1 : 0; marks.push(m); count[side][m]++;
+            }
+            const total = (l) => { if (!l.length) return null; const sw = l.reduce((x, y) => x + y.w, 0), mean = l.reduce((x, y) => x + y.a * y.w, 0) / sw, harm = l.length / l.reduce((x, y) => x + 1 / Math.max(1, y.a), 0); return Math.round((mean + harm) / 2); };
+            return { key: sans.join(' '), sans, evals, win, marks, count, acc: { w: total(acc.w), b: total(acc.b) } };
+        }
+        const rvLoadAll = () => { try { const l = JSON.parse(localStorage.getItem(RV_CACHE) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+        function rvUci(sans) { const g = new Chess(), out = []; for (const san of sans) { const m = g.move(san); if (!m) return null; out.push(m.from + m.to + (m.promotion || '')); } return out; }
+        function reviewOpen() {      // вход в разбор: если партию уже разбирали на этом устройстве — показываем сразу
+            reviewCancel(); review = null; reviewShown = -1; const g = rvGame();
+            if (g && g.historySAN.length) { const key = g.historySAN.join(' '), hit = rvLoadAll().find((x) => x && x.k === key && x.e && x.e.length === g.historyFens.length), ucis = hit && rvUci(g.historySAN); if (ucis) { try { review = rvBuild(g.historySAN.slice(), ucis, hit.e); } catch (e) { review = null; } } }
+            reviewRender(); reviewMarks();
+        }
+        function reviewCancel() {
+            if (!reviewRun) return; reviewRun.cancel = true; reviewRun = null;
+            if (sfEngine) { try { sfEngine.sendCommand('stop'); } catch (e) {} }
+        }
+        async function reviewStart() {
+            const g = rvGame(); if (!g || !g.historySAN.length || !document.getElementById('game-ui').classList.contains('analysis-mode') || watchingLive) return;
+            if (reviewRun) { reviewCancel(); reviewRender(); analysisCurrentFen = null; refreshAnalysis(); return; }
+            const run = reviewRun = { cancel: false, done: 0, total: g.historyFens.length }, sans = g.historySAN.slice(), fens = g.historyFens.slice(), ucis = rvUci(sans), evals = [];
+            if (analysisStopFn) { analysisStopFn(); analysisStopFn = null; } if (refreshAnalysisTimer) { clearTimeout(refreshAnalysisTimer); refreshAnalysisTimer = null; }      // живой анализ на паузе: движки мешали бы друг другу
+            reviewRender(); let failed = !ucis;
+            try { for (let i = 0; i < fens.length && !failed; i++) { const e = await rvEvalPosition(ucis.slice(0, i), fens[i], run); if (run.cancel) return; if (!e) { failed = true; break; } evals.push(e); run.done = i + 1; reviewProgress(); }
+                // Быстрый поиск изредка не видит тактику, поэтому каждый ход, похожий на ошибку, перепроверяем глубже — позицию до него и после
+                if (!failed) { const first = rvBuild(sans, ucis, evals), again = new Set(); first.marks.forEach((m, i) => { if (m >= 2) { again.add(i - 1); again.add(i); } });
+                    const list = [...again]; run.check = list.length; run.done = 0; for (const i of list) { const e = await rvEvalPosition(ucis.slice(0, i), fens[i], run, true); if (run.cancel) return; if (e) evals[i] = e; run.done++; reviewProgress(); } }
+            } catch (e) { console.warn('Разбор партии:', e); failed = true; }
+            if (run.cancel) return; reviewRun = null;
+            if (!failed) {
+                review = rvBuild(sans, ucis, evals); reviewShown = -1;
+                try { localStorage.setItem(RV_CACHE, JSON.stringify([{ k: review.key, e: evals }].concat(rvLoadAll().filter((x) => x && x.k !== review.key)).slice(0, 15))); } catch (e) {}
+            }
+            reviewRender(failed); reviewMarks(); analysisCurrentFen = null; refreshAnalysis();
+        }
+        function reviewProgress() {
+            const p = document.getElementById('rv-prog'), b = document.querySelector('#rv-bar i'); if (!reviewRun || !p) return;
+            const all = reviewRun.check || reviewRun.total; p.textContent = `${reviewRun.check ? 'Проверяю возможные ошибки глубже:' : 'Позиция'} ${reviewRun.done} из ${all}`; b.style.width = (100 * reviewRun.done / all) + '%';
+        }
+        // Какой ход разобранной партии сейчас на доске; -1 — пользователь ушёл в свой вариант
+        function reviewIndex() {
+            if (!review) return -1; const cur = viewIndex === -1 ? historyFens.length - 1 : viewIndex;
+            if (cur > review.sans.length) return -1; for (let i = 0; i < cur; i++) if (historySAN[i] !== review.sans[i]) return -1; return cur;
+        }
+        function reviewGo(i) {      // переход к ходу партии; если пользователь пробовал свои варианты — возвращаем настоящую партию
+            const g = rvGame(); if (!g) return;
+            if (historySAN.join(' ') !== g.historySAN.join(' ')) { historyFens = g.historyFens.slice(); historySAN = g.historySAN.slice(); game = new Chess(); for (const san of historySAN) game.move(san); viewIndex = -1; updateHistory(); }
+            draggedPos = null; clearHints(); arrows = []; highlightedSquares = {}; jumpTo(Math.max(0, Math.min(historyFens.length - 1, i)));
+        }
+        function reviewNext() {
+            const cur = Math.max(0, reviewIndex()), n = review.sans.length, min = review.marks.some((m) => m >= 2) ? 2 : 1;      // ошибок нет — ходим по неточностям
+            for (let k = 1; k <= n; k++) { const i = (cur + k - 1) % n + 1; if (review.marks[i] >= min) { reviewGo(i); return; } }
+        }
+        function reviewBest() {      // позиция перед ходом и стрелка лучшего хода
+            const i = reviewIndex(); if (i < 1) return; const b = review.evals[i - 1].best; if (!b) return;
+            reviewGo(i - 1); arrows = [{ from: b.slice(0, 2), to: b.slice(2, 4), color: 'green' }]; renderMarkup();
+        }
+        function reviewMarks() {
+            document.querySelectorAll('#move-history .rv-m').forEach((el) => el.remove()); if (!review || !analysisFreePlay) return;
+            document.querySelectorAll('#move-history .move-text').forEach((el) => {
+                const i = +el.dataset.idx, m = review.marks[i]; if (!m) return;
+                for (let k = 0; k < i; k++) if (historySAN[k] !== review.sans[k]) return;
+                const s = document.createElement('span'); s.className = 'rv-m rv-m' + m; s.textContent = RV_MARK[m]; s.title = RV_NAME[m]; el.appendChild(s);
+            });
+        }
+        function reviewRender(failed) {
+            const box = document.getElementById('review'), g = rvGame(); if (!box) return;
+            if (!g || !g.historySAN.length) { box.innerHTML = ''; box.style.display = 'none'; return; } box.style.display = '';
+            if (!review) {
+                box.innerHTML = `<button type="button" id="rv-run" class="${reviewRun ? 'stop' : ''}">${reviewRun ? 'Остановить разбор' : 'Разобрать всю партию'}</button>` + (reviewRun ? '<div id="rv-bar"><i></i></div><div id="rv-prog"></div>' : `<div id="rv-prog">${failed ? 'Не получилось разобрать партию. Попробуйте ещё раз.' : 'График, точность игры и ошибки обеих сторон'}</div>`);
+                document.getElementById('rv-run').onclick = reviewStart; reviewProgress(); return;
+            }
+            const n = review.sans.length, up = (v) => (userCol === 'w' ? v : 100 - v), pts = review.win.map((v, i) => `${(100 * i / n).toFixed(2)},${(100 - up(v)).toFixed(2)}`);
+            const side = (c) => { const k = review.count[c]; return `<span>${c === 'w' ? '♔ Белые' : '♚ Чёрные'}</span><b>${review.acc[c] == null ? '—' : review.acc[c] + '%'}</b><span class="n" title="неточности · ошибки · зевки"><span class="rv-m1">${k[1]} ?!</span> · <span class="rv-m2">${k[2]} ?</span> · <span class="rv-m3">${k[3]} ??</span></span>`; };
+            box.innerHTML = `<div id="rv-graph" role="img" aria-label="График оценки партии: вверху преимущество ${userCol === 'w' ? 'белых' : 'чёрных'}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="0,100 ${pts.join(' ')} 100,100" fill="#E8E6DB"/><line x1="0" y1="50" x2="100" y2="50" stroke="#8F9486" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`
+                + review.marks.map((m, i) => (m >= 2 ? `<span class="dot d${m}" style="left:${100 * i / n}%;top:${Math.max(6, Math.min(94, 100 - up(review.win[i])))}%"></span>` : '')).join('') + '<span class="cur"></span></div>'
+                + `<div class="rv-side"><span class="n" style="text-align:left">Точность игры</span><span></span><span></span>${side(userCol)}${side(userCol === 'w' ? 'b' : 'w')}</div><div id="rv-note" aria-live="polite"></div><div class="rv-btns"><button type="button" id="rv-best">Показать лучший ход</button><button type="button" id="rv-next">Следующая ошибка</button></div>`;
+            const gr = document.getElementById('rv-graph'); gr.onclick = (e) => { const r = gr.getBoundingClientRect(); reviewGo(Math.round((e.clientX - r.left) / r.width * n)); };
+            document.getElementById('rv-next').onclick = reviewNext; document.getElementById('rv-next').disabled = !review.marks.some((m) => m >= 1); if (!review.marks.some((m) => m >= 2)) document.getElementById('rv-next').textContent = 'Следующая неточность';
+            document.getElementById('rv-best').onclick = reviewBest; reviewShown = -1; reviewCursor();
+        }
+        function reviewCursor() {
+            const note = document.getElementById('rv-note'); if (!review || !note || !rvGame()) return; const i = reviewIndex(), n = review.sans.length, cur = document.querySelector('#rv-graph .cur'), best = document.getElementById('rv-best');
+            cur.style.display = i < 0 ? 'none' : ''; if (i >= 0) cur.style.left = (100 * i / n) + '%';
+            if (i < 1) { best.disabled = true; note.textContent = i < 0 ? 'Это ваш вариант, его в партии не было. Нажмите на график, чтобы вернуться к партии.' : 'Нажмите на график или на ход, чтобы посмотреть его оценку.'; return; }
+            const m = review.marks[i], b = review.evals[i - 1].best, bs = b ? pvToSan(rvGame().historyFens[i - 1], [b], 1)[0] : null, same = bs === review.sans[i - 1], weak = (i % 2 ? review.win[i - 1] - review.win[i] : review.win[i] - review.win[i - 1]) >= 2;
+            best.disabled = !b || same; note.textContent = '';
+            const t = document.createElement('b'); t.textContent = Math.ceil(i / 2) + (i % 2 ? '. ' : '… ') + review.sans[i - 1] + RV_MARK[m]; note.appendChild(t);
+            note.appendChild(document.createTextNode(` (${rvText(review.evals[i - 1])} → ${rvText(review.evals[i])})` + (m ? ` — ${RV_NAME[m]}.` : same ? ' — лучший ход.' : weak ? '.' : ' — хороший ход.') + (bs && !same && (m || weak) ? ` ${m ? 'Лучше' : 'Чуть сильнее'} ${bs}.` : '')));
         }
 
         // ---- Разметка доски (подсветки клеток и стрелки), как на Lichess ----
@@ -3873,6 +4020,7 @@ function createLive(cfg) {
         let lastGameSettings = null; // { userCol, level, inc, minutes } — для кнопки "Реванш"
 
         function resetGameState() {
+            reviewCancel(); review = null;
             if (window.PGChat) PGChat.detach();
             closePromotion();
             game = new Chess();
@@ -4638,7 +4786,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.11.1 · 23 декабря 2026';
+        const BUILD = '2.12.0 · 23 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'; } });
@@ -4836,6 +4984,7 @@ function createLive(cfg) {
                 if (!data) { if (first) alert('Партия не найдена.'); return; }
                 const prevIdx = viewIndex, wasLive = viewIndex === -1, wHost = data.hostColor === 'w', fin = data.status === 'finished' && data.result;
                 const names = { w: wHost ? data.hostName : data.guestName, b: wHost ? data.guestName : data.hostName }, ratings = { w: wHost ? data.hostRating : data.guestRating, b: wHost ? data.guestRating : data.hostRating };
+                watchingLive = !fin;
                 viewGameRecord({ date: new Date().toISOString(), userColor: 'w', level: null, opponent: null, result: 'draw', resultText: fin ? pubTextC(data.result) : 'Идёт партия', moves: (data.moves || []).slice() });
                 if (!first && !wasLive && prevIdx >= 0 && prevIdx < historyFens.length - 1) { viewIndex = prevIdx; render(); updateHistory(); }   // не сбрасываем позицию, которую смотрит зритель
                 const fmt = (ms) => formatTimer((ms || 0) / 1000, false), noClock = !(data.timeControl && data.timeControl.minutes);
@@ -5539,6 +5688,7 @@ function createLive(cfg) {
                     container.appendChild(document.createElement('div'));
                 }
             }
+            reviewMarks();
             highlightCurrentMove();
             container.scrollTop = container.scrollHeight;
             curSave();
@@ -5549,6 +5699,7 @@ function createLive(cfg) {
             document.querySelectorAll('.move-text').forEach(el => {
                 el.classList.toggle('current', parseInt(el.dataset.idx) === currentIdx);
             });
+            reviewCursor();
         }
 
         function setLastMoveForIndex(idx) {
@@ -5956,12 +6107,15 @@ function createLive(cfg) {
 
         // Переводит текущую (уже завершённую) партию в полноразмерный режим анализа —
         // как отдельный экран разбора в трансляциях Lichess.
+        let watchingLive = false;      // смотрим чужую партию, которая ещё идёт
         let savedRealGameSnapshot = null; // { historyFens, historySAN } реальной партии перед фантазийными ходами в анализе
 
         function enterAnalysisMode() {
             document.getElementById('game-ui').classList.add('analysis-mode');
+            document.getElementById('game-ui').classList.toggle('watch-live', watchingLive);
             analysisFreePlay = true;
             savedRealGameSnapshot = { historyFens: historyFens.slice(), historySAN: historySAN.slice() };
+            reviewOpen();
 
             const resultLine = document.getElementById('analysis-result-line');
             const postGameButtons = document.getElementById('post-game-buttons');
@@ -5970,6 +6124,10 @@ function createLive(cfg) {
             }
             if (postGameButtons) postGameButtons.remove();
 
+            if (watchingLive) {      // чужая партия ещё идёт: подсказок движка быть не должно — ими мог бы воспользоваться игрок, открывший свою партию во второй вкладке
+                if (analysisEnabled) { document.getElementById('analysis-checkbox').checked = false; toggleAnalysis(); }
+                return;
+            }
             if (!analysisEnabled) {
                 document.getElementById('analysis-checkbox').checked = true;
                 toggleAnalysis();
@@ -5978,6 +6136,7 @@ function createLive(cfg) {
         }
 
         function exitAnalysisMode() {
+            reviewCancel();
             document.getElementById('game-ui').classList.remove('analysis-mode');
             if (analysisCameFromHistory) {
                 backToSetup();
