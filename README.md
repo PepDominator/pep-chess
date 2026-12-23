@@ -103,7 +103,7 @@
 
 ## Благодарности и лицензии
 
-- **Stockfish.js 19** — шахматный движок (Chess.com, Nathan Rugg; на основе [Stockfish](https://stockfishchess.org/)), GPLv3.
+- **Stockfish.js 19.0.2** — шахматный движок (Chess.com, Nathan Rugg; на основе [Stockfish](https://stockfishchess.org/)), GPLv3.
 - **Scan 3.1** — шашечный движок Fabien Letouzey, сборка для браузера от lidraughts, GPLv3.
 - **chess.js** — правила шахмат, Jeff Hlywa, BSD.
 - **Фигуры Cburnett** — Colin M.L. Burnett, GPLv2+.

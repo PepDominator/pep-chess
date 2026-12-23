@@ -322,3 +322,13 @@ window.pgInitAppCheck = async function (app) {
     AC.initializeAppCheck(app, { provider: new AC.ReCaptchaV3Provider(key), isTokenAutoRefreshEnabled: true });
   } catch (e) { console.warn('App Check не запустился (без интернета это нормально):', e); }
 };
+
+// Когда вместо меню открывается сама игра, страница поднимается наверх: иначе на телефоне прокрутка меню сохраняется и верх доски оказывается обрезан.
+(function () {
+  const boot = () => {
+    const g = document.getElementById('game-ui') || document.getElementById('game'); if (!g || !window.MutationObserver) return;
+    const shown = () => getComputedStyle(g).display !== 'none'; let was = shown();
+    new MutationObserver(() => { const now = shown(); if (now && !was) window.scrollTo(0, 0); was = now; }).observe(g, { attributes: true, attributeFilter: ['class', 'style'] });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

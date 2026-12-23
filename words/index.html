@@ -17,9 +17,9 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=b95ea454f2"></script>
+<script src="../shared/pg-settings.js?v=a5d716deed"></script>
 <script src="../shared/pg-sync.js?v=807c02fb82"></script>
-<script src="../shared/pg-records.js?v=ca2d10da86"></script>
+<script src="../shared/pg-records.js?v=b8e8458abf"></script>
 <script src="../shared/pg-ach.js?v=b0b78657dc"></script>
 <script src="../shared/pg-rules.js?v=36370d77cb"></script>
 <script src="../shared/pg-tutor.js?v=1e14fcb6e3"></script>
@@ -221,7 +221,7 @@ h2 { font-weight:400; font-style:italic; font-size:27px; margin:0; padding:8px 0
 select { width:100%; padding:10px; border:1px solid var(--border); background:var(--k-surf); font-size:14px; color:var(--text); }
 .big { display:block; width:100%; padding:15px; border:none; font-size:16px; font-weight:700; cursor:pointer; background:var(--green); color:#fff; box-shadow:0 6px 16px rgba(59,93,74,.25); margin-top:16px; }
 table.stats { width:100%; border-collapse:collapse; font-size:13.5px; } table.stats td { border-bottom:1px solid #ECECE2; padding:7px 4px; } table.stats td:last-child { text-align:right; font-weight:700; }
-.ver { font-size:11px; color:#A4A897; text-align:center; margin-top:12px; }
+.ver { font-size:11px; color:var(--k-mu); text-align:center; margin-top:12px; }
 /* ---------- игра ---------- */
 #game { display:flex; flex-direction:column; align-items:center; width:100%; max-width:1000px; }
 .topbar { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; margin-bottom:10px; }
@@ -242,7 +242,7 @@ table.stats { width:100%; border-collapse:collapse; font-size:13.5px; } table.st
 .panel { background:var(--k-panel); border:1px solid var(--border); padding:12px 14px; }
 .ph { display:flex; justify-content:space-between; align-items:baseline; font-size:13px; color:var(--muted); margin-bottom:8px; } .ph b { color:var(--text); font-size:15px; }
 #wlist { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:14px; font-weight:600; letter-spacing:.3px; line-height:1.6; }
-#wlist span.f { text-decoration:line-through; text-decoration-thickness:2px; color:#A4A897; font-weight:500; }
+#wlist span.f { text-decoration:line-through; text-decoration-thickness:2px; color:var(--k-mu); font-weight:500; }
 .tools { display:flex; gap:8px; margin-top:10px; } .tools button { flex:1; border:1px solid var(--border); background:var(--k-panel); padding:10px 6px; font-weight:600; cursor:pointer; font-size:13px; color:var(--text); }
 #secret-box { margin-top:10px; background:#FBF3D6; border:1px solid #D9C58E; padding:12px; } #secret-box p { margin:0 0 8px; font-size:13.5px; line-height:1.45; }
 #secret-box .row { display:flex; gap:6px; } #secret-box input { flex:1; min-width:0; padding:10px; font-size:16px; border:1px solid #D9C58E; text-transform:uppercase; } #secret-box button { border:none; background:var(--green); color:#fff; font-weight:700; padding:0 14px; cursor:pointer; }
@@ -255,7 +255,7 @@ table.stats { width:100%; border-collapse:collapse; font-size:13.5px; } table.st
 :root[data-theme="dark"] #board .c:not(.own) { color:#DCE3F2; }
 @media (max-width:560px) { body { padding:8px; } #bwrap { padding:5px; } #caps, #fl { inset:5px; } #wlist { font-size:13px; } }
 /*PGDARK-VARS*/
-:root{--k-bg:#EEF0E7;--k-panel:#FDFDFA;--k-surf:#F3F2EA;--k-hover:#EAEADF;--k-line:#D9DBCC;--k-line2:#B7BAA5;--k-tx:#2A2E24;--k-mu:#6E7568;--k-mu2:#9A9D8E;--k-gt:#3B5D4A;--k-rt:#A23B33;--k-nt:#2F3A56;--k-warm:#F3EEDD;--k-acc:#3B5D4A;color-scheme:light}
+:root{--k-bg:#EEF0E7;--k-panel:#FDFDFA;--k-surf:#F3F2EA;--k-hover:#EAEADF;--k-line:#D9DBCC;--k-line2:#B7BAA5;--k-tx:#2A2E24;--k-mu:#6E7568;--k-mu2:#7B7F70;--k-gt:#3B5D4A;--k-rt:#A23B33;--k-nt:#2F3A56;--k-warm:#F3EEDD;--k-acc:#3B5D4A;color-scheme:light}
 html[data-theme="dark"]{--k-bg:#131815;--k-panel:#1C221E;--k-surf:#252C27;--k-hover:#2E372F;--k-line:#39443C;--k-line2:#4D5A50;--k-tx:#E5E9DE;--k-mu:#A5AC9B;--k-mu2:#7E8677;--k-gt:#8CC3A0;--k-rt:#E8887E;--k-nt:#A9B9E0;--k-warm:#2B291E;--k-acc:#3B5D4A;--bg:#131815;--panel:#1C221E;--side-bg:#1C221E;--text:#E5E9DE;--muted:#A5AC9B;--ink-muted:#A5AC9B;--border:#39443C;--highlight:#2B3A2E;--green2:#8CC3A0;color-scheme:dark}
 
 /* кнопки-переключатели и «светлые острова» в тёмной теме */
@@ -296,6 +296,13 @@ html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;-
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
+<style>/* 2.11.0: исправления оформления */
+html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var(--k-gt); }
+.card.offer { flex-wrap:wrap; } .card.offer > div:first-child { flex:1 1 190px; }
+html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
+table.stats td { border-bottom-color:var(--border); }
+@media (max-width:420px) { .seg:not(.two):not(.three):not(#wpals) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+</style>
 </head>
 <body>
 
@@ -354,7 +361,7 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.10.10 · 13 ноября 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.11.0 · 23 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -411,7 +418,7 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
     $('count').textContent = `${S.found.length} из ${p.words.length}`;
     $('ph-t').textContent = S.list || all ? 'Найдите слова' : 'Найденные слова';
     const show = S.list || all ? p.words.map((x, k) => [x, k]) : S.found.map((k) => [p.words[k], k]);
-    $('wlist').innerHTML = show.length ? show.map(([x, k]) => `<span class="${fset.has(k) ? 'f' : ''}">${x.w}</span>`).join('') : '<span style="color:#A4A897;font-weight:500">Список скрыт — ищите слова сами</span>';
+    $('wlist').innerHTML = show.length ? show.map(([x, k]) => `<span class="${fset.has(k) ? 'f' : ''}">${x.w}</span>`).join('') : '<span style="color:var(--k-mu);font-weight:500">Список скрыт — ищите слова сами</span>';
     const ch = $('board').children;
     if (S.mode === 'fil') {
       for (const el of ch) { el.classList.remove('own'); el.style.background = ''; el.style.color = ''; }
