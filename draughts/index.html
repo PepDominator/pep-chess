@@ -73,16 +73,16 @@ html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <script>window.PG_DRAUGHTS = true;</script>
-<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
+<script src="../shared/pg-settings.js?v=64474dbb75"></script>
 <script src="../shared/pg-chat.js?v=e247e19a25"></script>
-<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
 <script src="../shared/pg-friends.js?v=7ab5c42667"></script>
-<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-ach.js?v=347eab6190"></script>
 <script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=4">
-<link rel="apple-touch-icon" href="icon-192.png?v=4">
+<link rel="icon" href="icon-192.png?v=5">
+<link rel="apple-touch-icon" href="icon-192.png?v=5">
 <style>
 :root {
   --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC;
@@ -279,7 +279,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 @media (max-width:480px) { .acc-bar { padding-top:42px; } }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -306,7 +306,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
       <div class="title" id="side-title">Сторона</div>
       <div class="sides">
         <div class="side" data-side="b"><i class="b"></i>Чёрные</div>
-        <div class="side active" data-side="r"><i class="r"></i>Случайный цвет</div>
+        <div class="side active" data-side="r"><i class="r"></i>Случайно</div>
         <div class="side" data-side="w"><i class="w"></i>Белые</div>
       </div>
       <div class="hint hidden" id="cat-hint"></div>
@@ -353,7 +353,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
   <div id="board-wrap"><div id="board"></div><div id="pieces"></div></div>
   <div id="side">
     <div class="player" id="name-top"></div>
-    <div class="clock" id="clock-top"><span style="display:flex;gap:2px;align-items:center"><button class="x" id="exit-btn" title="В меню">✕</button><button class="x snd-btn" aria-label="Звук"></button></span><span id="t-top">10:00</span></div>
+    <div class="clock" id="clock-top"><span style="display:flex;gap:2px;align-items:center"><button class="x" id="exit-btn" title="В меню">← Меню</button><button class="x snd-btn" aria-label="Звук"></button><span class="taken" id="taken-top"></span></span><span id="t-top">10:00</span></div>
     <div class="status" id="status"></div>
     <div class="ana hidden" id="ana">
       <div class="ana-head"><span class="ana-title">Разбор движком</span><button id="ana-toggle">Включить</button></div>
@@ -373,13 +373,13 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
     <div id="moves"></div>
     <div class="banner hidden" id="banner"></div>
     <div class="actions" id="actions">
-      <button id="take-btn" title="Взять ход назад">↩</button>
-      <button id="draw-btn" title="Предложить ничью">½</button>
-      <button id="resign-btn" title="Сдаться">⚐</button>
+      <button id="take-btn" data-l="Вернуть ход" title="Взять ход назад">↩</button>
+      <button id="draw-btn" data-l="Ничья" title="Предложить ничью">½</button>
+      <button id="resign-btn" data-l="Сдаться" title="Сдаться">⚐</button>
     </div>
     <div id="post" class="hidden"></div>
     <div class="player" id="name-bottom">Вы</div>
-    <div class="clock" id="clock-bottom"><span></span><span id="t-bottom">10:00</span></div>
+    <div class="clock" id="clock-bottom"><span class="taken" id="taken-bottom"></span><span id="t-bottom">10:00</span></div>
   </div>
 </div>
 
@@ -1016,7 +1016,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.17.0 · 23 декабря 2026';
+const BUILD = '2.19.0 · 23 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1171,6 +1171,9 @@ function renderPieces() {
   const layer = $('pieces'); layer.innerHTML = '';
   const b = positions[viewIndex < 0 ? positions.length - 1 : viewIndex];
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (b[r][c]) layer.appendChild(makePiece(b[r][c], r, c));
+  // сколько шашек взято каждой стороной
+  const n = { w: 0, b: 0 }, full = N === 8 ? 12 : 20; for (const row of b) for (const p of row) if (p) n[p.color]++; const me = flipped() ? 'b' : 'w', op = me === 'w' ? 'b' : 'w';
+  const put = (id, lost) => { $(id).innerHTML = lost > 0 ? `<i class="d"></i>×${lost}` : ''; $(id).title = lost > 0 ? 'Взято шашек: ' + lost : ''; }; put('taken-bottom', full - n[op]); put('taken-top', full - n[me]); $('taken-bottom').dataset.c = op; $('taken-top').dataset.c = me;
 }
 const pieceElAt = (r, c) => $('pieces').querySelector(`.piece[data-r="${r}"][data-c="${c}"]`);
 function paintMarks() {
@@ -2338,7 +2341,7 @@ function runTutorRu(pos, moved, took) {
   ].map((st) => Object.assign({ avoid: boardBox }, st)), onFinish: () => { tutor = null; settings.variant = 'ru'; saveSettings(); startGame({ mode: 'bot', level: 1 }); }, onExit: () => { if (tutor) { tutor = null; toMenu(); } } });
 }
 (function tutorMenu() {
-  const sb = $('start-btn'); if (!sb) return; const b = document.createElement('button'); b.className = 'start alt'; b.id = 'tut-btn'; b.type = 'button'; b.textContent = '🎓 Обучение: правила за 3 минуты'; b.onclick = () => startTutor(settings.variant); sb.insertAdjacentElement('afterend', b);
+  const sb = $('start-btn'); if (!sb) return; const b = document.createElement('button'); b.className = 'rec-btn'; b.id = 'tut-btn'; b.type = 'button'; b.textContent = '🎓 Обучение: правила за 3 минуты'; b.onclick = () => startTutor(settings.variant); sb.insertAdjacentElement('afterend', b);
   const off = document.createElement('div'); off.id = 'tut-offer'; off.className = 'tut-offer hidden'; off.innerHTML = '<b>Впервые играете в международные шашки?</b><span>Правила отличаются от русских: бить можно назад, а брать нужно больше шашек. Обучение — 3 минуты.</span><div><button type="button" id="tut-start">Начать обучение</button><button type="button" id="tut-later">Не сейчас</button></div>';
   sb.insertAdjacentElement('beforebegin', off); $('tut-start').onclick = () => { off.classList.add('hidden'); startTutor('intl'); }; $('tut-later').onclick = () => { try { localStorage.setItem('drTutorLater', '1'); } catch (e) {} off.classList.add('hidden'); };
   let hist = []; try { hist = JSON.parse(localStorage.getItem('draughtsHistory') || '[]'); } catch (e) {} let later = false; try { later = !!localStorage.getItem('drTutorLater'); } catch (e) {}

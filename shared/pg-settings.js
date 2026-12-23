@@ -142,7 +142,7 @@
         <div id="pg-install-row"></div>
         <div class="pg-row"><div><b>Звук</b><span class="d">Звуки ходов, взятий и окончания партии</span></div>${sw('sound')}</div>
         <div class="pg-row"><div><b>Вибрация</b><span class="d">Лёгкий отклик телефона на верный ответ, промах и победу</span></div>${sw('vibro')}</div>
-        <div class="pg-row"><div><b>Сезонное оформление</b><span class="d">Снежинки зимой, листья осенью, лепестки весной на главной</span></div>${sw('seasonal')}</div>
+        <div class="pg-row"><div><b>Сезонное оформление</b><span class="d">Гирлянда и ёлка на Новый год, снежинки зимой, листья осенью, лепестки весной</span></div>${sw('seasonal')}</div>
         <div class="pg-row"><div><b>Фоновая музыка</b><span class="d">Спокойная мелодия, которая сочиняется прямо в браузере; в каждой игре — своё настроение</span></div>${sw('music')}</div>
         <div class="pg-row"><div><b>Подтверждать ход</b><span class="d">После хода появляется кнопка «Подтвердить» — удобно на телефоне, чтобы не ходить случайно</span></div>${sw('confirm')}</div>
         <div class="pg-row"><div><b>Чат в партии</b><span class="d">Кнопка чата и сообщения соперника в онлайн-партиях. Выключите, если не хотите видеть сообщения</span></div>${sw('chat')}</div>
@@ -297,19 +297,24 @@
   }
   // ---- сезонное оформление на главной: зимой снежинки, весной лепестки, осенью листья ----
   function season() {
-    if (window.PGS.get().seasonal === false || !document.getElementById('pga-btn')) return;
+    const old = document.querySelector('.pgs-season'); if (old) old.remove(); if (window.PGS.get().seasonal === false || !document.getElementById('pga-btn')) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const m = new Date().getMonth() + 1, d = new Date().getDate(), md = m * 100 + d;
     const kind = md >= 1215 || md <= 115 ? 'snow' : md >= 920 && md <= 1130 ? 'leaf' : md >= 320 && md <= 515 ? 'petal' : null; if (!kind) return;
     const sym = { snow: ['❄', '❅', '❆'], leaf: ['🍂', '🍁', '🍂'], petal: ['🌸', '🌼', '🌸'] }[kind];
-    const box = document.createElement('div'); box.className = 'pgs-season'; box.setAttribute('aria-hidden', 'true');
-    for (let k = 0; k < 9; k++) { const i = document.createElement('i'); i.textContent = sym[k % sym.length]; i.style.cssText = `left:${(k * 7.3 + Math.random() * 5) % 100}%;animation-duration:${11 + Math.random() * 9}s;animation-delay:${-Math.random() * 18}s;font-size:${12 + Math.random() * 12}px;opacity:${kind === 'snow' ? 0.45 : 0.5}`; box.appendChild(i); }
+    const box = document.createElement('div'); box.className = 'pgs-season ' + kind; box.setAttribute('aria-hidden', 'true');
+    for (let k = 0; k < (kind === 'snow' ? 14 : 9); k++) { const i = document.createElement('i'); i.textContent = sym[k % sym.length]; i.style.cssText = `left:${(k * 7.3 + Math.random() * 5) % 100}%;animation-duration:${11 + Math.random() * 9}s;animation-delay:${-Math.random() * 18}s;font-size:${12 + Math.random() * 12}px;opacity:${kind === 'snow' ? 0.85 : 0.5}`; box.appendChild(i); }
     document.body.appendChild(box);
   }
   const css = '.pgs-share { display:block; margin:10px auto 0; border:1px solid var(--k-line,var(--k-line)); background:var(--k-panel,var(--k-panel)); color:var(--k-tx,var(--k-tx)); padding:10px 16px; font:700 14px "Noto Sans",system-ui,sans-serif; cursor:pointer; } .pgs-share:hover { background:var(--k-hover,var(--k-hover)); }'
-    + ' .pgs-season { position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; } .pgs-season i { position:absolute; top:-40px; font-style:normal; animation:pgsFall linear infinite; } @keyframes pgsFall { 0% { transform:translate(0,-40px) rotate(0deg); } 50% { transform:translate(30px,50vh) rotate(160deg); } 100% { transform:translate(-10px,105vh) rotate(320deg); } }';
+    + ' .pgs-season { position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; } .pgs-season i { position:absolute; top:-40px; font-style:normal; animation:pgsFall linear infinite; } .pgs-season.snow i { color:#fff; text-shadow:0 0 1px #5E9DBF, 0 0 3px #8FC3DD; } @keyframes pgsFall { 0% { transform:translate(0,-40px) rotate(0deg); } 50% { transform:translate(30px,50vh) rotate(160deg); } 100% { transform:translate(-10px,105vh) rotate(320deg); } }';
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', season); else season();
+  // Новый год: 15 декабря — 14 января. Гирлянда и ёлка — в отдельном файле, в остальное время он не загружается
+  const base = ((document.currentScript || {}).src || '').replace(/pg-settings\.js.*$/, '');
+  function newYear() { const n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate(); if (!base || (md < 1215 && md > 114)) return; const j = document.createElement('script'); j.src = base + 'pg-newyear.js'; document.head.appendChild(j); }
+  const seasonAll = () => { season(); newYear(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', seasonAll); else seasonAll();
+  let seasonOn = window.PGS.get().seasonal !== false; window.addEventListener('pgs-change', () => { const v = window.PGS.get().seasonal !== false; if (v !== seasonOn) { seasonOn = v; season(); } });      // переключатель действует сразу
   window.PGShare = { text, share, attach };
 })();
 
@@ -336,3 +341,45 @@ window.pgInitAppCheck = function (app) {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+
+// ============ Общее для игр с заданием дня: серия дней, защита начатой партии, смена суток ============
+(function () {
+  const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), today = () => key(new Date());
+  const before = (k) => { const [y, m, d] = k.split('-').map(Number); return key(new Date(y, m - 1, d - 1)); };
+  // серия «живая», только если последнее задание решено сегодня или вчера
+  window.PGStreak = (d) => (d && d.last && (d.last === today() || d.last === before(today())) ? d.streak || 0 : 0);
+  window.PGDayBefore = before;
+  // Победы в пасьянсах по вариантам: не меньше, чем насчитали достижения. В 2.17.0 запись с другого устройства могла затереть статистику.
+  window.PGCardWins = (id, st) => { let c = {}; try { c = JSON.parse(localStorage.getItem('pgAch') || '{}').c || {}; } catch (e) {} const n = (x) => +x || 0, a = id === 'spider' ? { 2: n(c.sp2), 4: n(c.sp4) } : { 3: n(c.kl3) }; a[1] = Math.max(0, n(id === 'spider' ? c.sp : c.kl) - Object.values(a).reduce((x, y) => x + y, 0)); const o = {}; for (const k in a) { const v = ((st || {}).v || {})[k] || {}, w = Math.max(n(v.w), a[k]); o[k] = { w, p: Math.max(n(v.p), w) }; } return o; };
+  const SAVE = { sudoku: 'sudokuSave', crossword: 'crosswordSave', nonogram: 'nonogramSave', words: 'wordsSave', code: 'codeSave' }, NAME = { sudoku: 'Судоку', crossword: 'Кроссворд', nonogram: 'Картинка', words: 'Филворд', code: 'Ключворд' };
+  // «Новая игра» и «Задание дня» не стирают начатую партию молча; начатое задание дня продолжается с того же места
+  window.PGAsk = (title, text, yes, go) => {
+    const o = document.createElement('div'); o.className = 'pg-ask'; o.innerHTML = '<div role="dialog" aria-modal="true"><b></b><p></p><div class="bt"><button type="button" class="no">Отмена</button><button type="button" class="go"></button></div></div>';
+    o.querySelector('b').textContent = title; o.querySelector('p').textContent = text; o.querySelector('.go').textContent = yes; const close = () => { o.remove(); document.removeEventListener('keydown', esc, true); }, esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    o.querySelector('.no').onclick = close; o.onclick = (e) => { if (e.target === o) close(); }; o.querySelector('.go').onclick = () => { close(); go(); }; document.addEventListener('keydown', esc, true); document.body.appendChild(o); o.querySelector('.go').focus();
+  };
+  let pass = false;
+  document.addEventListener('click', (e) => {
+    const g = document.documentElement.dataset.game, b = e.target.closest && e.target.closest('#new-btn, #daily-btn'); if (pass || !b || !SAVE[g]) return;
+    let s = null; try { s = JSON.parse(localStorage.getItem(SAVE[g]) || 'null'); } catch (x) {} const rc = document.getElementById('resume-card'), rb = document.getElementById('resume-btn'); if (!s || !rc || !rb || rc.classList.contains('hidden')) return;
+    if (b.id === 'daily-btn' && s.daily && s.dateKey === today()) { e.preventDefault(); e.stopPropagation(); rb.click(); return; }
+    if ((s.time || 0) < (g === 'words' || g === 'code' ? 20 : 20000)) return;      // только что начата — терять нечего
+    e.preventDefault(); e.stopPropagation(); window.PGAsk('Начать новую игру?', `Есть начатая партия: ${s.daily ? 'задание дня' : NAME[g].toLowerCase()}. Новая займёт её место.`, 'Начать новую', () => { pass = true; b.click(); pass = false; });
+  }, true);
+  // страница открыта со вчера: меню обновляем, чтобы задание дня было сегодняшним
+  const day = today(); document.addEventListener('visibilitychange', () => { const m = document.getElementById('menu'); if (!document.hidden && today() !== day && m && !m.classList.contains('hidden') && !document.querySelector('.ov, .pg-ask')) location.reload(); });
+})();
+
+// ============ Праздничные бумажки при победе (в цветах игры; выключаются системной настройкой «меньше движения») ============
+window.PGFx = function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.pg-fx')) return;
+  const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = getComputedStyle(document.documentElement).getPropertyValue('--g').trim() || '#3FA675';
+  cv.className = 'pg-fx'; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:200'; document.body.appendChild(cv);
+  const x = cv.getContext('2d'), ny = document.documentElement.classList.contains('ny'), cols = ny ? ['#D32F3A', '#F6C83F', '#2FA36B', '#FFFEFA', '#8CC8EE'] : [g, '#F6C83F', '#E9573F', '#4C8FD6', '#FFFEFA', '#3FA675'], n = Math.min(140, 60 + W / 10), P = [];
+  for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; P.push({ x: s > 0 ? -10 : W + 10, y: H * (0.55 + Math.random() * 0.25), vx: s * (3 + Math.random() * 9) * Math.sqrt(W / 900 + 0.25), vy: -(8 + Math.random() * 11) * Math.sqrt(H / 800), w: 6 + Math.random() * 6, h: 9 + Math.random() * 7, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.35, c: cols[i % cols.length], t: Math.random() * 6 }); }
+  let last = performance.now(), T = 0; const step = (now) => {
+    const k = Math.min(3, (now - last) / 16.7); last = now; T += k; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); x.globalAlpha = Math.max(0, Math.min(1, (170 - T) / 40));
+    for (const p of P) { p.vx *= Math.pow(0.985, k); p.vy = Math.min(4.2, p.vy + 0.36 * k); p.x += p.vx * k; p.y += p.vy * k; p.a += p.va * k; p.t += 0.16 * k; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.scale(1, Math.cos(p.t)); x.fillStyle = p.c; if (ny && p.c === '#8CC8EE') { x.font = p.h * 1.9 + 'px sans-serif'; x.fillText('❄', -p.h * 0.9, p.h * 0.6); } else x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
+    if (T < 170) requestAnimationFrame(step); else cv.remove(); }; requestAnimationFrame(step);
+};

@@ -17,10 +17,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="../shared/pg-settings.js?v=64474dbb75"></script>
+<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-ach.js?v=347eab6190"></script>
 <script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -36,9 +36,9 @@ var CW = (function () {
   function sizeCat(n) { return n <= 12 ? 'small' : n <= 22 ? 'medium' : n <= 34 ? 'large' : n <= 48 ? 'huge' : n <= 99 ? 'super' : 'mega'; }
   const SIZES = { small: { words: 9, box: 11, minLen: 3 }, medium: { words: 15, box: 15, minLen: 3 }, large: { words: 22, box: 19, minLen: 3 } };
   // Сложность 1..5: какие слова берём и какие вопросы выбираем
-  const CENTER = { 1: 1.2, 2: 1.9, 3: 2.8, 4: 3.7, 5: 4.4 };
-  const POOLF = { 1: (l) => l <= 3, 2: (l) => l <= 4, 3: () => true, 4: (l) => l >= 2, 5: (l) => l >= 3 };
-  const HARD_P = { 1: 0, 2: 0, 3: 0.15, 4: 0.7, 5: 0.95 };
+  const CENTER = { 1: 1.2, 2: 2, 3: 3, 4: 3.9, 5: 4.6 };
+  const POOLF = { 1: (l) => l <= 2, 2: (l) => l <= 3, 3: (l) => l >= 2 && l <= 4, 4: (l) => l >= 3, 5: (l) => l >= 4 };
+  const HARD_P = { 1: 0, 2: 0, 3: 0.2, 4: 0.75, 5: 1 };
   // Знакомое слово с хитрым вопросом на высоких уровнях считается трудным (как в настоящих трудных кроссвордах)
   const hasHard = (x) => !!(x.h && x.h.length);
   const effLevel = (x, lvl) => (lvl >= 4 && hasHard(x) ? Math.max(x.l || 3, CENTER[lvl] - 0.8) : (x.l || 3));
@@ -123,7 +123,7 @@ var CW = (function () {
     let n = opts.words; if (!n) n = LEGACY[opts.size] || 15; n = Math.max(6, Math.min(150, Math.round(n)));
     const lvl = Math.max(1, Math.min(5, Math.round(opts.level || 3))), S = { words: n, box: boxFor(n), minLen: 3 }, rnd = opts.rnd || Math.random, theme = opts.theme || null; let best = null;
     const base = dict.filter((x) => x.w.length >= S.minLen && x.w.length <= S.box - 1);
-    const lvPool = base.filter((x) => POOLF[lvl](x.l || 3) || (lvl >= 4 && hasHard(x))), pool = lvPool.length >= 400 ? lvPool : base;
+    const lvPool = base.filter((x) => POOLF[lvl](x.l || 3) || (lvl >= 4 && hasHard(x) && (x.l || 3) >= lvl - 2)), pool = lvPool.length >= 400 ? lvPool : base;
     let themed = theme ? pool.filter((x) => x.t === theme) : []; if (theme && themed.length < 30) themed = base.filter((x) => x.t === theme);
     const stages = theme && themed.length >= 30 ? [{ p: themed, n: 30 }, { p: pool, n: 40 }] : [{ p: pool, n: 40 }];   // сначала только слова темы, потом — с добавкой других
     for (const st of stages) {
@@ -172,7 +172,8 @@ if (typeof module !== 'undefined') module.exports = CW;
   const LEVELS = [null,
     { name: 'Лёгкий', words: 12, keys: 5, lvl: 1, top: 6 },
     { name: 'Средний', words: 20, keys: 3, lvl: 2, top: 7 },
-    { name: 'Сложный', words: 30, keys: 2, lvl: 3, top: 10 }];
+    { name: 'Сложный', words: 30, keys: 2, lvl: 3, top: 10 },
+    { name: 'Эксперт', words: 45, keys: 1, lvl: 4, top: 12 }];
   function make(CW, dict, o) {
     const L = LEVELS[o.level || 2], seed = (o.seed >>> 0) || 1, rnd = CW.mulberry32(seed);
     const p = CW.generate(dict, { words: L.words, level: L.lvl, rnd, theme: o.theme && o.theme !== 'Всё' ? o.theme : null });
@@ -231,8 +232,8 @@ if (typeof module !== 'undefined') module.exports = CW;
 
 </script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=1">
-<link rel="apple-touch-icon" href="icon-192.png?v=1">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
 <style>
 :root { --bg:#EEF0E7; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; --cell:#F6F4EB; --sel:#E9C46A; --cs:36px; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -350,7 +351,7 @@ html[data-theme="dark"] #board .c.l.key b, html[data-theme="dark"] #codes button
 html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .c.l.cur i { color:#F3E6BE; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -391,7 +392,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.17.0 · 23 декабря 2026';
+  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.19.0 · 23 декабря 2026';
   const LS = { stats: 'codeStats', save: 'codeSave', prefs: 'codePrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -423,7 +424,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   // ---------- поле ----------
   function sizeBoard() {
     const p = S.p, narrow = innerWidth <= 900, availW = Math.min(innerWidth - (narrow ? 26 : 380), 680), availH = innerHeight - (narrow ? 330 : 110);
-    const cs = Math.max(22, Math.min(44, Math.floor(Math.min(availW / p.cols, narrow ? availW / p.cols : availH / p.rows))));
+    const cs = Math.max(narrow ? 18 : 22, Math.min(44, Math.floor(Math.min(availW / p.cols, narrow ? availW / p.cols : availH / p.rows))));
     document.documentElement.style.setProperty('--cs', cs + 'px'); $('board').style.gridTemplateColumns = `repeat(${p.cols}, var(--cs))`;
   }
   function buildBoard() {
@@ -483,8 +484,8 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   function finish() {
     if (S.done) return; S.done = true; stopClock(); S.sel = null; render(); if (!S.gaveUp) window.PGSfx && PGSfx.play('win');
     if (!S.tutorial && !S.gaveUp) {
-      const lv = S.p.level; stats.solved[lv] = (stats.solved[lv] || 0) + 1; if (!stats.best[lv] || S.time < stats.best[lv]) stats.best[lv] = S.time;
-      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { const y = new Date(); y.setDate(y.getDate() - 1); const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`; d.streak = d.last === yk ? (d.streak || 0) + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = S.time; d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
+      stats = Object.assign({ solved: {}, best: {}, daily: { results: {}, streak: 0, last: null } }, load(LS.stats, stats)); const lv = S.p.level; stats.solved[lv] = (stats.solved[lv] || 0) + 1; if (!stats.best[lv] || S.time < stats.best[lv]) stats.best[lv] = S.time;
+      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { const yk = PGDayBefore(S.dateKey); d.streak = d.last === yk ? (d.streak || 0) + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = S.time; d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
       store(LS.stats, stats);
       if (window.PGA) PGA.event('code', { level: lv, time: S.time, hints: S.hints, checks: S.checks, daily: S.daily, streak: stats.daily.streak, result: 'win' });
     }
@@ -503,10 +504,10 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
     const sv = load(LS.save, null); $('resume-card').classList.toggle('hidden', !sv);
     if (sv) $('resume-info').textContent = `${sv.daily ? 'Ключворд дня' : KW.LEVELS[sv.p.level].name} · разгадано ${sv.ans.filter(Boolean).length} из ${sv.p.letters.length} · ${fmt(sv.time)}`;
     const dr = stats.daily.results[todayKey()]; $('daily-info').textContent = dr != null ? `Решён сегодня за ${fmt(dr)} · серия ${stats.daily.streak} дн.` : 'Один и тот же для всех, средний уровень';
-    $('levels').innerHTML = [1, 2, 3].map((l) => `<button data-l="${l}" class="${prefs.level === l ? 'on' : ''}">${KW.LEVELS[l].name}<small>${KW.LEVELS[l].words} слов · ключ ${KW.LEVELS[l].keys}</small></button>`).join('');
+    $('levels').innerHTML = [1, 2, 3, 4].map((l) => `<button data-l="${l}" class="${prefs.level === l ? 'on' : ''}">${KW.LEVELS[l].name}<small>${KW.LEVELS[l].words} слов · ключ ${KW.LEVELS[l].keys}</small></button>`).join('');
     $('levels').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.level = +b.dataset.l; store(LS.prefs, prefs); renderMenu(); }; });
-    const total = [1, 2, 3].reduce((a, l) => a + (stats.solved[l] || 0), 0);
-    $('stats').innerHTML = [['Разгадано ключвордов', total]].concat([1, 2, 3].map((l) => [`· ${KW.LEVELS[l].name}: решено / лучшее время`, `${stats.solved[l] || 0} / ${stats.best[l] ? fmt(stats.best[l]) : '—'}`]), [['Серия ключвордов дня', stats.daily.streak || 0]]).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+    const total = [1, 2, 3, 4].reduce((a, l) => a + (stats.solved[l] || 0), 0);
+    $('stats').innerHTML = [['Разгадано ключвордов', total]].concat([1, 2, 3, 4].map((l) => [`· ${KW.LEVELS[l].name}: решено / лучшее время`, `${stats.solved[l] || 0} / ${stats.best[l] ? fmt(stats.best[l]) : '—'}`]), [['Серия ключвордов дня', PGStreak(stats.daily)]]).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
     $('ver').textContent = VERSION; let later = false; try { later = !!localStorage.getItem('codeTutorLater'); } catch (e) {}
     $('tut-offer').classList.toggle('hidden', !!(total || sv || later || (window.PGTutor && PGTutor.isDone('code'))));
   }

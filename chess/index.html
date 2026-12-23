@@ -64,16 +64,16 @@ html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;-
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
-    <script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
+    <script src="../shared/pg-settings.js?v=64474dbb75"></script>
 <script src="../shared/pg-chat.js?v=e247e19a25"></script>
-<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
 <script src="../shared/pg-friends.js?v=7ab5c42667"></script>
-<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-ach.js?v=347eab6190"></script>
 <script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" href="icon-512.png?v=4">
-    <link rel="apple-touch-icon" href="icon-192.png?v=4">
+    <link rel="icon" href="icon-512.png?v=5">
+    <link rel="apple-touch-icon" href="icon-192.png?v=5">
     <title>Pep Chess</title>
     <meta name="description" content="Шахматы с другом по ссылке или против компьютера любой силы. Без регистрации и рекламы — Pep Games.">
 <meta property="og:type" content="website">
@@ -2419,7 +2419,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 .side-btn.active .king-icon { color:#fff; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -2505,7 +2505,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
                     </div>
                     <div class="side-btn active" id="s-r" onclick="setSide('r')">
                         <span class="king-icon">♚</span>
-                        <span class="label">Случайный цвет</span>
+                        <span class="label">Случайно</span>
                     </div>
                     <div class="side-btn" id="s-w" onclick="setSide('w')">
                         <span class="king-icon">♔</span>
@@ -2618,8 +2618,8 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 
         <div id="side-panel">
             <div class="timer-row top-row">
-                <span style="display:flex;gap:2px;align-items:center"><button class="exit-game-btn" title="Выйти в меню" onclick="exitToMenu()">✕</button><button class="snd-btn" aria-label="Звук"></button></span>
-                <div id="t-top" class="timer">10:00</div>
+                <span style="display:flex;gap:2px;align-items:center"><button class="exit-game-btn" title="Выйти в меню" onclick="exitToMenu()">← Меню</button><button class="snd-btn" aria-label="Звук"></button></span>
+                <span class="taken" id="taken-top" aria-label="Взято соперником"></span><div id="t-top" class="timer">10:00</div>
             </div>
 
             <div id="analysis-mode-header" class="analysis-mode-header" style="display:none;">
@@ -2668,9 +2668,9 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
             </div>
 
             <div class="action-bar" id="action-bar">
-                <button class="action-btn" title="Взять ход назад" id="takeback-btn" onclick="takeBackMove()">↩</button>
-                <button class="action-btn" title="Предложить ничью" id="draw-offer-btn" onclick="offerDraw()">½</button>
-                <button class="action-btn" title="Сдаться" onclick="resignGame()">⚐</button>
+                <button class="action-btn" title="Взять ход назад" id="takeback-btn" data-l="Вернуть ход" onclick="takeBackMove()">↩</button>
+                <button class="action-btn" title="Предложить ничью" id="draw-offer-btn" data-l="Ничья" onclick="offerDraw()">½</button>
+                <button class="action-btn" title="Сдаться" data-l="Сдаться" onclick="resignGame()">⚐</button>
             </div>
 
             <div class="player-row">
@@ -2678,7 +2678,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
                 <span class="player-rating" id="bottom-rating"></span>
             </div>
             <div class="timer-row">
-                <div id="t-bottom" class="timer">10:00</div>
+                <span class="taken" id="taken-bottom" aria-label="Взято вами"></span><div id="t-bottom" class="timer">10:00</div>
             </div>
         </div>
     </div>
@@ -4785,7 +4785,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.17.0 · 23 декабря 2026';
+        const BUILD = '2.19.0 · 23 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'; } });
@@ -5125,9 +5125,19 @@ function createLive(cfg) {
             refreshAnalysis();
         }
 
+        // взятые фигуры и перевес: считаем по позиции на доске, поэтому верно и при листании партии
+        function paintTaken(state) {
+            const full = { p: 8, n: 2, b: 2, r: 2, q: 1 }, val = { p: 1, n: 3, b: 3, r: 5, q: 9 }, have = { w: {}, b: {} }; let diff = 0;
+            for (const row of state) for (const x of row) if (x && x.type !== 'k') { have[x.color][x.type] = (have[x.color][x.type] || 0) + 1; diff += (x.color === 'w' ? 1 : -1) * val[x.type]; }
+            const lost = (c) => ['q', 'r', 'b', 'n', 'p'].map((t) => ({ q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' })[t].repeat(Math.max(0, full[t] - (have[c][t] || 0)))).filter(Boolean).map((s) => `<i>${s}</i>`).join('');
+            const put = (id, me) => { const e = document.getElementById(id); if (!e) return; const d = me === 'w' ? diff : -diff; e.innerHTML = lost(me === 'w' ? 'b' : 'w') + (d > 0 ? `<b>+${d}</b>` : ''); };
+            put('taken-bottom', userCol); put('taken-top', userCol === 'w' ? 'b' : 'w');
+        }
+
         function renderBoardFromFen(fen) {
             const tempGame = new Chess(fen);
             const b = document.getElementById('board'), state = tempGame.board();
+            paintTaken(state);
             b.innerHTML = '';
             const rows = userCol === 'w' ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
             const cols = userCol === 'w' ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];

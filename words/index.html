@@ -17,10 +17,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="../shared/pg-settings.js?v=64474dbb75"></script>
+<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-ach.js?v=347eab6190"></script>
 <script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -192,8 +192,8 @@
 
 </script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=1">
-<link rel="apple-touch-icon" href="icon-192.png?v=1">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
 <style>
 :root { --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; --cell:#F6F4EB; --sel:#E9C46A; --gold:#C99A2E; --cs:38px; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -305,7 +305,7 @@ table.stats td { border-bottom-color:var(--border); }
 @media (max-width:420px) { .seg:not(.two):not(.three):not(#wpals) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -362,7 +362,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.17.0 · 23 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.19.0 · 23 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -378,7 +378,7 @@ table.stats td { border-bottom-color:var(--border); }
     mono: ['Монохром', (n) => { const acc = getComputedStyle(document.documentElement).getPropertyValue('--k-acc').trim() || '#3B5D4A'; return [`color-mix(in srgb, ${acc} ${[100, 78, 88, 66, 94, 72, 84, 60][n % 8]}%, #fff)`, '#fff']; }]
   };
   const wcol = (n, N) => (WPALS[prefs.wpal] || WPALS.bright)[1](n, N);
-  const MODES = { fil: { name: 'Филворд', sub: 'Слова прячутся в сетке и петляют зигзагом — вверх, вниз, вправо и влево. Найдите их все: каждая буква принадлежит ровно одному слову.' }, line: { name: 'Поиск слов', sub: 'Слова спрятаны по прямой — в строках, столбцах и по диагонали. Вычеркните все, а оставшиеся буквы сложатся в тайное слово.' } };
+  const MODES = { fil: { name: 'Филворд', sub: 'Слова петляют по сетке, и каждая буква нужна ровно одному. Найдите их все.' }, line: { name: 'Поиск слов', sub: 'Слова стоят по прямой, а оставшиеся буквы сложатся в тайное слово.' } };
   const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const defStats = () => ({ fil: { solved: {}, best: {} }, solved: {}, best: {}, secrets: 0, words: 0, daily: { results: {}, streak: 0, last: null } });
   const defCustom = () => ({ fil: { R: 8, C: 8, min: 4, max: 8, maxL: 3 }, line: { R: 12, C: 12, min: 4, max: 10, maxL: 3, diag: true, back: false } });
@@ -387,6 +387,7 @@ table.stats td { border-bottom-color:var(--border); }
   const loadD = () => (D ? Promise.resolve(D) : fetch('../data/words.json').then((r) => r.json()).then((a) => (D = a.map(([w, t, l]) => ({ w, t, l })))));
   if (!prefs.custom) prefs.custom = defCustom();
   const LV = (mode, l, c) => (l === 6 ? { name: 'Свой', R: (c || prefs.custom[mode]).R, C: (c || prefs.custom[mode]).C } : (mode === 'fil' ? WS.FIL : WS.LEVELS)[l]);
+  const freshStats = () => { stats = Object.assign(defStats(), load(LS.stats, stats)); if (!stats.fil) stats.fil = { solved: {}, best: {} }; };      // могла измениться в другой вкладке или прийти из облака
   // ---------- старт ----------
   function startNew(o) {
     loadD().then(() => {
@@ -458,7 +459,7 @@ table.stats td { border-bottom-color:var(--border); }
     const out = []; for (let s = 0; s <= n; s++) { const r = ar + DR * s, c = ac + DC * s; if (r < 0 || c < 0 || r >= R || c >= C) break; out.push(r * C + c); } return out;
   }
   function showSel(cells) { if (!S) return; const ch = $('board').children; for (const el of ch) el.classList.remove('sel', 'path'); for (const i of cells) ch[i].classList.add(S.mode === 'fil' ? 'path' : 'sel'); if (S.mode === 'fil') drawFilLines(); }
-  function accept(k) { window.PGSfx && PGSfx.play('ok'); S.found.push(k); stats.words = (stats.words || 0) + 1; save(); render(); if (S.found.length === S.p.words.length) allFound(); }
+  function accept(k) { window.PGSfx && PGSfx.play('ok'); S.found.push(k); if (!S.tutorial) { freshStats(); stats.words = (stats.words || 0) + 1; store(LS.stats, stats); } save(); render(); if (S.found.length === S.p.words.length) allFound(); }
   function tryWord(cells) {   // поиск слов: по прямой в любую сторону
     if (cells.length < 2) return false; const key = cells.join(','), rev = cells.slice().reverse().join(',');
     const k = S.p.words.findIndex((x, n) => !S.found.includes(n) && (x.cells.join(',') === key || x.cells.join(',') === rev));
@@ -519,8 +520,8 @@ table.stats td { border-bottom-color:var(--border); }
   }
   function finish() {
     if (!S.tutorial && !S.gaveUp) {
-      const lv = S.p.level, st = S.mode === 'fil' ? stats.fil : stats; st.solved[lv] = (st.solved[lv] || 0) + 1; if (!st.best[lv] || S.time < st.best[lv]) st.best[lv] = S.time; if (S.secretGuessed) stats.secrets = (stats.secrets || 0) + 1;
-      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { const y = new Date(); y.setDate(y.getDate() - 1); const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`; d.streak = d.last === yk ? (d.streak || 0) + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = S.time; d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
+      freshStats(); const lv = S.p.level, st = S.mode === 'fil' ? stats.fil : stats; st.solved[lv] = (st.solved[lv] || 0) + 1; if (!st.best[lv] || S.time < st.best[lv]) st.best[lv] = S.time; if (S.secretGuessed) stats.secrets = (stats.secrets || 0) + 1;
+      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { const yk = PGDayBefore(S.dateKey); d.streak = d.last === yk ? (d.streak || 0) + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = S.time; d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
       store(LS.stats, stats);
       if (window.PGA) PGA.event('words', { mode: S.mode, level: lv, time: S.time, hints: S.hints, secret: !!S.secretGuessed, daily: S.daily, streak: stats.daily.streak, words: S.p.words.length, noList: !S.list, result: 'win' });
     }

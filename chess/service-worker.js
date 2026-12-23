@@ -1,6 +1,6 @@
 // Офлайн-кэш шахмат. Сеть в приоритете — обновления index.html подхватываются сами.
 // Чистим только СВОИ старые кэши (префикс pep-chess-), чтобы не задеть шашки и общее меню.
-const CACHE = 'pep-chess-v10';
+const CACHE = 'pep-chess-v11';
 const ASSETS = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 // общие модули страницы (site/shared/) — сохраняем сразу при установке, иначе после первого открытия без интернета их может не оказаться
 const SHARED = ['../shared/pg-theme.css', '../shared/pg-art.js', '../shared/fonts/geologica-cyrillic.woff2', '../shared/fonts/geologica-latin.woff2', '../shared/pg-settings.js', '../shared/pg-chat.js', '../shared/pg-sync.js', '../shared/pg-friends.js', '../shared/pg-ach.js', '../shared/pg-rules.js', '../shared/pg-tutor.js'];

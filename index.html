@@ -17,16 +17,16 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="shared/pg-settings.js?v=64474dbb75"></script>
+<script src="shared/pg-sync.js?v=41ebf48a80"></script>
 <script src="shared/pg-friends.js?v=7ab5c42667"></script>
-<script src="shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="shared/pg-ach.js?v=347eab6190"></script>
 <script src="shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="preload" href="shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=5">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<link rel="icon" href="icon-192.png?v=6">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
 <style>
 :root {
   --bg:#EEF0E7; --panel:#FDFDFA; --green:#3B5D4A; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC;
@@ -216,7 +216,7 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 }
 </style>
 <link rel="preload" href="shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="shared/pg-theme.css?v=366f07f4b5">
+<link rel="stylesheet" href="shared/pg-theme.css?v=250e85adaf">
 <script src="shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -298,7 +298,7 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 
   <footer>
     <div>Pep Games · бесплатно, без рекламы</div>
-    <div style="margin-top:6px;font-size:11px;color:var(--k-mu2)">Версия 2.17.0 · 23 декабря 2026</div><div style="font-size:11px;color:var(--k-mu2)"><a href="#" id="fb-open" style="color:inherit">Обратная связь</a> · <a href="licenses/" style="color:inherit">Лицензии и авторы</a></div><div style="margin-top:4px;font-size:11px;color:var(--k-mu2)">Сайт защищён reCAPTCHA: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:inherit">конфиденциальность</a> и <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:inherit">условия</a> Google</div>
+    <div style="margin-top:6px;font-size:11px;color:var(--k-mu2)">Версия 2.19.0 · 23 декабря 2026</div><div style="font-size:11px;color:var(--k-mu2)"><a href="#" id="fb-open" style="color:inherit">Обратная связь</a> · <a href="licenses/" style="color:inherit">Лицензии и авторы</a></div><div style="margin-top:4px;font-size:11px;color:var(--k-mu2)">Сайт защищён reCAPTCHA: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:inherit">конфиденциальность</a> и <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:inherit">условия</a> Google</div>
   </footer>
 </div>
 
@@ -521,9 +521,9 @@ const PF = (() => {
     $('pf-perday').innerHTML = totalN ? `<svg class="pf-chart" viewBox="0 0 ${W} ${H + 22}"><line class="ax" x1="0" y1="${H}" x2="${W}" y2="${H}"/>` + pts.map(([dt, n], i) => `<rect class="bar2" x="${i * bw + 3}" y="${H - (n / mx) * (H - 10)}" width="${bw - 6}" height="${(n / mx) * (H - 10)}"><title>${dt.getDate()} ${months[dt.getMonth()]}: ${n}</title></rect>` + (i % 5 === 0 || i === 29 ? `<text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle">${dt.getDate()}.${String(dt.getMonth() + 1).padStart(2, '0')}</text>` : '')).join('') + `<text x="2" y="12">${mx}</text></svg>` : '<div class="pf-empty">Пока пусто — сыграйте во что-нибудь.</div>';
     const cnt = GAMES.map(([bit, id, , n]) => [n, Object.values(d).filter((x) => (x.g | 0) & bit).length, id]).sort((a, b) => b[1] - a[1]), top = Math.max(1, cnt[0][1]);
     $('pf-fav').innerHTML = cnt[0][1] ? cnt.filter((x) => x[1]).map(([n, v, id]) => `<div data-g="${id}"><span>${n}</span><span class="b"><i style="width:${Math.round(100 * v / top)}%;background:var(--g)"></i></span><span>${v} ${pl(v, 'день', 'дня', 'дней')}</span></div>`).join('') : '<div class="pf-empty">Здесь появятся игры, в которые вы играете чаще всего.</div>';
-    const st = (k) => load(k, {}), sto = st('stoStats'), ws = st('wordsStats'), code = st('codeStats'), five = st('fiveStats'), kl = st('klondikeStats'), sp = st('spiderStats'), cardRows = (q) => { const v = Object.values(q.v || {}), w = v.reduce((a, x) => a + num(x.w), 0), p = v.reduce((a, x) => a + num(x.p), 0), d = num((q.daily || {}).streak); return [['Собрано', num(w)], ['Начато', num(p)], ['Серия расклада дня', `${d} ${pl(d, 'день', 'дня', 'дней')}`]]; };
+    const st = (k) => load(k, {}), sto = st('stoStats'), ws = st('wordsStats'), code = st('codeStats'), five = st('fiveStats'), kl = st('klondikeStats'), sp = st('spiderStats'), cardRows = (q, id) => { const v = Object.values(PGCardWins(id, q)), w = v.reduce((a, x) => a + num(x.w), 0), p = v.reduce((a, x) => a + num(x.p), 0), d = num(PGStreak(q.daily)); return [['Собрано', num(w)], ['Начато', num(p)], ['Серия расклада дня', `${d} ${pl(d, 'день', 'дня', 'дней')}`]]; };
     const pct = (w, p) => (p ? Math.round(100 * w / p) + '%' : '—'), sumS = (o) => Object.values((o && o.solved) || {}).reduce((a, b) => a + (+b || 0), 0);
-    const daily = (k) => { const o = st(k).daily || {}; return `${num(o.streak)} ${pl(num(o.streak), 'день', 'дня', 'дней')}`; };
+    const daily = (k) => { const o = st(k).daily || {}; const n = num(PGStreak(o)); return `${n} ${pl(n, 'день', 'дня', 'дней')}`; };
     const cards = [
       ['chess', 'Шахматы', [['Партий', C('chP')], ['Побед', C('chW')], ['Ничьих', C('chD')], ['Доля побед', pct(C('chW'), C('chP'))]]],
       ['draughts', 'Шашки', [['Партий', C('drP')], ['Побед', C('drW')], ['Ничьих', C('drD')], ['Доля побед', pct(C('drW'), C('drP'))]]],
@@ -533,8 +533,8 @@ const PF = (() => {
       ['sto', 'Сто к одному', [['Игр', num(sto.games)], ['Лучший счёт', num(sto.best)], ['Побед в большой игре', num(sto.bigWins)], ['Полных табло', num(sto.fullBoards)]]],
       ['words', 'Филворд', [['Филвордов', sumS(ws.fil)], ['«Поиск слов»', sumS(ws)], ['Тайных слов', num(ws.secrets)], ['Серия филворда дня', daily('wordsStats')]]],
       ['code', 'Ключворд', [['Разгадано', sumS(code)], ['Сложных', num((code.solved || {})[3])], ['Серия ключворда дня', daily('codeStats')]]],
-      ['klondike', 'Косынка', cardRows(kl)], ['spider', 'Паук', cardRows(sp)],
-      ['five', 'Пять букв', [['Сыграно', num(five.played)], ['Угадано', num(five.wins)], ['Серия слова дня', `${num((five.daily || {}).streak)} ${pl(num((five.daily || {}).streak), 'день', 'дня', 'дней')}`]]]];
+      ['klondike', 'Косынка', cardRows(kl, 'klondike')], ['spider', 'Паук', cardRows(sp, 'spider')],
+      ['five', 'Пять букв', [['Сыграно', num(five.played)], ['Угадано', num(five.wins)], ['Серия слова дня', daily('fiveStats')]]]];
     $('pf-games').innerHTML = cards.map(([href, n, rows]) => `<a class="pf-game" data-g="${href}" href="${href}/"><div class="n"><span>${n}</span><span data-art="${href}"></span></div><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></a>`).join(''); if (window.PGArt) PGArt.paint();
     const DS = [['sudoku', 'Судоку', 'sudokuStats', 1000], ['crossword', 'Кроссворд', 'crosswordStats', 1000], ['nonogram', 'Картинка', 'nonogramStats', 1000], ['words', 'Филворд', 'wordsStats', 1], ['code', 'Ключворд', 'codeStats', 1], ['klondike', 'Косынка', 'klondikeStats', 1], ['spider', 'Паук', 'spiderStats', 1]];
     $('pf-dsel').innerHTML = DS.map(([id, n]) => `<button type="button" data-g="${id}" class="${dsel === id ? 'on' : ''}">${n}</button>`).join('');
@@ -704,7 +704,8 @@ $('acc-in').onclick = async () => { try { await signInWithPopup(auth, new Google
 $('acc-out').onclick = () => signOut(auth);
 onAuthStateChanged(auth, async (u) => {
   if (u && u.isAnonymous) u = null;      // анонимный вход (обратная связь) — как будто не вошли
-  $('acc-in').classList.toggle('hidden', !!u); $('acc-user').classList.toggle('hidden', !u); $('acc-rate').textContent = '';
+  $('acc-in').classList.toggle('hidden', !!u); $('acc-user').classList.toggle('hidden', !u); $('pgp-btn').classList.toggle('hidden', !!u);      // вошли — профиль открывается по имени, вторая кнопка не нужна
+  $('acc-rate').textContent = '';
   if (!u) return;
   window.dispatchEvent(new Event('pg-auth'));
   $('acc-name').textContent = u.displayName || 'Игрок'; $('acc-img').src = u.photoURL || ''; $('acc-img').style.display = u.photoURL ? '' : 'none';

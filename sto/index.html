@@ -17,10 +17,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="../shared/pg-settings.js?v=64474dbb75"></script>
+<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-ach.js?v=347eab6190"></script>
 <script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -330,8 +330,8 @@
 
 </script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=1">
-<link rel="apple-touch-icon" href="icon-192.png?v=1">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
 <style>
 :root { --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; --tile:#24304B; --tile2:#1B2540; --gold:#E9C46A; --open:#FFF8E1; --opentext:#2A2E24; --miss:#B5483C; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -451,7 +451,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 .card.main button { color:#2A2E24; } table.stats td, .flines div { border-bottom-color:var(--border); }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -502,7 +502,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.17.0 · 23 декабря 2026';
+  const VERSION = 'Версия 2.19.0 · 23 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -558,12 +558,13 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     const m = E.match(v, c.item.board, c.open);
     if (m.i >= 0 && m.repeat) { window.PGSfx && PGSfx.play('tap'); $('say').innerHTML = `«${esc(v)}» — этот ответ уже на табло.`; return; }
     if (m.i >= 0) {
-      c.open.add(m.i); reveal(m.i); window.PGSfx && PGSfx.play('ok'); const p = c.item.board[m.i][1] * (c.R.mult || 1); c.pts += p; G.answers++; if (c.R.practice) { stats.practice++; store(LS.stats, stats); }
+      c.open.add(m.i); reveal(m.i); window.PGSfx && PGSfx.play('ok'); const p = c.item.board[m.i][1] * (c.R.mult || 1); c.pts += p; G.answers++; if (c.R.practice) { stats = load(LS.stats, stats); stats.practice++; store(LS.stats, stats); }
       $('say').innerHTML = `Есть такой ответ! <b>+${p}</b>`; renderScore();
       if (c.open.size === c.item.board.length) { c.full = true; G.full++; endBoard(false); }
       return;
     }
     if (c.R.practice) { $('say').innerHTML = `«${esc(v)}» — такого ответа нет на табло.`; return; }
+    const nv = E.norm(v); c.said = c.said || new Set(); if (c.said.has(nv)) { $('say').innerHTML = `«${esc(v)}» вы уже называли — промах не считаем.`; return; } c.said.add(nv);
     c.strikes++; window.PGSfx && PGSfx.play('bad'); $('strikes').querySelectorAll('i')[c.strikes - 1].classList.add('on'); $('say').innerHTML = `«${esc(v)}» — нет такого ответа.`;
     if (c.strikes >= 3) endBoard(false);
   }
@@ -618,7 +619,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   }
   // ---------- итоги ----------
   function finish() {
-    stats.games++; stats.best = Math.max(stats.best, G.total); stats.answers += G.answers; stats.fullBoards += G.full; if (G.bigWin) stats.bigWins++; store(LS.stats, stats);
+    stats = load(LS.stats, stats); stats.games++; stats.best = Math.max(stats.best, G.total); stats.answers += G.answers; stats.fullBoards += G.full; if (G.bigWin) stats.bigWins++; store(LS.stats, stats);
     if (window.PGA) PGA.event('sto', { score: G.total, bigWin: !!G.bigWin, full: G.full, answers: G.answers, result: 'win' });
     $('game').classList.add('hidden'); $('final').classList.remove('hidden');
     $('fscore').textContent = G.total; $('flines').innerHTML = G.scores.map(([n, p]) => `<div><span>${n}</span><b>${p}</b></div>`).join('');

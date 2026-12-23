@@ -17,15 +17,15 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="../shared/pg-settings.js?v=64474dbb75"></script>
+<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-ach.js?v=347eab6190"></script>
 <script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=4">
-<link rel="apple-touch-icon" href="icon-192.png?v=4">
+<link rel="icon" href="icon-192.png?v=5">
+<link rel="apple-touch-icon" href="icon-192.png?v=5">
 <style>
 :root { --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -136,7 +136,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -145,7 +145,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><button class="gear" id="open-prefs" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Японские кроссворды</h2><p>Картинка, спрятанная в числах</p></div><div data-art="nonogram"></div></div>
   <div class="content">
     <div id="resume-card" class="card hidden"><div><b>Продолжить головоломку</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
-    <div id="daily-card" class="card"><div><b>Кроссворд дня</b><small id="daily-info"></small></div><button id="daily-btn">Играть</button></div>
+    <div id="daily-card" class="card"><div><b>Картинка дня</b><small id="daily-info"></small></div><button id="daily-btn">Играть</button></div>
     <button class="rec-btn" id="pgr-btn" type="button">🏆 Таблица рекордов</button>
     <button class="rec-btn" data-rules="nonogram" type="button" style="margin-top:-8px">📖 Правила и советы</button>
     <button class="rec-btn" id="tut-btn" type="button" style="margin-top:-8px">🎓 Обучение: как решать (2 минуты)</button>
@@ -2375,7 +2375,7 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.17.0 · 23 декабря 2026';
+const BUILD = '2.19.0 · 23 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
 const LS = { save: 'nonogramSave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };
@@ -2606,7 +2606,7 @@ function checkWin() { if (!S || S.done) return; if (S.ok === S.total && S.bad ==
 function pictureCanvas() { const c = document.createElement('canvas'), k = Math.max(2, Math.min(8, Math.floor(260 / Math.max(S.R, S.C)))); c.width = S.C * k; c.height = S.R * k; const x = c.getContext('2d'); x.fillStyle = COL.surf; x.fillRect(0, 0, c.width, c.height); for (let r = 0; r < S.R; r++) for (let q = 0; q < S.C; q++) if (S.sol[r * S.C + q]) { x.fillStyle = inkAt(r, q); x.fillRect(q * k, r * k, k, k); } return c; }
 function win() {
   if (S.tutorial) { S.done = true; draw(); return; }          // обучение: без статистики и окна победы, урок сам скажет «Готово»
-  S.done = true; localStorage.removeItem(LS.save); if (S.pic) { const a = seenPics(); if (!a.includes(S.pic)) { a.push(S.pic); store('nonogramSeen', a); } } const t = S.time, cat = catOf(S.R, S.C); stats.solved[cat] = (stats.solved[cat] || 0) + 1; const newBest = !stats.best[cat] || t < stats.best[cat]; if (newBest) stats.best[cat] = t;
+  S.done = true; localStorage.removeItem(LS.save); stats = readStats(); if (S.pic) { const a = seenPics(); if (!a.includes(S.pic)) { a.push(S.pic); store('nonogramSeen', a); } } const t = S.time, cat = catOf(S.R, S.C); stats.solved[cat] = (stats.solved[cat] || 0) + 1; const newBest = !stats.best[cat] || t < stats.best[cat]; if (newBest) stats.best[cat] = t;
   let extra = '', first = false; if (S.daily) { const d = stats.daily; d.hints = d.hints || {}; if (!d.results[S.dateKey]) { first = true; d.hints[S.dateKey] = S.hints; d.streak = d.last === dayBefore(S.dateKey) ? d.streak + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = t; } extra = `<br>Серия дней подряд: <b>${d.streak}</b>` + (first ? '<div class="pgr-line" id="pgr-win"></div>' : ''); }
   store(LS.stats, stats); fitView(); draw();
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'win-ov';
@@ -2628,7 +2628,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S &
 document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') spaceDown = true; if (!S || $('game').classList.contains('hidden') || document.querySelector('.ov')) return;
   if (S.paused) { if (e.key === ' ' || e.key === 'Enter') setPause(false); return; }
-  if (e.ctrlKey || e.metaKey) { const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (k === 'y') { e.preventDefault(); redo(); } return; }
+  if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.code === 'KeyY') { e.preventDefault(); redo(); } return; }
   const k = e.key.toLowerCase(); if (k === 'x' || k === 'ч') { S.tool = S.tool === 'fill' ? 'cross' : 'fill'; S.pan = false; draw(); } else if (k === 'h' || k === 'р') hint(); else if (k === '+' || k === '=') zoomAt(VW / 2, VH / 2, 1.25); else if (k === '-') zoomAt(VW / 2, VH / 2, 0.8); else if (e.key === ' ') { e.preventDefault(); setPause(true); }
 });
 document.addEventListener('keyup', (e) => { if (e.code === 'Space') spaceDown = false; });
@@ -2638,7 +2638,7 @@ const catFilter = () => (['Рисунки', 'Большие', 'Животные'
 const currentOpts = () => ({ rows: prefs.h, cols: prefs.w, cat: catFilter(), mode: modeFilter(), level: prefs.level });
 function openGame() { document.body.classList.add('playing'); $('menu').classList.add('hidden'); $('game').classList.remove('hidden'); $('pause-ov').style.display = S.paused ? 'flex' : 'none'; $('pause-btn').textContent = S.paused ? 'Играть' : 'Пауза'; $('timer').textContent = fmt(S.time); lastTick = performance.now(); readColors(); hover = { r: -1, c: -1 };
   if (S.R * S.C >= 2500 && !S.hintShown && !S.time) { S.hintShown = true; setTimeout(() => toast('Большое поле: Ctrl + колесо или два пальца меняют масштаб, карта в углу помогает не заблудиться'), 600); }
-  $('lv').innerHTML = (S.daily ? 'Кроссворд дня' : S.C + ' × ' + S.R) + (S.daily ? '<small>' + S.dateKey + '</small>' : (S.level ? '<small>' + LV_NAMES[S.level - 1] + '</small>' : '')); requestAnimationFrame(() => { resize(); fitView(); draw(); }); }
+  $('lv').innerHTML = (S.daily ? 'Картинка дня' : S.C + ' × ' + S.R) + (S.daily ? '<small>' + S.dateKey + '</small>' : (S.level ? '<small>' + LV_NAMES[S.level - 1] + '</small>' : '')); requestAnimationFrame(() => { resize(); fitView(); draw(); }); }
 function showMenu() { if (S && !S.done) persist(); document.body.classList.remove('playing'); $('game').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
 $('menu-btn').onclick = showMenu;
 function catNote() {
@@ -2650,8 +2650,8 @@ function renderMenu() {
   const sv = load(LS.save, null), rc = $('resume-card'); rc.classList.toggle('hidden', !sv);
   const solvedAny = Object.values(stats.solved || {}).some((v) => v > 0) || Object.keys((stats.daily || {}).results || {}).length > 0; let later = false; try { later = !!localStorage.getItem('ngTutorLater'); } catch (e) {}
   $('tut-offer').classList.toggle('hidden', !!(sv || solvedAny || later || (window.PGTutor && PGTutor.isDone('nonogram'))));
-  if (sv) { let f = 0; for (let i = 0; i < sv.cells.length; i++) if (sv.cells[i] === '1') f++; $('resume-info').textContent = `${sv.daily ? 'Кроссворд дня' : sv.C + ' × ' + sv.R} · ${fmt(sv.time)} · закрашено ${f}`; }
-  const tk = todayKey(), d = stats.daily; $('daily-info').innerHTML = d.results[tk] != null ? `Решён сегодня за ${fmt(d.results[tk])} ✓ · серия: ${d.streak}` : (d.streak && d.last === dayBefore(tk) ? `Не прерывайте серию: ${d.streak} дн. подряд` : 'Одна и та же картинка для всех, 15 × 15, каждый день новая'); $('daily-btn').textContent = d.results[tk] != null ? 'Ещё раз' : 'Играть';
+  if (sv) { let f = 0; for (let i = 0; i < sv.cells.length; i++) if (sv.cells[i] === '1') f++; $('resume-info').textContent = `${sv.daily ? 'Картинка дня' : sv.C + ' × ' + sv.R} · ${fmt(sv.time)} · закрашено ${f}`; }
+  const tk = todayKey(), d = stats.daily; $('daily-info').innerHTML = d.results[tk] != null ? `Решена сегодня за ${fmt(d.results[tk])} ✓ · серия: ${d.streak}` : (d.streak && d.last === dayBefore(tk) ? `Не прерывайте серию: ${d.streak} дн. подряд` : 'Одна и та же картинка для всех, 15 × 15, каждый день новая'); $('daily-btn').textContent = d.results[tk] != null ? 'Ещё раз' : 'Играть';
   catNote();
   $('lv-name').textContent = LV_NAMES[prefs.level - 1]; $('lv-info').textContent = LV_INFO[prefs.level - 1]; document.querySelectorAll('#lv-chips button').forEach((b) => b.classList.toggle('on', +b.dataset.l === prefs.level));
   $('w-range').value = prefs.w; $('h-range').value = prefs.h; $('w-out').textContent = prefs.w; $('h-out').textContent = prefs.h; $('square').checked = prefs.square; $('cat').value = prefs.cat;
@@ -2714,7 +2714,7 @@ $('tut-later').onclick = () => { try { localStorage.setItem('ngTutorLater', '1')
 /* ---------- PWA и тестовые хуки ---------- */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 if (window.PGRec) PGRec.config({
-  boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'jd_' + tk, title: 'Сегодня', sub: 'Кроссворд дня · ' + tk }, { id: 'jd_' + yk, title: 'Вчера', sub: 'Кроссворд дня · ' + yk }]; },
+  boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'jd_' + tk, title: 'Сегодня', sub: 'Картинка дня · ' + tk }, { id: 'jd_' + yk, title: 'Вчера', sub: 'Картинка дня · ' + yk }]; },
   pending: () => { const d = stats.daily, out = [], lim = keyOf(new Date(Date.now() - 14 * 86400000)); for (const k of Object.keys(d.results || {})) if (k >= lim && d.hints && d.hints[k] != null) out.push({ id: 'jd_' + k, time: d.results[k], hints: d.hints[k] }); return out; },
   local: (id) => { const k = id.slice(3), d = stats.daily; return d && d.results[k] != null && d.hints && d.hints[k] != null ? { time: d.results[k], hints: d.hints[k] } : null; } });
 window.__ng = { get S() { return S; }, NG, startNew, resume, undo, redo, hint, check, get prefs() { return prefs; }, get stats() { return stats; }, get view() { return view; }, todayKey, showMenu, setPause, startTutorial, cellBox, NG, fitView, zoomAt, render, metrics, cellAt, blockDone, lineDone, commit, verifyNow: () => (S ? NG.verify(S.R, S.C, S.sol, S.rowC, S.colC, Array.from(S.given).reduce((a, g, i) => (g ? a.concat(i) : a), [])) : null), get size() { return { VW, VH }; } };

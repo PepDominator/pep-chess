@@ -92,7 +92,7 @@
       $('undo-btn').disabled = !M.mv.length || M.done; const au = G.canAuto(S) && !M.done; $('auto-btn').classList.toggle('hidden', !au); $('hint-btn').classList.toggle('hidden', au);
     }
     function doMove(m, quiet) {
-      if (M.done) return; const free = spider ? S.P[1].c.length : 0; G.apply(S, m); M.mv.push(m); if (!M.counted && !M.tutorial) { M.counted = true; vs(M.v).p++; store(LS.stats, stats); }
+      if (M.done) return; const free = spider ? S.P[1].c.length : 0; G.apply(S, m); M.mv.push(m); if (!M.counted && !M.tutorial) { M.counted = true; stats = readStats(); vs(M.v).p++; store(LS.stats, stats); }
       layout(); head(); if (!quiet) sfx(spider && S.P[1].c.length > free ? 'ok' : m === 'd' ? 'flip' : 'tap'); save(); if (G.won(S)) return finish();
       if (!quiet) noMoves();
     }
@@ -181,7 +181,7 @@
     // ---------- конец ----------
     function finish() {
       M.done = true; clearInterval(clock); if (M.tutorial) { head(); return; } try { localStorage.removeItem(LS.save); } catch (e) {}
-      const v = vs(M.v), nt = !v.bt || M.time < v.bt, nm = !v.bm || M.mv.length < v.bm; v.w++; v.run++; v.top = Math.max(v.top, v.run); if (nt) v.bt = M.time; if (nm) v.bm = M.mv.length;
+      stats = readStats(); const v = vs(M.v), nt = !v.bt || M.time < v.bt, nm = !v.bm || M.mv.length < v.bm; v.w++; v.run++; v.top = Math.max(v.top, v.run); if (nt) v.bt = M.time; if (nm) v.bm = M.mv.length;
       let first = false; if (M.daily) { const d = stats.daily, k = M.dateKey; if (d.results[k] == null) { first = true; d.results[k] = M.time; d.hints[k] = M.hints; d.streak = d.last === dayBefore(k) ? d.streak + 1 : 1; d.last = k; } } store(LS.stats, stats); head(); sfx('win');
       if (window.PGA) PGA.event(id, { result: 'win', v: M.v, time: M.time * 1000, moves: M.mv.length, hints: M.hints, undo: M.undo, daily: M.daily, streak: M.daily ? stats.daily.streak : 0 });
       // карты разбегаются волной
@@ -199,7 +199,7 @@
       const dr = stats.daily.results[todayKey()]; $('daily-info').textContent = dr != null ? `Собран сегодня за ${fmt(dr)} ✓ · серия ${stats.daily.streak} дн.` : cfg.dailyText;
       $('vars').innerHTML = VARS.map((x) => `<button type="button" data-v="${x.v}" class="${x.v === prefs.v ? 'on' : ''}">${x.name}<small>${x.sub}</small></button>`).join(''); $('vars').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.v = +b.dataset.v; store(LS.prefs, prefs); menu(); }; });
       $('sure').checked = prefs.sure !== false; $('deck4').checked = +prefs.deck === 4; $('backs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.b === (prefs.back || cfg.back)));
-      $('stats').innerHTML = '<tr><th></th><th>Собрано</th><th>Лучшее время</th><th>Меньше ходов</th></tr>' + VARS.map((x) => { const v = stats.v[x.v] || { p: 0, w: 0, bt: 0, bm: 0 }; return `<tr><td>${x.name}</td><td>${v.w} из ${v.p}</td><td>${v.bt ? fmt(v.bt) : '—'}</td><td>${v.bm || '—'}</td></tr>`; }).join('') + `<tr><td>${NAME.daily}: серия</td><td>${stats.daily.streak || 0}</td><td></td><td></td></tr>`;
+      $('stats').innerHTML = '<tr><th></th><th>Собрано</th><th>Лучшее время</th><th>Меньше ходов</th></tr>' + VARS.map((x) => { const v = Object.assign({ p: 0, w: 0, bt: 0, bm: 0 }, stats.v[x.v], window.PGCardWins ? PGCardWins(id, stats)[x.v] : null); return `<tr><td>${x.name}</td><td>${v.w} из ${v.p}</td><td>${v.bt ? fmt(v.bt) : '—'}</td><td>${v.bm || '—'}</td></tr>`; }).join('') + `<tr><td>${NAME.daily}: серия</td><td>${window.PGStreak ? PGStreak(stats.daily) : stats.daily.streak || 0}</td><td></td><td></td></tr>`;
       const total = VARS.reduce((a, x) => a + ((stats.v[x.v] || {}).p || 0), 0); let later = false; try { later = !!localStorage.getItem(id + 'TutorLater'); } catch (e) {} $('tut-offer').classList.toggle('hidden', !!(total || ok || later || (window.PGTutor && PGTutor.isDone(id)))); $('ver').textContent = cfg.version;
     }
     // ---------- обучение ----------

@@ -61,7 +61,7 @@ html[data-game] :is(.card, .resume-card, .sbox) { border-radius:var(--r); paddin
 html[data-game] .card:not(.main) { background:var(--k-surf); border-color:var(--k-line); }
 html[data-game] :is(.card b, .resume-card b) { font-size:15.5px; font-weight:650; letter-spacing:-.01em; } html[data-game] .card small { font-size:13px; line-height:1.4; }
 html[data-game] :is(.card button, .resume-card button) { border-radius:11px; padding:11px 17px; font-size:14px; font-weight:600; font-family:inherit; }
-html[data-game] .card button:not(#tut-later):not(.rc-x) { background:var(--a); color:#fff; }
+html[data-game] .card:not(.main) button:not(#tut-later):not(.rc-x) { background:var(--a); color:#fff; }
 html[data-game] :is(.card.offer, .resume-card, .card.week) { background:color-mix(in srgb, var(--g) 16%, var(--k-panel)); border-color:color-mix(in srgb, var(--g) 45%, var(--k-line)); }
 html[data-game] .rec-btn { display:block; width:100%; margin:0 0 8px !important; padding:12px 14px; border:1px solid var(--k-line); border-radius:12px; background:none; color:var(--k-tx); font-size:14px; font-weight:500; text-align:left; } html[data-game] .rec-btn:hover { background:var(--k-surf); }
 /* переключатели: одна подложка, выбранное — цветом игры */
@@ -193,3 +193,26 @@ html[data-game="licenses"] { --k-line:#D9DBCC; --k-line2:#B7BAA5; --k-tx:#2A2E24
 /* кнопки в окне победы */
 html[data-game] #pgr-win > button { display:block; width:auto; margin:8px auto 0; border:1px solid var(--k-line2); background:transparent; color:var(--at); padding:9px 16px; border-radius:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
 html[data-game] .pgs-share { border-radius:10px; font-family:inherit; font-weight:600; font-size:14px; }
+/* ---------- контраст: рамки кнопок и второстепенный текст (2.18.0) ---------- */
+html[data-game][data-theme][data-pal] { --k-mu:color-mix(in srgb, var(--k-tx) 76%, var(--k-panel)); --k-mu2:color-mix(in srgb, var(--k-tx) 70%, var(--k-panel)); --muted:var(--k-mu); --bd:color-mix(in srgb, var(--k-tx) 42%, var(--k-panel)); }
+html[data-game] :is(button, .tb, .ibtn, .btn, .rec-btn, select) { --k-line:var(--bd); --k-line2:var(--bd); --border:var(--bd); --line:var(--bd); }
+html[data-game] :is(.levels, .seg, .tabs, .mode-tabs, .level-row, .modes, .pg-seg, .pgr-tabs, .fb-kinds) { border-color:var(--bd); }
+html[data-game] :is(.levels, .seg, .tabs, .mode-tabs, .level-row, .modes, .pg-seg, .pgr-tabs, .fb-kinds) > button:not(.on):not(.active) { color:color-mix(in srgb, var(--k-tx) 88%, var(--k-panel)); }
+html[data-game] #tut-later { color:var(--k-tx) !important; border-color:var(--bd) !important; }
+html[data-game="five"] .key { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k-tx) 26%, transparent); }
+html[data-game="crossword"] :is(#prev-clue, #next-clue) { background:var(--k-panel); border:1px solid var(--bd); }
+.pg-hero :is(.back-hub, .gear, .pg-gear) { background:color-mix(in srgb, var(--gi) 18%, transparent) !important; box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gi) 26%, transparent); }
+/* шахматы и шашки: подписи у кнопок, выход в меню, взятые фигуры */
+html[data-game] :is(.action-btn, #actions button) { width:auto; height:auto; min-width:78px; padding:6px 10px; border-radius:10px; flex-direction:column; gap:2px; line-height:1.1; color:var(--k-tx); }
+html[data-game] :is(.action-btn, #actions button)[data-l]::after { content:attr(data-l); display:block; font-size:12px; font-weight:500; letter-spacing:0; }
+html[data-game] :is(.exit-game-btn, #exit-btn) { width:auto; height:34px; padding:0 11px; border:1px solid var(--bd); border-radius:10px; background:var(--k-panel); color:var(--k-tx); font-size:13.5px; font-weight:500; white-space:nowrap; letter-spacing:0; } html[data-game] .snd-btn { width:34px !important; height:34px !important; }
+html[data-game] .taken { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:0 3px; padding:0 8px 0 2px; font-size:17px; line-height:1; letter-spacing:0; color:var(--k-mu); } .taken i { font-style:normal; letter-spacing:-.28em; padding-right:.28em; } .taken b { font-size:13px; font-weight:650; color:var(--k-tx); }
+html[data-game="draughts"] .taken { flex:none; font-size:14px; font-weight:600; } .taken i.d { width:13px; height:13px; border-radius:50%; background:#2A2E24; border:1.5px solid #8a8f80; box-sizing:border-box; letter-spacing:0; padding:0; } .taken[data-c="w"] i.d { background:#fff; }
+html[data-game] :is(.side-btn, .side) { text-align:center; } html[data-game="draughts"] .levels .btn-s { border:none !important; }
+html[data-game="chess"] #game-ui .timer-row { gap:8px; }
+@media (max-width:760px) { html[data-game="draughts"] #side > #name-top, html[data-game="draughts"] #side > #clock-top { flex-basis:calc(var(--cell) * var(--n,10)); max-width:calc(var(--cell) * var(--n,10)); } html[data-game="draughts"] #side > #name-top { min-height:0; padding-top:7px; padding-bottom:0; } }
+@media (max-width:900px) { html[data-game="draughts"] #tut-btn { margin-top:8px !important; } } html[data-game="draughts"] #tut-btn { margin-top:8px !important; text-align:center; }
+html[data-game] .taken i { letter-spacing:-.42em; padding-right:.42em; } html[data-game] :is(.action-btn, #actions button)[data-l]::after { white-space:nowrap; } @media (max-width:760px) { html[data-game="chess"] .taken { font-size:14px; } }
+.pg-ask { position:fixed; inset:0; background:rgba(30,34,28,.5); display:flex; align-items:center; justify-content:center; z-index:120; padding:16px; } .pg-ask > div { background:var(--k-panel); border:1px solid var(--k-line); border-radius:20px; padding:22px; max-width:370px; width:100%; color:var(--k-tx); font-family:inherit; } .pg-ask b { font-size:20px; letter-spacing:-.02em; } .pg-ask p { margin:8px 0 16px; color:var(--k-mu); font-size:14.5px; line-height:1.45; } .pg-ask .bt { display:flex; gap:8px; } .pg-ask button { flex:1; border-radius:12px; padding:13px 8px; font:inherit; font-size:15px; font-weight:600; border:1px solid var(--bd); background:var(--k-surf); color:var(--k-tx); cursor:pointer; } .pg-ask button.go { background:var(--a,#1F5C49); border-color:var(--a,#1F5C49); color:#fff; }
+html[data-game="home"] #pgp-btn.hidden { display:none !important; } html[data-game="home"] .acc-btn { border:1px solid var(--bd); border-radius:12px; background:var(--k-panel); padding:5px 12px 5px 6px; } html[data-game="home"] .acc-btn:hover { background:var(--k-hover); }
+html[data-game="code"] #levels { grid-template-columns:repeat(2,1fr); }

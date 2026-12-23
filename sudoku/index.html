@@ -17,15 +17,15 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
-<script src="../shared/pg-sync.js?v=524de6e5e9"></script>
+<script src="../shared/pg-settings.js?v=64474dbb75"></script>
+<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=a441fff1cf"></script>
+<script src="../shared/pg-ach.js?v=347eab6190"></script>
 <script src="../shared/pg-rules.js?v=90e174cbe3"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=4">
-<link rel="apple-touch-icon" href="icon-192.png?v=4">
+<link rel="icon" href="icon-192.png?v=5">
+<link rel="apple-touch-icon" href="icon-192.png?v=5">
 <style>
 :root { --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; --sq-light:#F6F4EB; --sq-dark:#C7CAB4; --cell:52px; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -166,13 +166,13 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=366f07f4b5">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
 
 <div id="menu" class="modal">
-  <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><button class="gear" id="open-prefs" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Судоку</h2><p>Обычное 9 × 9 и большое 12 × 12</p></div><div data-art="sudoku"></div></div>
+  <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><button class="gear" id="open-prefs" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Судоку</h2><p>Обычное 9 × 9 и большое 12&nbsp;×&nbsp;12</p></div><div data-art="sudoku"></div></div>
   <div class="content">
     <div id="resume-card" class="card hidden"><div><b>Продолжить партию</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div id="daily-card" class="card"><div><b>Судоку дня</b><small id="daily-info"></small></div><button id="daily-btn">Играть</button></div>
@@ -207,7 +207,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
       <button class="tool" id="t-undo"><span class="i">↶</span>Отмена</button>
       <button class="tool" id="t-redo"><span class="i">↷</span>Вернуть</button>
       <button class="tool" id="t-erase"><span class="i">⌫</span>Стереть</button>
-      <button class="tool" id="t-notes" title="Режим записи: цифры будут записываться в клетку мелко, как заметки"><span class="i">✎</span>Писать<br>заметки<span class="bd" id="notes-state">выкл</span></button>
+      <button class="tool" id="t-notes" title="Режим записи: цифры будут записываться в клетку мелко, как заметки"><span class="i">✎</span>Заметки<br><b id="notes-state" style="font-weight:650">выкл</b></button>
       <button class="tool" id="t-hint"><span class="i">💡</span>Подсказка</button>
     </div>
     <div class="tools" style="grid-template-columns:repeat(3,1fr)">
@@ -357,7 +357,7 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12 } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12 };')();      // 9×9 и 12×12
-const BUILD = '2.17.0 · 23 декабря 2026';
+const BUILD = '2.19.0 · 23 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const LS = { save: 'sudokuSave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };
@@ -439,7 +439,7 @@ function apply(changes, mist) {
   for (const c of changes) { S.val[c.i] = c.v1; S.notes[c.i] = c.n1; }
   S.hist.push({ changes, mist: mist || 0 }); if (S.hist.length > 500) S.hist.shift(); S.redo = []; S.checked = false; after();
 }
-function after() { render(); persist(); if (S.val.every((v, i) => v === S.sol[i])) win(); }
+function after() { render(); persist(); if (S.val.every((v, i) => v === S.sol[i])) win(); else if (!S.tutorial && S.val.every(Boolean)) toast('Все клетки заполнены, но есть ошибки — нажмите «Проверить»'); }
 function setDigit(d) {
   if (!S || S.done || S.paused || S.sel < 0) return; const i = S.sel; if (S.puz[i]) return;
   if (S.notesMode) { if (S.val[i]) return; if (!prefs.showNotes) { prefs.showNotes = true; store(LS.prefs, prefs); toast('Заметки показаны'); } apply([{ i, v0: 0, n0: S.notes[i], v1: 0, n1: S.notes[i] ^ (1 << (d - 1)) }]); return; }
@@ -447,7 +447,12 @@ function setDigit(d) {
   const ch = [{ i, v0: S.val[i], n0: S.notes[i], v1: d, n1: 0 }], bit = 1 << (d - 1);
   if (prefs.autoNotes) for (const p of eng().PEERS[i]) if (S.notes[p] & bit) ch.push({ i: p, v0: S.val[p], n0: S.notes[p], v1: S.val[p], n1: S.notes[p] & ~bit });
   const wrong = d !== S.sol[i]; if (wrong) S.mistakes++;
-  apply(ch, wrong ? 1 : 0);
+  apply(ch, wrong ? 1 : 0); if (!wrong) wave(i);
+}
+// собрана строка, столбец или блок — по клеткам пробегает волна от последней цифры
+function wave(i) {
+  const E = eng(), ok = (a) => a.every((k) => S.val[k] === S.sol[k]), all = S.val.map((_, k) => k), u = [E.ROW, E.COL, E.BOX].map((M) => (M ? all.filter((k) => M[k] === M[i]) : [])).filter((a) => a.length && ok(a)); if (!u.length) return;
+  for (const k of new Set(u.flat())) { const el = cells[k], d = Math.abs(E.ROW[k] - E.ROW[i]) + Math.abs(E.COL[k] - E.COL[i]), v = el.firstChild; if (v.animate) v.animate([{ transform: 'none' }, { transform: 'scale(1.35)', color: 'var(--at)' }, { transform: 'none' }], { duration: 420, delay: d * 38, easing: 'ease-out' }); }
 }
 function erase() { if (!S || S.done || S.paused || S.sel < 0) return; const i = S.sel; if (S.puz[i] || (!S.val[i] && !S.notes[i])) return; apply([{ i, v0: S.val[i], n0: S.notes[i], v1: 0, n1: 0 }]); }
 function undo() { if (!S || S.done || S.paused || !S.hist.length) return; const h = S.hist.pop(); for (const c of h.changes) { S.val[c.i] = c.v0; S.notes[c.i] = c.n0; } S.redo.push(h); S.checked = false; render(); persist(); }
@@ -477,7 +482,7 @@ function check() { if (!S || S.done || S.paused) return; S.checked = true; rende
 /* ---------- победа ---------- */
 function win() {
   if (S.tutorial) { S.done = true; render(); return; }          // обучение: без статистики и окна победы
-  S.done = true; localStorage.removeItem(LS.save); const t = S.time; render();
+  S.done = true; localStorage.removeItem(LS.save); stats = readStats(); const t = S.time; render();
   const sk = S.size === 12 ? '12' + S.diff : S.diff;      // рекорды 12×12 — отдельно
   stats.solved[sk] = (stats.solved[sk] || 0) + 1; const noAid = S.hints === 0;
   if (!stats.best[sk] || t < stats.best[sk]) stats.best[sk] = t;
@@ -530,7 +535,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S &
 document.addEventListener('keydown', (e) => {
   if (!S || $('game').classList.contains('hidden') || document.querySelector('.ov')) return;
   if (S.paused) { if (e.key === ' ' || e.key === 'Enter') setPause(false); return; }
-  if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); } return; }
+  if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.code === 'KeyY') { e.preventDefault(); redo(); } return; }
   if (/^[1-9]$/.test(e.key)) { setDigit(+e.key); return; }
   if ((S.size || 9) === 12) { const x = { a: 10, b: 11, c: 12, 'ф': 10, 'и': 11, 'с': 12 }[e.key.toLowerCase()]; if (x) { setDigit(x); return; } }      // 12×12: 10, 11, 12 — клавиши A, B, C
   const nn = S.size || 9, mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -nn, ArrowDown: nn }[e.key];
