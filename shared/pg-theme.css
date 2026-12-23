@@ -1,0 +1,174 @@
+/* ============================================================
+   Pep Games: общий стиль сайта. Подключается последним на каждой странице.
+   Цвет игры задаёт <html data-game="...">, фон и панели — палитра из настроек.
+   ============================================================ */
+@font-face { font-family:'Geologica'; font-style:normal; font-display:swap; font-weight:100 900; src:url(fonts/geologica-cyrillic.woff2) format('woff2'); unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family:'Geologica'; font-style:normal; font-display:swap; font-weight:100 900; src:url(fonts/geologica-latin.woff2) format('woff2'); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+/* ---------- цвета игр: --g — плашка с рисунком, --a — кнопки (белый текст), --at — цветной текст ---------- */
+html[data-game] { --g:#22463A; --gi:#F4F5EC; --a:#1F5C49; --at:#1B5040; --r:14px; }
+html[data-game="chess"] { --g:#16493C; --gi:#F2F4E6; --a:#1B5E4B; --at:#16493C; }
+html[data-game="draughts"] { --g:#A92F2B; --gi:#FFF3EA; --a:#A92F2B; --at:#97231F; }
+html[data-game="sudoku"] { --g:#BBD6F0; --gi:#10294A; --a:#1F5C9E; --at:#1A4E88; }
+html[data-game="crossword"] { --g:#F6C83F; --gi:#231C06; --a:#3A2F0E; --at:#7A5000; }
+html[data-game="nonogram"] { --g:#2C3FA6; --gi:#F1F3FF; --a:#2C3FA6; --at:#2C3FA6; }
+html[data-game="sto"] { --g:#5C2352; --gi:#FFEEF8; --a:#6B2A60; --at:#6B2A60; }
+html[data-game="words"] { --g:#93D3B4; --gi:#0D3327; --a:#1A7253; --at:#156046; }
+html[data-game="code"] { --g:#F08B52; --gi:#2C1206; --a:#AE440D; --at:#9C3B09; }
+html[data-game="five"] { --g:#25292F; --gi:#F3F4F1; --a:#2F343B; --at:#25292F; }
+html[data-game][data-theme="dark"] { --a:#2A7A63; --at:#8CD0B6; }
+html[data-game="draughts"][data-theme="dark"] { --a:#B83E38; --at:#F5A79E; }
+html[data-game="sudoku"][data-theme="dark"] { --a:#2F6DB3; --at:#A5CCF7; }
+html[data-game="crossword"][data-theme="dark"] { --a:#8F6408; --at:#F2CE62; }
+html[data-game="nonogram"][data-theme="dark"] { --a:#4358C9; --at:#B6C1FF; }
+html[data-game="sto"][data-theme="dark"] { --a:#8A3D7C; --at:#EAB0DE; }
+html[data-game="words"][data-theme="dark"] { --a:#1F7F5D; --at:#96DDBD; }
+html[data-game="code"][data-theme="dark"] { --a:#B34C12; --at:#FFB78D; }
+html[data-game="five"][data-theme="dark"] { --a:#4C545E; --at:#D9DDE2; }
+html[data-game][data-theme][data-pal] { --green:var(--a); --k-acc:var(--a); --green2:var(--at); --navy:var(--at); --k-gt:var(--at); --k-nt:var(--at); --accent-blue:var(--a); }
+
+/* ---------- текст ---------- */
+html[data-game] body { font-family:'Geologica',system-ui,sans-serif; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; }
+html[data-game] :is(button, input, select, textarea) { font-family:inherit; }
+html[data-game] :is(h1, h2, h3, .serif) { font-family:inherit; font-style:normal; font-weight:700; letter-spacing:-.025em; }
+
+/* ---------- окно меню и шапка игры ---------- */
+html[data-game] .modal { border-radius:22px; border:1px solid var(--k-line); box-shadow:none; }
+.pg-hero { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:16px 20px; padding:60px 24px 22px; background:var(--g); color:var(--gi); border-radius:21px 21px 0 0; margin-bottom:20px; }
+.pg-hero h2 { margin:0 !important; padding:0 !important; text-align:left !important; font-size:clamp(28px,6.4vw,40px) !important; line-height:1.02; letter-spacing:-.035em !important; color:inherit; overflow-wrap:break-word; hyphens:manual; }
+.pg-hero p { margin:10px 0 0; font-size:14.5px; line-height:1.4; opacity:.88; }
+.pg-hero [data-art] { width:168px; } .pg-hero [data-art] svg { display:block; width:100%; height:auto; }
+.pg-hero .back-hub, .pg-hero .gear, .pg-hero .pg-gear { position:absolute; top:14px; color:inherit !important; opacity:1; font-size:14px; font-weight:500; line-height:1; text-decoration:none; background:color-mix(in srgb, var(--gi) 13%, transparent) !important; border:none !important; border-radius:10px; padding:10px 13px; min-height:36px; box-sizing:border-box; }
+.pg-hero .back-hub { left:16px; } .pg-hero .gear, .pg-hero .pg-gear { right:16px; font-size:17px; padding:8px 11px; cursor:pointer; }
+.pg-hero :is(.back-hub, .gear, .pg-gear):hover { background:color-mix(in srgb, var(--gi) 24%, transparent) !important; }
+html[data-game] .account-bar, html[data-game] .acc-bar { padding:0 24px 16px; justify-content:flex-start; }
+html[data-game] :is(.account-signin-btn, .acc-in) { border-radius:11px; padding:10px 15px; font-size:14px; font-weight:500; }
+html[data-game] :is(.content, .setup-content) { padding-left:24px; padding-right:24px; }
+
+html[data-game="draughts"] .pg-hero h2 { font-size:clamp(25px,5.6vw,36px) !important; }
+html[data-game="sto"] .card.main { background:var(--g); border-color:var(--g); color:var(--gi); } html[data-game="sto"] .card.main small { color:var(--gi); opacity:.85; } html[data-game="sto"] .card.main button { background:#FFD766; color:#4B1B43; }
+
+/* ---------- элементы меню ---------- */
+html[data-game] :is(.title, .section-title, .time-label, .lbl) { text-align:left; font-size:14px; font-weight:600; color:var(--k-tx); }
+html[data-game] .title { margin:22px 0 9px; } html[data-game] #level-hint { font-weight:400; color:var(--k-mu); font-size:13px !important; }
+html[data-game] :is(.big, .start, .start-btn, .quick-btn) { border-radius:var(--r); box-shadow:none; font-weight:650; font-size:16.5px; padding:16px; letter-spacing:-.01em; }
+html[data-game] :is(.big, .start, .start-btn, .quick-btn):hover { transform:none; box-shadow:none; filter:brightness(1.1); }
+html[data-game] .big.light { background:var(--k-surf); }
+html[data-game] :is(.card, .resume-card, .sbox) { border-radius:var(--r); padding:14px 16px; }
+html[data-game] .card:not(.main) { background:var(--k-surf); border-color:var(--k-line); }
+html[data-game] :is(.card b, .resume-card b) { font-size:15.5px; font-weight:650; letter-spacing:-.01em; } html[data-game] .card small { font-size:13px; line-height:1.4; }
+html[data-game] :is(.card button, .resume-card button) { border-radius:11px; padding:11px 17px; font-size:14px; font-weight:600; font-family:inherit; }
+html[data-game] .card button:not(#tut-later):not(.rc-x) { background:var(--a); color:#fff; }
+html[data-game] :is(.card.offer, .resume-card, .card.week) { background:color-mix(in srgb, var(--g) 16%, var(--k-panel)); border-color:color-mix(in srgb, var(--g) 45%, var(--k-line)); }
+html[data-game] .rec-btn { display:block; width:100%; margin:0 0 8px !important; padding:12px 14px; border:1px solid var(--k-line); border-radius:12px; background:none; color:var(--k-tx); font-size:14px; font-weight:500; text-align:left; } html[data-game] .rec-btn:hover { background:var(--k-surf); }
+/* переключатели: одна подложка, выбранное — цветом игры */
+html[data-game] :is(.levels, .seg, .tabs, .mode-tabs, .level-row, .modes) { border:1px solid var(--k-line); border-radius:13px; background:var(--k-surf); padding:4px; gap:4px; overflow:visible; box-shadow:none; }
+html[data-game] :is(.levels, .seg, .tabs, .mode-tabs, .level-row, .modes) > button { border:none; border-radius:9px; background:none; color:var(--k-mu); font-weight:600; }
+html[data-game] :is(.levels, .seg, .tabs, .mode-tabs, .level-row, .modes) > button:hover:not(.on):not(.active) { background:var(--k-hover); }
+html[data-game] :is(.levels, .seg, .tabs, .mode-tabs, .level-row, .modes) > button:is(.on, .active) { background:var(--a); color:#fff; }
+html[data-game] :is(.levels, .seg, .modes) > button.on small { color:#fff; opacity:.85; }
+html[data-game] .sizes { margin-bottom:8px; }
+html[data-game] :is(.preset-btn, .btn-s, .presets button, .chips button, .variant button) { border-radius:10px; font-weight:600; border:1px solid var(--k-line); }
+html[data-game] :is(.preset-btn, .presets .btn-s, .presets button, .chips button, .variant button):is(.on, .active) { background:var(--a); border-color:var(--a); color:#fff; } html[data-game] .variant button.on small { color:#fff; opacity:.85; }
+html[data-game] .variant button { padding:12px 8px; font-size:14.5px; }
+html[data-game] :is(.side-btn, .side) { border-radius:var(--r); } html[data-game] :is(.side-btn, .side):hover { transform:none; }
+html[data-game] :is(input[type=text], input[type=number], select, .nickname-input) { border-radius:12px; padding:12px 14px; font-size:15px; border:1px solid var(--k-line); background:var(--k-surf); color:var(--k-tx); }
+html[data-game] :is(input, select):focus { border-color:var(--a); box-shadow:0 0 0 3px color-mix(in srgb, var(--a) 22%, transparent); outline:none; }
+html[data-game] input:is([type=range], [type=checkbox]) { accent-color:var(--a); } html[data-game] .val-box { border-radius:9px; }
+html[data-game] :is(.stats, table.stats) td { border-color:var(--k-line); padding:9px 4px; }
+html[data-game] .ver { font-size:12px; color:var(--k-mu); }
+html[data-game] :focus-visible { outline:3px solid color-mix(in srgb, var(--at) 70%, transparent); outline-offset:2px; }
+
+/* ---------- экран игры ---------- */
+html[data-game] :is(.tb, .ibtn) { border-radius:10px; padding:9px 13px; font-size:14px; font-weight:500; } html[data-game] .tb.sm { padding:6px 10px; font-size:13px; }
+html[data-game] :is(.tool, .tools button) { border-radius:12px; font-weight:500; }
+html[data-game] #timer { font-family:inherit; font-weight:600; letter-spacing:0; }
+html[data-game] :is(#kb button, #kbd button, #pad button) { border-radius:9px; font-family:inherit; font-weight:550; } html[data-game] :is(#codes button) { border-radius:8px; }
+html[data-game] :is(#clue-bar, .cl, .panel, .stage, #side-panel, #side, #bwrap, #secret-box) { border-radius:var(--r); box-shadow:none; } html[data-game] :is(#clue-bar, .cl, #side-panel, #side) { overflow:hidden; }
+html[data-game] .cl h4 { font-size:14px; letter-spacing:0; text-transform:none; font-weight:650; color:var(--at); }
+html[data-game] :is(.stage button, .stage input, .row .front, .row .back, .strikes i, .bq > div) { border-radius:10px; } html[data-game] .row .back em { border-radius:7px; }
+html[data-game] :is(.post-game-btn, #post button, .banner button, .ana button, .share button, .analysis-share button, .rv-btns button, #rv-run, .lobby-row button, .join-f button, #join-btn, #copy-btn) { border-radius:10px; font-family:inherit; font-weight:600; letter-spacing:0; text-transform:none; }
+html[data-game] :is(#toast, .sf-loading) { border-radius:12px; background:#23272C; color:#fff; font-weight:500; }
+
+/* ---------- окна: победа, настройки, правила, рекорды, друзья, достижения ---------- */
+html[data-game] :is(.win, .ov .panel, .pg-panel, .pgi-panel, .pgl-panel, .pgr-panel, .pgf-panel, .pga-panel, .fb-box, .prof) { border-radius:22px; border:1px solid var(--k-line); box-shadow:0 24px 70px rgba(0,0,0,.28); font-family:inherit; }
+html[data-game] :is(.win, .ov .panel, .pg-panel, .pgi-panel, .pgl-panel, .pgr-panel, .pgf-panel, .pga-panel, .fb-box) h3 { font-family:inherit; font-style:normal; font-weight:700; font-size:25px; letter-spacing:-.03em; }
+html[data-game] :is(.pg-seg, .pgr-tabs, .fb-kinds) { border:1px solid var(--k-line); border-radius:12px; background:var(--k-surf); padding:4px; gap:4px; overflow:visible; }
+html[data-game] :is(.pg-seg, .pgr-tabs, .fb-kinds) button { border:none; border-radius:8px; font-family:inherit; font-weight:600; }
+html[data-game] :is(.pgr-b, .pgf-b, .pgf-btn, .pgl-btn, .pgi-btn, .pgt-btns button, .pgt-go, .pgt-ok, .pg-close, .fb-send, .pgs-share button, .pgm-btn, .pg-small) { border-radius:10px; font-family:inherit; font-weight:600; }
+html[data-game] :is(.pg-sw, .sw) { border-radius:20px; } html[data-game] :is(.pg-sw, .sw)::after { border-radius:50%; }
+html[data-game] .fb-box :is(textarea, input) { border-radius:12px; font-family:inherit; } html[data-game] .pga-toast { border-radius:14px; font-family:inherit; border-left:none; } html[data-game] .pgt-b { border-radius:18px; font-family:inherit; }
+html[data-game] :is(.pga-item, .pga-q, .pg-th, .pgm-row, .pgf-box, .pgf-link) { border-radius:12px; }
+
+@media (max-width:560px) {
+  .pg-hero { padding:58px 16px 18px; gap:12px; margin-bottom:16px; } .pg-hero [data-art] { width:116px; } html[data-game="draughts"] .pg-hero [data-art] { width:104px; } .pg-hero p { font-size:13.5px; margin-top:8px; }
+  html[data-game] :is(.content, .setup-content) { padding-left:16px; padding-right:16px; } html[data-game] :is(.account-bar, .acc-bar) { padding:0 16px 14px !important; }
+  html[data-game] .modal { width:calc(100vw - 16px); max-width:none; }
+}
+
+/* ---------- главная ---------- */
+html[data-game="home"] .wrap { max-width:1200px; }
+.home-head { padding:clamp(22px,4vw,44px) 0 clamp(18px,3vw,30px); text-align:left; display:block; }
+html[data-game="home"] .home-head h1 { margin:0; font-weight:750; font-size:clamp(36px,6vw,68px); line-height:1; letter-spacing:-.04em; }
+.home-head p { margin:14px 0 0; font-size:clamp(15px,1.5vw,18px); line-height:1.45; color:var(--k-mu); }
+.games { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; }
+.game { position:relative; display:flex; flex-direction:column; gap:18px; padding:22px; border-radius:22px; background:var(--g); color:var(--gi); text-decoration:none; transition:transform .18s ease, filter .18s ease; grid-column:span 4; }
+.game:hover { filter:brightness(1.05); transform:translateY(-3px); } .game:focus-visible { outline:4px solid var(--k-tx) !important; outline-offset:3px; }
+.game .tx { display:flex; flex-direction:column; align-items:flex-start; }
+.game h2 { margin:0; font-size:25px; line-height:1.08; font-weight:700; letter-spacing:-.03em; }
+.game p { margin:8px 0 0; font-size:15px; line-height:1.4; font-weight:400; opacity:.9; }
+.game .art { display:flex; justify-content:center; align-items:center; aspect-ratio:1/1; } .game .art svg { display:block; width:100%; height:auto; max-height:100%; }
+.game .day { margin-top:14px; font-size:14px; line-height:1; font-weight:500; padding:8px 11px; border-radius:9px; background:color-mix(in srgb, var(--gi) 13%, transparent); } .game .day.ok { background:var(--gi); color:var(--g); }
+.game.half { grid-column:span 6; flex-direction:row; align-items:center; gap:26px; padding:26px; } .game.half .art { width:46%; flex:none; } .game.half .tx { margin:0; } .game.half h2 { font-size:clamp(28px,3.4vw,42px); } .game.half p { font-size:16px; }
+.game.quarter { grid-column:span 3; }
+.game[data-g="chess"] { --g:#16493C; --gi:#F2F4E6; } .game[data-g="draughts"] { --g:#A92F2B; --gi:#FFF3EA; } .game[data-g="sudoku"] { --g:#BBD6F0; --gi:#10294A; } .game[data-g="crossword"] { --g:#F6C83F; --gi:#231C06; } .game[data-g="nonogram"] { --g:#2C3FA6; --gi:#F1F3FF; }
+.game[data-g="sto"] { --g:#5C2352; --gi:#FFEEF8; } .game[data-g="words"] { --g:#93D3B4; --gi:#0D3327; } .game[data-g="code"] { --g:#F08B52; --gi:#2C1206; } .game[data-g="five"] { --g:#25292F; --gi:#F3F4F1; }
+html[data-game="home"][data-theme="dark"] .game[data-g="five"] { --g:#343A42; }
+@media (max-width:980px) { .game.quarter { grid-column:span 6; flex-direction:row; align-items:center; } .game.quarter .art { width:44%; flex:none; } .game.quarter .tx { margin:0; } .game:not(.half):not(.quarter) { padding:18px; } .game h2 { font-size:22px; } }
+@media (max-width:700px) {
+  .games { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .game, .game.quarter { grid-column:span 1; flex-direction:column; align-items:stretch; gap:14px; padding:14px; border-radius:18px; } .game.quarter .art { width:auto; }
+  .game.half, .game.full-m { grid-column:span 2; flex-direction:row; align-items:center; gap:16px; padding:16px; } .game.half .art, .game.full-m .art { width:44%; flex:none; } .game.full-m .tx { margin:0; }
+  .game h2 { font-size:19px; } .game.half h2, .game.full-m h2 { font-size:clamp(22px,6.6vw,30px); } .game p, .game.half p { font-size:13.5px; margin-top:6px; } .game .day { font-size:12.5px; padding:7px 9px; margin-top:10px; }
+}
+@media (max-width:480px) { html[data-game="home"] .seg-wrap .seg button, html[data-game="home"] #seg-cat button { padding:9px 4px; font-size:12px; letter-spacing:-.01em; min-width:0; } }
+@media (prefers-reduced-motion:reduce) { .game { transition:none; } .game:hover { transform:none; } }
+
+/* ---------- экраны игр в цвете игры ---------- */
+html[data-game]:not([data-game="home"])[data-theme="light"] body { background:color-mix(in srgb, var(--g) 9%, var(--k-bg)); } html[data-game="five"][data-theme="light"] body { background:var(--k-bg) !important; }
+html[data-game] .post-game-btn { font-size:15px; } html[data-game] .pga-q a { border-radius:8px; padding:7px 12px; font-weight:600; } html[data-game] :is(.pga-quests, .pga-chip) { border-radius:12px; } html[data-game] .pg-pals button { border-radius:10px; padding:8px 11px; font-weight:500; } html[data-game] .pg-pals button i { border-radius:4px; }
+html[data-game] :is(.move-text, .mv) { border-radius:7px; } html[data-game] :is(.move-text.current, .mv.cur) { background:var(--a); color:#fff; }
+html[data-game="crossword"] #kb button { color:var(--k-tx); } html[data-game="words"] #board .c { color:var(--k-tx); font-weight:600; } html[data-game="words"] #board .c.own { color:#fff; }
+html[data-game="sudoku"] #board-wrap { border-radius:6px; overflow:hidden; box-shadow:none; } html[data-game="nonogram"] #stage { border-radius:14px; overflow:hidden; }
+html[data-game="sto"] .stage { background:#4B1B43; border:none; padding:20px; border-radius:20px; } html[data-game="sto"] .row .front { background:#7E3C72; border:none; } html[data-game="sto"] .row .front span { background:#FFD766; color:#4B1B43; } html[data-game="sto"] .row .back { background:#FFF4D6; color:#4B1B43; border:none; } html[data-game="sto"] .row .back em { background:#5C2352; color:#FFD766; }
+html[data-game="sto"] .row.late .back { background:#DCCBD8; color:#5B4356; } html[data-game="sto"] .row.late .back em { background:#7E6A7A; color:#fff; } html[data-game="sto"] .strikes i { border-color:#94538A; color:#94538A; } html[data-game="sto"] .strikes i.on { background:#D9443C; border-color:#D9443C; color:#fff; }
+html[data-game="sto"] .answer input { border:2px solid transparent; background:#fff; color:#33122D; } html[data-game="sto"] .answer input:focus { border-color:#FFD766; box-shadow:none; } html[data-game="sto"] .answer button, html[data-game="sto"] .acts button.main { background:#FFD766; border-color:#FFD766; color:#4B1B43; font-weight:650; } html[data-game="sto"] .acts button { border-color:#94538A; }
+html[data-game="sto"] .question .qn { color:#FFD766; letter-spacing:0; text-transform:none; font-size:14px; } html[data-game="sto"] .question { font-weight:600; } html[data-game="sto"] :is(.timer, .say b) { color:#FFD766; } html[data-game="sto"] .bq > div { background:#7E3C72; border:none; } html[data-game="sto"] .bq > div.ans { background:#FFF4D6; color:#4B1B43; } html[data-game="sto"] .bq > div.cur { outline-color:#FFD766; }
+html[data-game="five"] header { align-items:center; } html[data-game="five"] h1 { font-size:26px; } html[data-game="five"] .tile { border-radius:9px; } html[data-game="five"] .key { border-radius:8px; font-weight:600; } html[data-game="five"] #toast { top:128px; } html[data-game="five"] header .back { font-size:14px; font-weight:500; }
+html[data-game="draughts"] .sq.movable::before { box-shadow:inset 0 0 0 3px #FFD766; } html[data-game="draughts"] .sq.last { box-shadow:inset 0 0 0 1000px rgba(255,205,80,.42); } html[data-game="chess"] .square.last-move.w-sq { background:#EDE29A; } html[data-game="chess"] .square.last-move.b-sq { background:#BFB84E; }
+
+/* ---------- личный кабинет ---------- */
+html[data-game] .prof { background:var(--k-panel); overflow-x:hidden; } html[data-game] .prof .x { color:#F2F4E6; background:rgba(255,255,255,.14); border-radius:10px; top:16px; right:16px; width:38px; height:38px; z-index:2; } html[data-game] .prof .x:hover { background:rgba(255,255,255,.26); color:#fff; }
+html[data-game] .prof .ph { display:flex; flex-wrap:wrap; align-items:center; gap:18px 20px; padding:30px 72px 26px 28px; background:#16493C; color:#F2F4E6; }
+html[data-game] .prof .ph .av { width:76px; height:76px; font-size:32px; font-weight:700; background:#F6C83F; color:#231C06; border-radius:22px; } html[data-game] .prof .ph .who { flex:1 1 240px; } html[data-game] .prof .ph h3 { font-size:clamp(24px,4vw,34px); font-weight:700; letter-spacing:-.035em; line-height:1.05; overflow-wrap:anywhere; } html[data-game] .prof .ph .sub { color:inherit; opacity:.82; font-size:14px; line-height:1.4; margin-top:7px; }
+.pf-rk { flex:1 1 230px; max-width:340px; font-size:14px; } .pf-rk div:first-child { display:flex; justify-content:space-between; gap:10px; align-items:baseline; } .pf-rk b { font-size:19px; font-weight:700; letter-spacing:-.02em; } .pf-rk .pf-bar { height:10px; border-radius:6px; background:rgba(255,255,255,.18); margin:9px 0 7px; } .pf-rk .pf-bar i { background:#F6C83F; border-radius:6px; } .pf-rk small { opacity:.82; font-size:13px; }
+html[data-game] .prof .ptabs { margin:18px 28px 4px; border:1px solid var(--k-line); border-radius:13px; background:var(--k-surf); padding:4px; gap:4px; } html[data-game] .prof .ptabs button { border-radius:9px; font-weight:600; font-family:inherit; padding:11px 4px; } html[data-game] .prof .ptabs button.on { background:var(--a); color:#fff; box-shadow:none; }
+html[data-game] .prof :is(.pf-sec, .pg) { border:none; padding:18px 28px; } html[data-game] .prof :is(.pf-sec h4, .pg-title) { font-size:18px; font-weight:700; letter-spacing:-.025em; text-transform:none; color:var(--k-tx); } html[data-game] .prof .pf-sec h4 small { font-size:13.5px; letter-spacing:0; }
+html[data-game] .pf-tile { border:none; border-radius:16px; padding:16px; background:var(--k-surf); } html[data-game] .pf-tile b { font-size:30px; line-height:1; font-weight:700; letter-spacing:-.04em; color:var(--k-tx); } html[data-game] .pf-tile span { display:block; font-size:13.5px; margin-top:7px; line-height:1.3; }
+html[data-game] .pf-tile:nth-child(1) { background:#93D3B4; } html[data-game] .pf-tile:nth-child(2) { background:#F6C83F; } html[data-game] .pf-tile:nth-child(3) { background:#F08B52; } html[data-game] .pf-tile:nth-child(4) { background:#BBD6F0; } html[data-game] .pf-tile:nth-child(-n+4) :is(b, span) { color:#1C1A12; }
+html[data-game] .prof .pg-r { font-family:inherit; font-size:38px; letter-spacing:-.04em; } html[data-game] .prof .wdl { border-radius:6px; height:10px; } .pf-two { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0 28px; } html[data-game] .prof .pf-two .pg { padding:18px; border-radius:16px; background:var(--k-surf); } .pf-two .pg:only-child { grid-column:1 / -1; }
+html[data-game] :is(.pf-ach, .pf-more, .more) { border-radius:14px; font-family:inherit; } html[data-game] .pf-ach { border:none; padding:14px; } html[data-game] .pf-seg button { border-radius:10px; font-family:inherit; }
+html[data-game] .pf-heat i, html[data-game] .pf-legend i { border-radius:4px; } html[data-game] .pf-fav .b, html[data-game] .pf-fav .b i { border-radius:6px; height:12px; }
+html[data-game] .pf-games { grid-template-columns:repeat(3,1fr); gap:12px; } html[data-game] .pf-game { border:none; border-radius:18px; padding:0; overflow:hidden; background:var(--k-surf); } .pf-game .n { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; margin:0 !important; background:var(--g); color:var(--gi); font-size:17px !important; font-weight:700; letter-spacing:-.025em; line-height:1.1; } .pf-game .n [data-art] { width:52px; flex:none; } .pf-game .n svg { display:block; width:100%; height:auto; } .pf-game dl { padding:14px 16px 16px; gap:7px 8px !important; font-size:14px !important; }
+.pf-game:hover { filter:brightness(1.03); }
+html[data-game] :is(.pf-game, .pf-fav div)[data-g="chess"] { --g:#16493C; --gi:#F2F4E6; } html[data-game] :is(.pf-game, .pf-fav div)[data-g="draughts"] { --g:#A92F2B; --gi:#FFF3EA; } html[data-game] :is(.pf-game, .pf-fav div)[data-g="sudoku"] { --g:#BBD6F0; --gi:#10294A; } html[data-game] :is(.pf-game, .pf-fav div)[data-g="crossword"] { --g:#F6C83F; --gi:#231C06; } html[data-game] :is(.pf-game, .pf-fav div)[data-g="nonogram"] { --g:#2C3FA6; --gi:#F1F3FF; } html[data-game] :is(.pf-game, .pf-fav div)[data-g="sto"] { --g:#5C2352; --gi:#FFEEF8; } html[data-game] :is(.pf-game, .pf-fav div)[data-g="words"] { --g:#93D3B4; --gi:#0D3327; } html[data-game] :is(.pf-game, .pf-fav div)[data-g="code"] { --g:#F08B52; --gi:#2C1206; } html[data-game] :is(.pf-game, .pf-fav div)[data-g="five"] { --g:#3A4048; --gi:#F3F4F1; }
+html[data-game] .prof .filters { padding:14px 28px 6px; } html[data-game] .prof .gi { margin:0 28px; padding:13px 6px; border-color:var(--k-line); }
+@media (max-width:760px) { html[data-game] .prof .ph { padding:24px 18px 22px; gap:14px; } html[data-game] .prof .ph .av { width:60px; height:60px; font-size:26px; border-radius:18px; } html[data-game] .prof .ph .who { flex:1 1 150px; padding-right:44px; } .pf-rk { max-width:none; flex-basis:100%; } html[data-game] .prof .ptabs { margin:14px 14px 2px; } html[data-game] .prof :is(.pf-sec, .pg) { padding:14px; } .pf-two { padding:0 14px; grid-template-columns:1fr; } html[data-game] .pf-games { grid-template-columns:1fr; } html[data-game] .prof .filters { padding:12px 14px; } html[data-game] .prof .gi { margin:0 10px; } html[data-game] .prof .ptabs button { font-size:13.5px; } html[data-game] .pf-tile { padding:14px; } }
+html[data-game] .tut-menu-btn { border:1px solid var(--k-line); border-radius:12px; padding:13px 14px; color:var(--k-tx); font-size:14px; font-weight:500; } html[data-game] .tut-offer { border-radius:14px; background:color-mix(in srgb, var(--g) 12%, var(--k-panel)); border-color:color-mix(in srgb, var(--g) 35%, var(--k-line)); padding:16px; } html[data-game] .tut-offer button { border-radius:10px; font-family:inherit; font-weight:600; }
+html[data-game] :is(.link, .history-link, .secondary-btn) { font-family:inherit; font-size:14.5px; font-weight:500; }
+html[data-game] :is(#sync-row, #pf-sync) > * { border-radius:14px !important; } html[data-game] :is(#sync-row, #pf-sync) button { border-radius:10px !important; font-family:inherit; font-weight:600; }
+@media (max-width:760px) { html[data-game] .pf-chart text { font-size:19px; } }
+html[data-game] .card button.light { background:var(--k-panel) !important; color:var(--k-tx) !important; border:1px solid var(--k-line); }
+html[data-game] .modal .brand { font-size:25px; line-height:1.1; font-weight:700; letter-spacing:-.03em; text-transform:none; color:var(--k-tx); padding-top:28px; } html[data-game] .modal .brand::before, html[data-game] .modal .brand::after { display:none; }
+html[data-game="licenses"] { --k-line:#D9DBCC; --k-line2:#B7BAA5; --k-tx:#2A2E24; --k-mu:#6E7568; --k-panel:#FDFDFA; --k-surf:#F8F7F1; --k-bg:#EEF0E7; } html[data-game="licenses"][data-theme="dark"] { --k-line:#2E3631; --k-tx:#E6E9E1; --k-mu:#A3AA9C; --k-panel:#1A201C; --k-surf:#1F2621; --k-bg:#131815; } html[data-game="licenses"] main { border-radius:22px; }
+@media (max-width:370px) { html[data-game] .pg-hero h2 { font-size:21px !important; } html[data-game] .pg-hero [data-art] { width:88px; } html[data-game] :is(.presets, .preset-btn, .btn-s) { min-width:0; } html[data-game] .presets { gap:4px; } html[data-game] .presets :is(.btn-s, .preset-btn) { padding-left:0; padding-right:0; font-size:12px; } html[data-game="home"] .game.half p, html[data-game="home"] .game p { font-size:12.5px; } }
+@media (max-width:370px) { html[data-game="draughts"] .pg-hero h2 { font-size:18.5px !important; } }

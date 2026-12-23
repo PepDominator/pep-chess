@@ -6,18 +6,18 @@
   let cfg = null, unsub = null, msgs = [], open = false, unread = 0, lastSent = 0, first = true, bar = null, panel = null, styled = false;
   const css = `
 #pgc-bar { display:flex; justify-content:flex-end; padding:5px 12px; background:var(--k-surf); border-top:1px solid var(--k-line); border-bottom:1px solid var(--k-line); flex-shrink:0; }
-#pgc-toggle { position:relative; background:var(--k-panel); border:1px solid var(--k-line); padding:5px 12px; font:600 13px 'Noto Sans',system-ui,sans-serif; color:var(--k-tx); cursor:pointer; } #pgc-toggle:hover { background:var(--k-hover); }
+#pgc-toggle { position:relative; background:var(--k-panel); border:1px solid var(--k-line); padding:5px 12px; font:600 13px Geologica,system-ui,sans-serif; color:var(--k-tx); cursor:pointer; } #pgc-toggle:hover { background:var(--k-hover); }
 #pgc-toggle.on { background:var(--k-acc); color:#fff; border-color:var(--k-acc); }
-#pgc-badge { display:none; margin-left:6px; min-width:18px; padding:0 5px; background:#A23B33; color:#fff; font:700 11px/18px 'Noto Sans',sans-serif; text-align:center; }
-#pgc-panel { display:none; flex:1 1 auto; min-height:150px; flex-direction:column; background:var(--k-panel); font-family:'Noto Sans',system-ui,sans-serif; color:var(--k-tx); overflow:hidden; }
+#pgc-badge { display:none; margin-left:6px; min-width:18px; padding:0 5px; background:#A23B33; color:#fff; font:700 11px/18px Geologica,system-ui,sans-serif; text-align:center; }
+#pgc-panel { display:none; flex:1 1 auto; min-height:150px; flex-direction:column; background:var(--k-panel); font-family:Geologica,system-ui,sans-serif; color:var(--k-tx); overflow:hidden; }
 #pgc-list { flex:1 1 auto; min-height:60px; padding:10px 12px; overflow-y:auto; display:flex; flex-direction:column; gap:7px; background:var(--k-surf); }
 .pgc-empty { margin:auto; color:var(--k-mu2); font-size:12.5px; text-align:center; line-height:1.5; }
 .pgc-m { max-width:86%; padding:6px 10px; font-size:14px; line-height:1.4; word-break:break-word; background:var(--k-panel); border:1px solid var(--k-hover); align-self:flex-start; }
 .pgc-m.me { align-self:flex-end; background:var(--k-hover); border-color:var(--k-line2); } .pgc-m small { display:block; font-size:11px; color:var(--k-mu2); margin-bottom:1px; }
 #pgc-quick { display:flex; flex-wrap:wrap; gap:6px; padding:8px 12px 2px; flex-shrink:0; }
-#pgc-quick button { background:var(--k-surf); border:1px solid var(--k-line); padding:5px 9px; font:600 12.5px 'Noto Sans',sans-serif; color:var(--k-tx); cursor:pointer; } #pgc-quick button:hover { background:var(--k-hover); }
-#pgc-form { display:flex; gap:6px; padding:8px 12px 10px; flex-shrink:0; } #pgc-in { flex:1; min-width:0; background:var(--k-surf); border:1px solid var(--k-line); padding:8px 10px; font:14px 'Noto Sans',sans-serif; color:var(--k-tx); }
-#pgc-in:focus { outline:none; border-color:var(--k-acc); } #pgc-send { background:var(--k-acc); color:#fff; border:none; padding:0 14px; font:700 13px 'Noto Sans',sans-serif; cursor:pointer; }
+#pgc-quick button { background:var(--k-surf); border:1px solid var(--k-line); padding:5px 9px; font:600 12.5px Geologica,system-ui,sans-serif; color:var(--k-tx); cursor:pointer; } #pgc-quick button:hover { background:var(--k-hover); }
+#pgc-form { display:flex; gap:6px; padding:8px 12px 10px; flex-shrink:0; } #pgc-in { flex:1; min-width:0; background:var(--k-surf); border:1px solid var(--k-line); padding:8px 10px; font:14px Geologica,system-ui,sans-serif; color:var(--k-tx); }
+#pgc-in:focus { outline:none; border-color:var(--k-acc); } #pgc-send { background:var(--k-acc); color:#fff; border:none; padding:0 14px; font:700 13px Geologica,system-ui,sans-serif; cursor:pointer; }
 #pgc-err { padding:0 12px 6px; font-size:12px; color:var(--k-rt); display:none; flex-shrink:0; }`;
   const $id = (id) => document.getElementById(id);
   const enabled = () => !window.PGS || window.PGS.get().chat !== false;

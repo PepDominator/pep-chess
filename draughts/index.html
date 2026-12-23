@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-game="draughts">
 <head>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
 <meta charset="UTF-8">
@@ -27,7 +27,7 @@
 #boot-loader { display:none; }
 .boot-replay #setup, .boot-replay .menu-bg { display:none !important; }
 .boot-replay #boot-loader { display:flex; position:fixed; inset:0; z-index:200; align-items:center; justify-content:center; flex-direction:column; gap:14px;
-  color:var(--k-mu); font:14px 'Noto Sans',system-ui,sans-serif; background:var(--k-bg); }
+  color:var(--k-mu); font:14px Geologica,system-ui,sans-serif; background:var(--k-bg); }
 .boot-replay #boot-loader::before { content:''; width:34px; height:34px; border-radius:50%; border:3px solid var(--k-line); border-top-color:var(--k-acc); animation:bootspin .8s linear infinite; }
 @keyframes bootspin { to { transform:rotate(360deg); } }
 /*PGDARK-VARS*/
@@ -65,21 +65,21 @@ html[data-theme="dark"] #board, html[data-theme="dark"] .board, html[data-theme=
 /* кружок «чёрных» шашек и подобные тёмные значки не должны сливаться с тёмным фоном */
 html[data-theme="dark"] .side i.b { box-shadow:0 0 0 1px #6B766D; }
 
-html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#9E8E77;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
-html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#8A9BA4;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
-html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#8B9884;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
+html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#7E6F5A;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
+html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#637680;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
+html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#637060;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
 html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;--k-surf:#F2F2F2;--k-hover:#E4E4E4;--k-line:#5C5C5C;--k-line2:#2E2E2E;--k-tx:#000000;--k-mu:#2B2B2B;--k-mu2:#444444;--k-gt:#005A2B;--k-rt:#B00000;--k-nt:#00227A;--k-warm:#FFF3BF;--k-acc:#00552A;--bg:#FFFFFF;--panel:#FFFFFF;--side-bg:#FFFFFF;--text:#000000;--muted:#2B2B2B;--ink-muted:#2B2B2B;--border:#5C5C5C;--green:#00552A;--green2:#005A2B;--navy:#00227A}
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <script>window.PG_DRAUGHTS = true;</script>
-<script src="../shared/pg-settings.js?v=efd0446015"></script>
-<script src="../shared/pg-chat.js?v=4b9bee20e9"></script>
-<script src="../shared/pg-sync.js?v=807c02fb82"></script>
-<script src="../shared/pg-friends.js?v=a01abcdeb8"></script>
-<script src="../shared/pg-ach.js?v=b0b78657dc"></script>
-<script src="../shared/pg-rules.js?v=36370d77cb"></script>
-<script src="../shared/pg-tutor.js?v=1e14fcb6e3"></script>
+<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
+<script src="../shared/pg-chat.js?v=e247e19a25"></script>
+<script src="../shared/pg-sync.js?v=40efd2924f"></script>
+<script src="../shared/pg-friends.js?v=7ab5c42667"></script>
+<script src="../shared/pg-ach.js?v=0618617cab"></script>
+<script src="../shared/pg-rules.js?v=68ba8b7a41"></script>
+<script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
@@ -90,9 +90,9 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 }
 * { box-sizing:border-box; }
 html,body { margin:0; }
-body { font-family:'Noto Sans',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh;
+body { font-family:Geologica,system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh;
   display:flex; justify-content:center; align-items:center; padding:12px; }
-.serif { font-family:Georgia,'Iowan Old Style','Palatino Linotype','Times New Roman',serif; }
+.serif { font-family:Geologica,system-ui,sans-serif; }
 .hidden { display:none !important; }
 
 /* ---------- Меню ---------- */
@@ -151,7 +151,7 @@ input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:0 0
 .piece.moving { z-index:20; } .piece.fading { opacity:0; } .piece.noanim { transition:none; }
 
 #side { width:320px; height:calc(var(--cell)*var(--n,10)); background:var(--panel); display:flex; flex-direction:column; }
-.clock { font-family:'Roboto Mono',ui-monospace,Menlo,monospace; font-size:38px; letter-spacing:1px; color:var(--k-mu2); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; }
+.clock { font-family:Geologica,system-ui,sans-serif; font-size:38px; letter-spacing:1px; color:var(--k-mu2); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; }
 .clock.active { color:var(--text); } .clock.low { background:#A23B33; color:#fff; }
 .clock .x { font-size:16px; background:none; border:none; color:var(--muted); cursor:pointer; width:28px; height:28px; }
 .clock .x:hover { color:var(--k-rt); background:var(--k-hover); }
@@ -171,7 +171,7 @@ input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:0 0
 .actions button:hover { background:var(--k-hover); color:var(--text); }
 .player { background:var(--k-surf); padding:10px 16px; font-size:14px; color:var(--text); }
 #post { background:var(--k-surf); padding:12px 16px; border-top:1px solid var(--border); }
-#post .res { font-family:'Roboto Mono',monospace; font-size:20px; font-weight:700; text-align:center; }
+#post .res { font-family:Geologica,system-ui,sans-serif; font-size:20px; font-weight:700; text-align:center; }
 #post .rt { font-size:13px; color:var(--muted); text-align:center; margin:2px 0 12px; }
 #post button { display:block; width:100%; padding:10px; margin-bottom:8px; border:none; cursor:pointer; font-weight:700; font-size:13px; font-family:inherit; }
 #post .p { background:var(--green); color:#fff; } #post .s { background:var(--k-panel); color:var(--text); border:1px solid var(--border); }
@@ -206,7 +206,7 @@ input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:0 0
 .center { text-align:center; } .big-icon { font-size:40px; color:var(--green); animation:pulse 1.8s ease-in-out infinite; }
 @keyframes pulse { 0%,100%{opacity:.55} 50%{opacity:1} }
 .wt { font-size:20px; font-style:italic; margin:6px 0; } .ws { font-size:13px; color:var(--muted); margin-bottom:18px; line-height:1.5; }
-#link-box { text-align:center; font-family:'Roboto Mono',monospace; font-size:13px; }
+#link-box { text-align:center; font-family:Geologica,system-ui,sans-serif; font-size:13px; }
 .sq.pre { box-shadow:inset 0 0 0 1000px rgba(47,58,86,.38); }
 .piece.drag { z-index:30; transition:none; cursor:grabbing; }
 .banner { background:var(--k-surf); border-top:1px solid var(--border); padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; }
@@ -225,9 +225,9 @@ input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:0 0
 .ana-body { padding:0 16px 10px; }
 .evbar { position:relative; height:22px; background:#2A2E24; border:1px solid var(--border); overflow:hidden; }
 .evw { position:absolute; left:0; top:0; bottom:0; width:50%; background:var(--k-panel); transition:width .35s cubic-bezier(.35,.5,.35,1); }
-.evl { position:absolute; right:6px; top:50%; transform:translateY(-50%); font-family:'Roboto Mono',monospace; font-size:12px; font-weight:700; color:#fff; mix-blend-mode:difference; }
+.evl { position:absolute; right:6px; top:50%; transform:translateY(-50%); font-family:Geologica,system-ui,sans-serif; font-size:12px; font-weight:700; color:#fff; mix-blend-mode:difference; }
 .ana-best { font-size:13px; margin-top:8px; line-height:1.5; } .ana-best .dim { color:var(--muted); font-size:12px; }
-.ana-pv { font-family:'Roboto Mono',monospace; font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ana-pv { font-family:Geologica,system-ui,sans-serif; font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .agraph { width:100%; height:64px; display:block; margin-top:8px; cursor:pointer; background:var(--k-panel); border:1px solid var(--border); }
 .ana-row { display:flex; align-items:center; gap:10px; margin-top:8px; } #ana-prog { font-size:12px; color:var(--muted); }
 .ana-sum { font-size:12px; color:var(--muted); line-height:1.6; margin-top:6px; } .ana-sum b { color:var(--text); }
@@ -258,27 +258,37 @@ input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:0 0
 .tut-offer.hidden { display:none; } :root[data-theme="dark"] .tut-offer { background:#33301F; border-color:#6B5E33; }
 
 /* выбор вида шашек */
-.variant { display:flex; gap:6px; margin:0 0 14px; } .variant button { flex:1; border:1px solid var(--border,var(--k-line)); background:var(--k-surf,var(--k-surf)); padding:9px 6px; font:700 13px 'Noto Sans',sans-serif; color:var(--text,var(--k-tx)); cursor:pointer; line-height:1.25; }
+.variant { display:flex; gap:6px; margin:0 0 14px; } .variant button { flex:1; border:1px solid var(--border,var(--k-line)); background:var(--k-surf,var(--k-surf)); padding:9px 6px; font:700 13px Geologica,system-ui,sans-serif; color:var(--text,var(--k-tx)); cursor:pointer; line-height:1.25; }
 .variant button small { display:block; font-weight:500; font-size:11.5px; color:var(--muted,var(--k-mu)); } .variant button.on { background:var(--green,var(--k-acc)); color:#fff; border-color:var(--green,var(--k-acc)); } .variant button.on small { color:#E3EADF; }
 .tab:disabled { opacity:.45; cursor:default; }
 html[data-menu-variant="ru"] #tut-offer { display:none !important; }      /* предложение — про международные; кнопка урока работает для обоих видов */
 </style>
-<style>/* 2.11.0: исправления оформления */
+<style>/* телефон: часы соперника над доской, ваши — сразу под ней */
+@media (max-width:760px) {
+  #game { flex-flow:row wrap; justify-content:center; } #side { display:contents; }
+  #side > * { order:9; flex:0 0 calc(var(--cell) * var(--n,10)); max-width:calc(var(--cell) * var(--n,10)); box-sizing:border-box; }
+  #side > #banner { order:-3; } #side > #name-top, #side > #clock-top { order:-2; } #side > #name-top, #side > #name-bottom, #side > #clock-top, #side > #clock-bottom { flex-basis:calc(var(--cell) * var(--n,10) / 2); max-width:calc(var(--cell) * var(--n,10) / 2); padding-top:6px; padding-bottom:6px; min-width:0; } #side > .player { display:flex; align-items:center; background:var(--panel); font-size:13px; }
+  #side > :is(.player, .clock) { align-self:stretch; min-height:46px; background:var(--panel); border:none; } #side > .clock { font-size:30px; line-height:1.1; } #side > #name-top { flex-basis:calc(var(--cell) * var(--n,10) * .42); } #side > #clock-top { flex-basis:calc(var(--cell) * var(--n,10) * .58); max-width:calc(var(--cell) * var(--n,10) * .58); }
+  #side > #name-bottom, #side > #clock-bottom { order:1; } #side > #status { order:2; } #side > #post { order:3; } #side > #actions { order:4; } #side > .nav { order:5; } #side > #ana { order:6; } #side > #share { order:7; } #side > #moves { order:8; }
+}
+/* 2.11.0: исправления оформления */
+html[data-theme="dark"][data-pal="studio"] .card button[id$="-btn"], html[data-theme="dark"][data-pal="studio"] .card #tut-start { color:#111A2E; } html[data-theme="dark"][data-pal="studio"] .seg button.on small, html[data-theme="dark"][data-pal="studio"] #tut-later, html[data-theme="dark"][data-pal="studio"] .variant button.on small { color:#fff; }
 html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var(--k-gt); }
 @media (max-width:480px) { .acc-bar { padding-top:42px; } }
 </style>
+<link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/pg-theme.css?v=d258fa3170">
+<script src="../shared/pg-art.js?v=442192a10d" defer></script>
 </head>
 <body>
 <div id="boot-loader">Загрузка партии…</div>
 <div id="setup" class="modal">
-  <a class="back-hub" href="../">← Все игры</a>
-  <button class="pg-gear" onclick="openPgSettings()" title="Настройки" aria-label="Настройки">⚙</button>
+  <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a>
+  <button class="pg-gear static" onclick="openPgSettings()" title="Настройки" aria-label="Настройки">⚙</button><div><h2 id="v-title">Международные шашки</h2><p>Обязательное взятие, дамки и рейтинг по сети</p></div><div data-art="draughts"></div></div>
   <div class="acc-bar">
     <button class="acc-in" id="acc-in"><svg width="16" height="16" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.9 32.9 29.4 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6.1 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6.1 29.6 4 24 4c-7.7 0-14.4 4.4-17.7 10.7z"/><path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.8 14.1-5l-6.5-5.5C29.6 35.3 26.9 36 24 36c-5.4 0-9.9-3.1-11.3-7.9l-6.6 5C8.9 39.6 15.9 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.7 1.9-2 3.6-3.6 4.8l6.5 5.5C40 36.3 44 30.8 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>Войти через Google</button>
     <div class="acc-user hidden" id="acc-user"><img id="acc-img" class="acc-img" alt=""><span id="acc-name"></span><button class="acc-out" id="acc-out">Выйти</button></div>
   </div>
-  <div class="brand">Pep Draughts</div>
-  <h2 class="serif" id="v-title">Международные шашки</h2>
   <div class="content">
     <div class="variant" id="variant" role="radiogroup" aria-label="Вид шашек"><button type="button" data-v="intl" class="on">Международные<small>10 × 10 · бить больше</small></button><button type="button" data-v="ru">Русские<small>8 × 8 · бить любым путём</small></button></div>
     <div class="tabs"><button class="tab active" id="tab-bot">Компьютер</button><button class="tab" id="tab-online">Играть по сети</button></div>
@@ -993,7 +1003,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.12.0 · 23 декабря 2026';
+const BUILD = '2.15.0 · 23 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1120,7 +1130,7 @@ function resize() {
   const stacked = window.innerWidth <= 760;
   const availW = stacked ? window.innerWidth - 24 : window.innerWidth - 24 - 320;
   const availH = window.innerHeight - 24;
-  const cell = Math.max(32, Math.floor(Math.min(availW / N, stacked ? availW / N : availH / N, N === 8 ? 80 : 84)));
+  const cell = Math.max(stacked ? 24 : 32, Math.floor(Math.min(availW / N, stacked ? availW / N : availH / N, N === 8 ? 80 : 84)));
   document.documentElement.style.setProperty('--cell', cell + 'px');
 }
 window.addEventListener('resize', resize); resize();
@@ -1380,7 +1390,7 @@ function endGame(code, reason) {
   const score = code === 'win' ? (userColor === 'w' ? '1–0' : '0–1') : code === 'loss' ? (userColor === 'w' ? '0–1' : '1–0') : '½–½';
   const post = $('post'); show('post', true);
   post.innerHTML = `<div class="res">${score}</div><div class="rt">${text}</div>` +
-    '<button class="p" id="p-rematch">РЕВАНШ</button>' + '<button class="s" id="p-ana">РАЗОБРАТЬ ПАРТИЮ</button><button class="s" id="p-menu">В МЕНЮ</button>';
+    '<button class="p" id="p-rematch">Реванш</button>' + '<button class="s" id="p-ana">Разобрать партию</button><button class="s" id="p-menu">В меню</button>';
   if ($('p-rematch')) $('p-rematch').onclick = () => (mode === 'bot' ? startGame({ mode: 'bot' }) : requestRematch());
   $('p-menu').onclick = toMenu;
   $('p-ana').onclick = () => { if (lastRec) viewRecord(lastRec, { analyze: true }); }; if (variant === 'ru') $('p-ana').style.display = 'none';      // разбор движком Scan — только для международных
@@ -1731,7 +1741,7 @@ function updateStatus() {
   if (turn === userColor) {
     const must = getLegalMoves(lastBoard(), turn).some((m) => m.captures.length);
     setStatus(must ? 'Ваш ход — обязательное взятие!' : 'Ваш ход');
-  } else setStatus(mode === 'online' ? `Ход соперника (${oppLabel()})…` : 'Scan думает…', '#e0a800');
+  } else setStatus(mode === 'online' ? `Ход соперника (${oppLabel()})…` : variant === 'ru' ? 'Компьютер думает…' : 'Scan думает…', '#e0a800');
 }
 function updateButtons() {
   $('take-btn').classList.toggle('hidden', mode !== 'bot');
@@ -1741,7 +1751,7 @@ function updateButtons() {
 function renderMoves() {
   const box = $('moves'); box.innerHTML = '';
   if (!shownMoves.length) {
-    box.innerHTML = '<div class="welcome">Вы играете ' + (userColor === 'w' ? 'белыми' : 'чёрными') + '. Белые ходят первыми. Нумерация клеток — стандартная (1–50). Фигуры можно перетаскивать; пока ход соперника — можно сделать премув.</div>';
+    box.innerHTML = '<div class="welcome">Вы играете ' + (userColor === 'w' ? 'белыми' : 'чёрными') + '. Белые ходят первыми. ' + (variant === 'ru' ? 'Клетки записываются как в шахматах: c3, d4.' : 'Клетки пронумерованы от 1 до 50.') + ' Шашки можно перетаскивать, а пока думает соперник — задать ход заранее.</div>';
     return updateNav();
   }
   for (let i = 0; i < shownMoves.length; i += 2) {
@@ -1767,6 +1777,11 @@ function updateNav() {
 }
 $('n-first').onclick = () => gotoView(0);
 $('n-prev').onclick = () => gotoView((viewIndex < 0 ? positions.length - 1 : viewIndex) - 1);
+document.addEventListener('keydown', (e) => {      // листание партии стрелками
+  const last = positions.length - 1, cur = viewIndex < 0 ? last : viewIndex, to = { ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 0, End: last }[e.key];
+  if (to == null || e.ctrlKey || e.altKey || e.metaKey || last < 1 || tutor || $('game').classList.contains('hidden') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
+  e.preventDefault(); gotoView(to);
+});
 $('n-next').onclick = () => gotoView((viewIndex < 0 ? positions.length - 1 : viewIndex) + 1);
 $('n-last').onclick = () => gotoView(positions.length - 1);
 
@@ -1829,17 +1844,16 @@ $('exit-btn').onclick = () => {
   if (active) endGame('loss', 'abandon');
   toMenu();
 };
-$('resign-btn').onclick = () => { if (!gameOver && !busy && shownMoves.length > 0) endGame('loss', 'resign'); };
+$('resign-btn').onclick = () => { if (!gameOver && !busy && shownMoves.length > 0 && confirm('Сдаться? Партия будет засчитана как поражение.') && !gameOver) endGame('loss', 'resign'); };
 $('take-btn').onclick = () => {
   if (mode !== 'bot' || gameOver || busy || turn !== userColor || shownMoves.length < 2) return;
-  for (let k = 0; k < 2; k++) { positions.pop(); hubMoves.pop(); shownMoves.pop(); lastMoveSq.pop(); }
-  quietPlies = 0; premove = null; resetSel(); viewIndex = -1; renderPieces(); renderMoves(); updateStatus(); paintMarks(); updateButtons(); curSave();
+  replayAll(hubMoves.slice(0, -2)); curSave();      // пересчитываем и повторения, и правила ничьей: раньше отменённые ходы продолжали считаться
 };
 $('draw-btn').onclick = () => {
   if (gameOver || busy || shownMoves.length < 2) return;
   if (mode === 'online') { OD().sendDrawOffer(online.id, userColor).catch((e) => onlineError('отправить предложение ничьи', e)); showBanner('Предложение ничьи отправлено…'); return; }
   const botOk = shownMoves.length >= 30 && material(other(userColor)) <= material(userColor) + 1;
-  if (botOk) endGame('draw', 'draw-agree'); else flashStatus('Scan отклонил ничью');
+  if (botOk) endGame('draw', 'draw-agree'); else flashStatus(shownMoves.length < 30 ? 'О ничьей можно договориться после 15-го хода' : 'Компьютер отклонил ничью');
 };
 function showBanner(html, ok, no) {
   const b = $('banner'); b.innerHTML = html; show('banner', true);
@@ -2215,7 +2229,7 @@ async function requestRematch() {
 }
 function showRematchInvite(newId) {
   const box = document.createElement('div'); box.id = 'rematch-invite';
-  box.innerHTML = '<div class="rt" style="margin:0 0 8px">Соперник предлагает реванш</div><button class="p" id="p-accept">ПРИНЯТЬ РЕВАНШ</button>';
+  box.innerHTML = '<div class="rt" style="margin:0 0 8px">Соперник предлагает реванш</div><button class="p" id="p-accept">Принять реванш</button>';
   $('post').insertBefore(box, $('post').firstChild); const old = $('p-rematch'); if (old) old.remove();
   $('p-accept').onclick = async () => {
     $('p-accept').disabled = true;

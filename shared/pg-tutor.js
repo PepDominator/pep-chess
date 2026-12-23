@@ -6,7 +6,7 @@
   const KEY = 'pgTutorDone';
   const doneMap = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
   const css = `
-#pgt { position:fixed; inset:0; z-index:380; pointer-events:none; font-family:'Noto Sans',system-ui,sans-serif; }
+#pgt { position:fixed; inset:0; z-index:380; pointer-events:none; font-family:Geologica,system-ui,sans-serif; }
 #pgt .pgt-shade { position:fixed; border-radius:6px; box-shadow:0 0 0 9999px rgba(20,24,18,.5); outline:3px solid #F2C14E; outline-offset:2px; transition:all .25s ease; pointer-events:none; }
 #pgt .pgt-shade.none { left:50%; top:50%; width:0; height:0; outline:none; }
 #pgt .pgt-b { position:fixed; max-width:min(380px, calc(100vw - 24px)); background:var(--k-panel); color:var(--k-tx); border:1px solid var(--k-line); box-shadow:0 18px 50px rgba(0,0,0,.3); padding:14px 16px 12px; pointer-events:auto; transition:top .25s ease, left .25s ease; }

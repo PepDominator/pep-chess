@@ -37,12 +37,12 @@
   // ---------- стили ----------
   const css = `
 .pgf-btn { background:none; border:none; font:inherit; font-size:20px; line-height:1; color:var(--k-mu2); cursor:pointer; padding:4px 8px; font-size:14px; font-weight:600; } .pgf-btn:hover { color:var(--k-tx); background:var(--k-hover); }
-.pgf-ov { position:fixed; inset:0; z-index:420; background:rgba(42,46,36,.4); display:flex; align-items:center; justify-content:center; padding:14px; font-family:'Noto Sans',system-ui,sans-serif; }
+.pgf-ov { position:fixed; inset:0; z-index:420; background:rgba(42,46,36,.4); display:flex; align-items:center; justify-content:center; padding:14px; font-family:Geologica,system-ui,sans-serif; }
 .pgf-panel { position:relative; background:var(--k-panel); border:1px solid var(--k-line); width:100%; max-width:480px; max-height:calc(100dvh - 28px); overflow-y:auto; box-shadow:0 30px 80px rgba(42,46,36,.3); color:var(--k-tx); padding:22px 22px 20px; }
-.pgf-panel h3 { margin:0 0 4px; font:italic 400 26px Georgia,'Times New Roman',serif; } .pgf-panel .pgf-sub { font-size:13px; color:var(--k-mu); margin:0 0 14px; line-height:1.45; }
+.pgf-panel h3 { margin:0 0 4px; font:700 26px Geologica,system-ui,sans-serif; } .pgf-panel .pgf-sub { font-size:13px; color:var(--k-mu); margin:0 0 14px; line-height:1.45; }
 .pgf-x { position:absolute; top:10px; right:12px; background:none; border:none; font-size:18px; color:var(--k-mu2); cursor:pointer; }
 .pgf-box { background:var(--k-surf); border:1px solid var(--k-line); padding:12px; margin:0 0 14px; } .pgf-box b { display:block; font-size:13px; margin-bottom:6px; }
-.pgf-link { display:flex; gap:6px; } .pgf-link input { flex:1; min-width:0; background:var(--k-panel); border:1px solid var(--k-line); padding:8px 9px; font:12px 'Roboto Mono',monospace; color:var(--k-tx); }
+.pgf-link { display:flex; gap:6px; } .pgf-link input { flex:1; min-width:0; background:var(--k-panel); border:1px solid var(--k-line); padding:8px 9px; font:12px Geologica,system-ui,sans-serif; color:var(--k-tx); }
 .pgf-b { background:var(--k-acc); color:#fff; border:none; padding:8px 12px; font:700 13px inherit; cursor:pointer; white-space:nowrap; } .pgf-b.alt { background:var(--k-surf); color:var(--k-tx); border:1px solid var(--k-line); } .pgf-b.sm { padding:6px 10px; font-size:12px; }
 .pgf-h { font-size:13px; font-weight:700; margin:16px 0 8px; display:flex; justify-content:space-between; align-items:center; }
 .pgf-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--k-line); } .pgf-row:last-child { border-bottom:none; }
@@ -50,9 +50,9 @@
 .pgf-who { flex:1; min-width:0; } .pgf-who b { display:block; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .pgf-who span { display:block; font-size:12px; color:var(--k-mu); margin-top:1px; }
 .pgf-acts { display:flex; gap:6px; flex-shrink:0; }
 @media (max-width:520px) { .pgf-row { flex-wrap:wrap; } .pgf-who { flex:1 1 calc(100% - 50px); } .pgf-acts { width:100%; padding-left:44px; } .pgf-panel { padding:20px 16px 16px; } } .pgf-empty { font-size:13px; color:var(--k-mu); padding:6px 0 2px; line-height:1.5; }
-#pgf-toasts { position:fixed; right:12px; bottom:12px; z-index:430; display:flex; flex-direction:column; gap:8px; max-width:calc(100vw - 24px); width:340px; font-family:'Noto Sans',system-ui,sans-serif; }
+#pgf-toasts { position:fixed; right:12px; bottom:12px; z-index:430; display:flex; flex-direction:column; gap:8px; max-width:calc(100vw - 24px); width:340px; font-family:Geologica,system-ui,sans-serif; }
 .pgf-toast { background:#2F3A56; color:#fff; padding:12px 14px; box-shadow:0 12px 34px rgba(0,0,0,.35); font-size:13.5px; line-height:1.4; } .pgf-toast b { font-weight:700; } .pgf-toast .pgf-acts { margin-top:9px; } .pgf-toast .pgf-b { background:var(--k-acc); } .pgf-toast .pgf-b.alt { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.4); }
-#pgf-challenge { position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:430; background:#C49A36; color:var(--k-tx); padding:9px 12px; font:600 13px 'Noto Sans',system-ui,sans-serif; box-shadow:0 8px 24px rgba(0,0,0,.3); max-width:calc(100vw - 20px); display:flex; gap:10px; align-items:center; } #pgf-challenge button { background:rgba(0,0,0,.15); border:none; padding:4px 9px; font:700 12px inherit; cursor:pointer; color:inherit; }`;
+#pgf-challenge { position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:430; background:#C49A36; color:var(--k-tx); padding:9px 12px; font:600 13px Geologica,system-ui,sans-serif; box-shadow:0 8px 24px rgba(0,0,0,.3); max-width:calc(100vw - 20px); display:flex; gap:10px; align-items:center; } #pgf-challenge button { background:rgba(0,0,0,.15); border:none; padding:4px 9px; font:700 12px inherit; cursor:pointer; color:inherit; }`;
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   // ---------- состояние ----------

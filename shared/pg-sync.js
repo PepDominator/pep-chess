@@ -164,9 +164,9 @@
   // ---------- строка «Синхронизация» для панелей настроек ----------
   function mountRow(host, compact) {
     if (!host) return; const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:14px;padding:' + (compact ? '12px 14px;border:1px solid var(--k-line);background:var(--k-surf);' : '13px 24px;border-bottom:1px solid var(--k-line);') + 'font-family:\'Noto Sans\',system-ui,sans-serif;color:var(--k-tx)';
+    wrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:14px;padding:' + (compact ? '12px 14px;border:1px solid var(--k-line);background:var(--k-surf);' : '13px 24px;border-bottom:1px solid var(--k-line);') + 'font-family:Geologica,system-ui,sans-serif;color:var(--k-tx)';
     host.innerHTML = ''; host.appendChild(wrap);
-    const btnCss = 'background:var(--k-surf);border:1px solid var(--k-line);padding:7px 12px;font:700 12.5px \'Noto Sans\',sans-serif;color:var(--k-tx);cursor:pointer;flex-shrink:0;';
+    const btnCss = 'background:var(--k-surf);border:1px solid var(--k-line);padding:7px 12px;font:700 12.5px Geologica,system-ui,sans-serif;color:var(--k-tx);cursor:pointer;flex-shrink:0;';
     function paint() {
       const s = st, t = s.last ? new Date(s.last).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
       if (!s.user) wrap.innerHTML = '<div><b style="font-size:14px;font-weight:600;display:block">Синхронизация между устройствами</b><span style="font-size:12px;color:var(--k-mu);display:block;margin-top:2px;line-height:1.4">Войдите через Google — настройки, незавершённые партии, судоку, кроссворды и статистика будут на всех ваших устройствах.' + (s.error ? ' <span style="color:var(--k-rt)">' + s.error + '</span>' : '') + '</span></div><button data-a="in" style="' + btnCss + '">Войти</button>';

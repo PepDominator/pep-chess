@@ -183,12 +183,12 @@
     ] }
   };
   const css = `
-.pgl-ov { position:fixed; inset:0; z-index:460; background:rgba(42,46,36,.45); display:flex; align-items:center; justify-content:center; padding:14px; font-family:'Noto Sans',system-ui,sans-serif; }
+.pgl-ov { position:fixed; inset:0; z-index:460; background:rgba(42,46,36,.45); display:flex; align-items:center; justify-content:center; padding:14px; font-family:Geologica,system-ui,sans-serif; }
 .pgl-panel { position:relative; background:var(--k-panel); border:1px solid var(--k-line); width:100%; max-width:560px; max-height:calc(100dvh - 28px); overflow-y:auto; color:var(--k-tx); padding:24px 24px 20px; box-shadow:0 30px 80px rgba(42,46,36,.3); }
-.pgl-panel h3 { margin:0 0 4px; font:italic 400 28px Georgia,'Times New Roman',serif; } .pgl-x { position:absolute; top:12px; right:14px; background:none; border:none; font-size:18px; color:var(--k-mu2); cursor:pointer; }
+.pgl-panel h3 { margin:0 0 4px; font:700 28px Geologica,system-ui,sans-serif; } .pgl-x { position:absolute; top:12px; right:14px; background:none; border:none; font-size:18px; color:var(--k-mu2); cursor:pointer; }
 .pgl-panel h4 { margin:18px 0 6px; font-size:12px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--k-gt); } .pgl-panel p, .pgl-panel li { font-size:14px; line-height:1.55; margin:0 0 7px; }
 .pgl-panel ul { margin:0; padding:0; list-style:none; } .pgl-panel li { padding-left:14px; position:relative; } .pgl-panel li::before { content:''; position:absolute; left:0; top:.65em; width:5px; height:5px; background:#C49A36; }
-.pgl-btn { display:block; width:100%; margin:0 0 14px; padding:8px; background:none; border:1px dashed var(--k-line); color:var(--k-mu); font:600 13px 'Noto Sans',sans-serif; cursor:pointer; } .pgl-btn:hover { color:var(--k-tx); background:var(--k-hover); }
+.pgl-btn { display:block; width:100%; margin:0 0 14px; padding:8px; background:none; border:1px dashed var(--k-line); color:var(--k-mu); font:600 13px Geologica,system-ui,sans-serif; cursor:pointer; } .pgl-btn:hover { color:var(--k-tx); background:var(--k-hover); }
 @media (max-width:520px) { .pgl-panel { padding:20px 16px 16px; } }`;
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
   function open(game) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-game="licenses">
 <head>
 <script>(function(){var t='auto';try{t=JSON.parse(localStorage.getItem('pgSettings')||'{}').theme||'auto'}catch(e){}var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'})()</script>
 <meta charset="UTF-8">
@@ -7,15 +7,18 @@
 <title>Лицензии и авторы — Pep Games</title>
 <link rel="icon" href="../icon-192.png?v=5">
 <style>
-body { font-family:'Noto Sans',system-ui,sans-serif; background:#EEF0E7; color:#2A2E24; margin:0; padding:24px 16px; line-height:1.55; }
+body { font-family:Geologica,system-ui,sans-serif; background:#EEF0E7; color:#2A2E24; margin:0; padding:24px 16px; line-height:1.55; }
 main { max-width:760px; margin:0 auto; background:#FDFDFA; border:1px solid #D9DBCC; padding:26px 30px; }
-h1 { font:italic 400 28px Georgia,serif; margin:0 0 6px; } h2 { font-size:17px; margin:26px 0 6px; } p, li { font-size:14.5px; } a { color:#2F3A56; }
+h1 { font:700 28px Geologica,system-ui,sans-serif; margin:0 0 6px; } h2 { font-size:17px; margin:26px 0 6px; } p, li { font-size:14.5px; } a { color:#2F3A56; }
 .sub { color:#6E7568; font-size:14px; margin-bottom:18px; } .card { border:1px solid #D9DBCC; background:#F8F7F1; padding:12px 16px; margin:10px 0; }
 .card b { font-size:15px; } .lic { display:inline-block; font-size:12.5px; font-weight:700; background:#3B5D4A; color:#fff; padding:1px 7px; margin-left:6px; }
 .back { font-size:13.5px; color:#6E7568; text-decoration:none; } small { color:#6E7568; }
 html[data-theme="dark"] { color-scheme:dark; } html[data-theme="dark"] body { background:#131815; color:#E6E9E1; } html[data-theme="dark"] main, html[data-theme="dark"] .card { background:#1A201C; border-color:#2E3631; } html[data-theme="dark"] a { color:#A9B9E0; } html[data-theme="dark"] :is(.sub, small, .back) { color:#A3AA9C; }
 a { overflow-wrap:anywhere; }
 </style>
+<link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/pg-theme.css?v=d258fa3170">
+<script src="../shared/pg-art.js?v=442192a10d" defer></script>
 </head>
 <body>
 <main>
@@ -46,7 +49,7 @@ a { overflow-wrap:anywhere; }
 
 <h2>Шрифт</h2>
 <div class="card"><b>Geologica</b> <span class="lic">OFL 1.1</span><br>
-© 2020 The Geologica Project Authors. Шрифт главной страницы.<br>
+© 2020 The Geologica Project Authors. Шрифт сайта.<br>
 <small>Файлы — <code>shared/fonts/</code>. Текст лицензии — <a href="Geologica-OFL.txt">Geologica-OFL.txt</a>. Проект — <a href="https://github.com/googlefonts/geologica">github.com/googlefonts/geologica</a>.</small></div>
 
 <h2>Текст лицензии GPL</h2>

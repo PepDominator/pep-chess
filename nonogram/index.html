@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-game="nonogram">
 <head>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
 <meta charset="UTF-8">
@@ -17,12 +17,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=efd0446015"></script>
-<script src="../shared/pg-sync.js?v=807c02fb82"></script>
-<script src="../shared/pg-records.js?v=b8e8458abf"></script>
-<script src="../shared/pg-ach.js?v=b0b78657dc"></script>
-<script src="../shared/pg-rules.js?v=36370d77cb"></script>
-<script src="../shared/pg-tutor.js?v=1e14fcb6e3"></script>
+<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
+<script src="../shared/pg-sync.js?v=40efd2924f"></script>
+<script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
+<script src="../shared/pg-ach.js?v=0618617cab"></script>
+<script src="../shared/pg-rules.js?v=68ba8b7a41"></script>
+<script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
@@ -30,9 +30,9 @@
 :root { --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body { margin:0; }
-body { font-family:'Noto Sans',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; min-height:100dvh; display:flex; justify-content:center; align-items:center; padding:12px; }
+body { font-family:Geologica,system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; min-height:100dvh; display:flex; justify-content:center; align-items:center; padding:12px; }
 body.playing { align-items:stretch; padding:8px; overflow:hidden; height:100dvh; }
-.serif { font-family:Georgia,'Iowan Old Style','Palatino Linotype','Times New Roman',serif; }
+.serif { font-family:Geologica,system-ui,sans-serif; }
 .hidden { display:none !important; }
 button { font-family:inherit; }
 /* ---------- меню ---------- */
@@ -64,7 +64,7 @@ select { width:100%; padding:11px 12px; border:1px solid var(--border); backgrou
 .topbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 2px 8px; flex-shrink:0; }
 .topbar .lv { font-weight:700; font-size:14px; text-align:center; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .topbar .lv small { color:var(--muted); font-weight:400; margin-left:6px; }
 .tb { border:1px solid var(--border); background:var(--k-panel); color:var(--text); padding:6px 11px; font-size:13px; font-weight:600; cursor:pointer; } .tb:hover { background:var(--k-hover); } .tb:disabled { opacity:.4; cursor:default; } .tb.on { background:var(--green); color:#fff; border-color:var(--green); }
-#timer { font-family:'Roboto Mono',ui-monospace,Menlo,monospace; font-size:19px; letter-spacing:1px; min-width:60px; text-align:center; }
+#timer { font-family:Geologica,system-ui,sans-serif; font-size:19px; letter-spacing:1px; min-width:60px; text-align:center; }
 #stage { position:relative; flex:1; min-height:0; border:1px solid var(--border); background:var(--k-panel); overflow:hidden; touch-action:none; }
 #cv { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:crosshair; }
 #minimap { position:absolute; right:8px; bottom:8px; border:1px solid rgba(42,46,36,.55); background:rgba(253,253,250,.9); box-shadow:0 4px 14px rgba(42,46,36,.25); cursor:pointer; touch-action:none; z-index:5; }
@@ -76,16 +76,16 @@ select { width:100%; padding:11px 12px; border:1px solid var(--border); backgrou
 #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2F3A56; color:#fff; padding:10px 18px; font-size:14px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.3); opacity:0; pointer-events:none; transition:opacity .2s; z-index:300; } #toast.on { opacity:1; }
 .ov { position:fixed; inset:0; z-index:200; background:rgba(42,46,36,.4); display:flex; align-items:center; justify-content:center; padding:16px; }
 .win { background:var(--k-panel); border:1px solid var(--border); width:100%; max-width:400px; text-align:center; padding:26px 26px 22px; box-shadow:0 30px 80px rgba(42,46,36,.3); animation:pop .35s cubic-bezier(.3,1.4,.5,1); } @keyframes pop { from { transform:scale(.88); opacity:0; } to { transform:none; opacity:1; } }
-.win h3 { margin:0 0 4px; font:italic 400 28px Georgia,serif; } .win .big-t { font-family:'Roboto Mono',monospace; font-size:36px; font-weight:700; margin:8px 0 4px; } .win .sub { color:var(--muted); font-size:13.5px; line-height:1.6; margin-bottom:14px; }
+.win h3 { margin:0 0 4px; font:700 28px Geologica,system-ui,sans-serif; } .win .big-t { font-family:Geologica,system-ui,sans-serif; font-size:36px; font-weight:700; margin:8px 0 4px; } .win .sub { color:var(--muted); font-size:13.5px; line-height:1.6; margin-bottom:14px; }
 .win canvas { display:block; margin:6px auto 10px; border:1px solid var(--border); max-width:100%; image-rendering:pixelated; }
 .panel { background:var(--k-panel); border:1px solid var(--border); width:100%; max-width:400px; box-shadow:0 30px 80px rgba(42,46,36,.3); max-height:calc(100dvh - 32px); overflow-y:auto; }
-.panel h3 { margin:0; padding:20px 24px 6px; font:italic 400 24px Georgia,serif; }
+.panel h3 { margin:0; padding:20px 24px 6px; font:700 24px Geologica,system-ui,sans-serif; }
 .srow { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 24px; border-bottom:1px solid var(--k-line); } .srow b { font-size:14px; font-weight:600; display:block; } .srow span.d { font-size:12.5px; color:var(--muted); display:block; margin-top:2px; }
 .sw { width:44px; height:24px; flex-shrink:0; background:var(--k-line2); border:none; position:relative; cursor:pointer; padding:0; } .sw::after { content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; background:var(--k-panel); transition:left .15s; } .sw.on { background:var(--green); } .sw.on::after { left:23px; }
 .loading { position:fixed; inset:0; z-index:250; background:rgba(238,240,231,.9); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; font-size:15px; color:var(--muted); }
 .loading::before { content:''; width:34px; height:34px; border-radius:50%; border:3px solid var(--k-line); border-top-color:var(--k-acc); animation:spin .8s linear infinite; } @keyframes spin { to { transform:rotate(360deg); } }
 @media (max-width:640px) { .content { padding:0 16px; } .tool { min-width:50px; padding:5px 6px; font-size:11px; } }
-.inks { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .inks button { display:flex; align-items:center; gap:6px; border:1px solid var(--k-line); background:var(--k-surf); padding:6px 9px; font:600 12.5px 'Noto Sans',system-ui,sans-serif; color:var(--k-tx); cursor:pointer; } .inks button.on { border-color:var(--k-acc); box-shadow:inset 0 0 0 1px var(--k-acc); background:var(--k-panel); } .inks button i { width:16px; height:16px; display:inline-block; }
+.inks { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .inks button { display:flex; align-items:center; gap:6px; border:1px solid var(--k-line); background:var(--k-surf); padding:6px 9px; font:600 12.5px Geologica,system-ui,sans-serif; color:var(--k-tx); cursor:pointer; } .inks button.on { border-color:var(--k-acc); box-shadow:inset 0 0 0 1px var(--k-acc); background:var(--k-panel); } .inks button i { width:16px; height:16px; display:inline-block; }
 /*PGDARK-VARS*/
 :root{--k-bg:#EEF0E7;--k-panel:#FDFDFA;--k-surf:#F3F2EA;--k-hover:#EAEADF;--k-line:#D9DBCC;--k-line2:#B7BAA5;--k-tx:#2A2E24;--k-mu:#6E7568;--k-mu2:#7B7F70;--k-gt:#3B5D4A;--k-rt:#A23B33;--k-nt:#2F3A56;--k-warm:#F3EEDD;--k-acc:#3B5D4A;color-scheme:light}
 html[data-theme="dark"]{--k-bg:#131815;--k-panel:#1C221E;--k-surf:#252C27;--k-hover:#2E372F;--k-line:#39443C;--k-line2:#4D5A50;--k-tx:#E5E9DE;--k-mu:#A5AC9B;--k-mu2:#7E8677;--k-gt:#8CC3A0;--k-rt:#E8887E;--k-nt:#A9B9E0;--k-warm:#2B291E;--k-acc:#3B5D4A;--bg:#131815;--panel:#1C221E;--side-bg:#1C221E;--text:#E5E9DE;--muted:#A5AC9B;--ink-muted:#A5AC9B;--border:#39443C;--highlight:#2B3A2E;--green2:#8CC3A0;color-scheme:dark}
@@ -121,26 +121,27 @@ html[data-theme="dark"] #board, html[data-theme="dark"] .board, html[data-theme=
 /* кружок «чёрных» шашек и подобные тёмные значки не должны сливаться с тёмным фоном */
 html[data-theme="dark"] .side i.b { box-shadow:0 0 0 1px #6B766D; }
 
-html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#9E8E77;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
-html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#8A9BA4;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
-html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#8B9884;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
+html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#7E6F5A;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
+html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#637680;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
+html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#637060;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
 html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;--k-surf:#F2F2F2;--k-hover:#E4E4E4;--k-line:#5C5C5C;--k-line2:#2E2E2E;--k-tx:#000000;--k-mu:#2B2B2B;--k-mu2:#444444;--k-gt:#005A2B;--k-rt:#B00000;--k-nt:#00227A;--k-warm:#FFF3BF;--k-acc:#00552A;--bg:#FFFFFF;--panel:#FFFFFF;--side-bg:#FFFFFF;--text:#000000;--muted:#2B2B2B;--ink-muted:#2B2B2B;--border:#5C5C5C;--green:#00552A;--green2:#005A2B;--navy:#00227A}
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <style>/* 2.11.0: исправления оформления */
+html[data-theme="dark"][data-pal="studio"] .card button[id$="-btn"], html[data-theme="dark"][data-pal="studio"] .card #tut-start { color:#111A2E; } html[data-theme="dark"][data-pal="studio"] .seg button.on small, html[data-theme="dark"][data-pal="studio"] #tut-later { color:#fff; }
 html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var(--k-gt); }
 .card.offer { flex-wrap:wrap; } .card.offer > div:first-child { flex:1 1 190px; }
 html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 </style>
+<link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/pg-theme.css?v=d258fa3170">
+<script src="../shared/pg-art.js?v=442192a10d" defer></script>
 </head>
 <body>
 
 <div id="menu" class="modal">
-  <a class="back-hub" href="../">← Все игры</a>
-  <button class="gear" id="open-prefs" title="Настройки" aria-label="Настройки">⚙</button>
-  <div class="brand">Pep Nonogram</div>
-  <h2 class="serif">Японские кроссворды</h2>
+  <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><button class="gear" id="open-prefs" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Японские кроссворды</h2><p>Картинка, спрятанная в числах</p></div><div data-art="nonogram"></div></div>
   <div class="content">
     <div id="resume-card" class="card hidden"><div><b>Продолжить головоломку</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div id="daily-card" class="card"><div><b>Кроссворд дня</b><small id="daily-info"></small></div><button id="daily-btn">Играть</button></div>
@@ -1300,7 +1301,7 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.11.1 · 23 декабря 2026';
+const BUILD = '2.15.0 · 23 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
 const LS = { save: 'nonogramSave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };
@@ -1440,7 +1441,7 @@ function render() {
   for (let r = r0; r <= r1 + 1; r++) { const y = Math.round(gy + r * cell) + 0.5; ctx.strokeStyle = (r % 5 === 0) ? COL.mu : COL.line2; ctx.globalAlpha = (r % 5 === 0) ? 0.9 : 0.55; ctx.beginPath(); ctx.moveTo(Math.max(LW, gx + c0 * cell), y); ctx.lineTo(Math.min(W, gx + (c1 + 1) * cell), y); ctx.stroke(); }
   ctx.globalAlpha = 1; ctx.restore();
   // подсказки: слева (по строкам) и сверху (по столбцам)
-  ctx.font = `700 ${fs}px 'Noto Sans',system-ui,sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.font = `700 ${fs}px Geologica,system-ui,sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const strike = (x, y, t) => { const w = ctx.measureText(t).width / 2 + 2; ctx.save(); ctx.strokeStyle = COL.mu; ctx.lineWidth = Math.max(1.2, fs / 9); ctx.beginPath(); ctx.moveTo(x - w, y + 0.5); ctx.lineTo(x + w, y + 0.5); ctx.stroke(); ctx.restore(); };
   ctx.save(); ctx.beginPath(); ctx.rect(0, TH, LW, H - TH); ctx.clip(); ctx.fillStyle = COL.surf; ctx.fillRect(0, TH, LW, H - TH);
   for (let r = r0; r <= r1; r++) { const cl = S.rowC[r], y = gy + r * cell + cell / 2, done = lineDone(true, r), bd = blockDone(true, r); if (r === hover.r && prefs.hlLine) { ctx.fillStyle = 'rgba(76,140,100,.2)'; ctx.fillRect(0, gy + r * cell, LW, cell); }

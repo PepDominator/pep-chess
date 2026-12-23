@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-game="words">
 <head>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
 <meta charset="UTF-8">
@@ -17,12 +17,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=efd0446015"></script>
-<script src="../shared/pg-sync.js?v=807c02fb82"></script>
-<script src="../shared/pg-records.js?v=b8e8458abf"></script>
-<script src="../shared/pg-ach.js?v=b0b78657dc"></script>
-<script src="../shared/pg-rules.js?v=36370d77cb"></script>
-<script src="../shared/pg-tutor.js?v=1e14fcb6e3"></script>
+<script src="../shared/pg-settings.js?v=bc80e92e1a"></script>
+<script src="../shared/pg-sync.js?v=40efd2924f"></script>
+<script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
+<script src="../shared/pg-ach.js?v=0618617cab"></script>
+<script src="../shared/pg-rules.js?v=68ba8b7a41"></script>
+<script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
 // Движок «Филворд»: классический филворд (слова-змейки) и «Поиск слов» (слова по прямым линиям,
 // оставшиеся клетки по порядку чтения образуют тайное слово).
@@ -198,8 +198,8 @@
 :root { --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; --cell:#F6F4EB; --sel:#E9C46A; --gold:#C99A2E; --cs:38px; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body { margin:0; }
-body { font-family:'Noto Sans',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; min-height:100dvh; display:flex; justify-content:center; align-items:flex-start; padding:12px; padding-top:max(12px, env(safe-area-inset-top)); padding-bottom:max(12px, env(safe-area-inset-bottom)); }
-.serif { font-family:Georgia,'Iowan Old Style','Palatino Linotype','Times New Roman',serif; }
+body { font-family:Geologica,system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; min-height:100dvh; display:flex; justify-content:center; align-items:flex-start; padding:12px; padding-top:max(12px, env(safe-area-inset-top)); padding-bottom:max(12px, env(safe-area-inset-bottom)); }
+.serif { font-family:Geologica,system-ui,sans-serif; }
 .hidden { display:none !important; }
 button, input, select { font-family:inherit; }
 #menu { margin-top:max(0px, calc(50vh - 400px)); }
@@ -289,28 +289,29 @@ html[data-theme="dark"] #board, html[data-theme="dark"] .board, html[data-theme=
 /* кружок «чёрных» шашек и подобные тёмные значки не должны сливаться с тёмным фоном */
 html[data-theme="dark"] .side i.b { box-shadow:0 0 0 1px #6B766D; }
 
-html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#9E8E77;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
-html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#8A9BA4;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
-html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#8B9884;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
+html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#7E6F5A;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
+html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#637680;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
+html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#637060;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
 html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;--k-surf:#F2F2F2;--k-hover:#E4E4E4;--k-line:#5C5C5C;--k-line2:#2E2E2E;--k-tx:#000000;--k-mu:#2B2B2B;--k-mu2:#444444;--k-gt:#005A2B;--k-rt:#B00000;--k-nt:#00227A;--k-warm:#FFF3BF;--k-acc:#00552A;--bg:#FFFFFF;--panel:#FFFFFF;--side-bg:#FFFFFF;--text:#000000;--muted:#2B2B2B;--ink-muted:#2B2B2B;--border:#5C5C5C;--green:#00552A;--green2:#005A2B;--navy:#00227A}
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <style>/* 2.11.0: исправления оформления */
+html[data-theme="dark"][data-pal="studio"] .card button[id$="-btn"], html[data-theme="dark"][data-pal="studio"] .card #tut-start { color:#111A2E; } html[data-theme="dark"][data-pal="studio"] .seg button.on small, html[data-theme="dark"][data-pal="studio"] #tut-later { color:#fff; }
 html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var(--k-gt); }
 .card.offer { flex-wrap:wrap; } .card.offer > div:first-child { flex:1 1 190px; }
 html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 table.stats td { border-bottom-color:var(--border); }
 @media (max-width:420px) { .seg:not(.two):not(.three):not(#wpals) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 </style>
+<link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/pg-theme.css?v=d258fa3170">
+<script src="../shared/pg-art.js?v=442192a10d" defer></script>
 </head>
 <body>
 
 <div id="menu" class="modal">
-  <a class="back-hub" href="../">← Все игры</a>
-  <div class="brand">Pep Games</div>
-  <h2 class="serif">Филворд</h2>
-  <p class="sub" id="mode-sub"></p>
+  <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><div><h2>Филворд</h2><p id="mode-sub">Слова петляют по сетке. Найдите их все</p></div><div data-art="words"></div></div>
   <div class="content">
     <div id="resume-card" class="card hidden"><div><b>Продолжить</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div class="card"><div><b>Филворд дня</b><small id="daily-info">Один и тот же для всех, средний уровень</small></div><button id="daily-btn">Играть</button></div>
@@ -361,7 +362,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.11.1 · 23 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.15.0 · 23 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -456,7 +457,7 @@ table.stats td { border-bottom-color:var(--border); }
     const k = Math.round(Math.atan2(dr, dc) / (Math.PI / 4)), DR = Math.round(Math.sin(k * Math.PI / 4)), DC = Math.round(Math.cos(k * Math.PI / 4)), n = Math.max(Math.abs(dr), Math.abs(dc));
     const out = []; for (let s = 0; s <= n; s++) { const r = ar + DR * s, c = ac + DC * s; if (r < 0 || c < 0 || r >= R || c >= C) break; out.push(r * C + c); } return out;
   }
-  function showSel(cells) { const ch = $('board').children; for (const el of ch) el.classList.remove('sel', 'path'); for (const i of cells) ch[i].classList.add(S.mode === 'fil' ? 'path' : 'sel'); if (S.mode === 'fil') drawFilLines(); }
+  function showSel(cells) { if (!S) return; const ch = $('board').children; for (const el of ch) el.classList.remove('sel', 'path'); for (const i of cells) ch[i].classList.add(S.mode === 'fil' ? 'path' : 'sel'); if (S.mode === 'fil') drawFilLines(); }
   function accept(k) { window.PGSfx && PGSfx.play('ok'); S.found.push(k); stats.words = (stats.words || 0) + 1; save(); render(); if (S.found.length === S.p.words.length) allFound(); }
   function tryWord(cells) {   // поиск слов: по прямой в любую сторону
     if (cells.length < 2) return false; const key = cells.join(','), rev = cells.slice().reverse().join(',');
@@ -510,7 +511,7 @@ table.stats td { border-bottom-color:var(--border); }
     S.hints++; save(); toast(S.mode === 'fil' ? `Слово «${x.w}»: мигают первые две буквы` : `Слово «${x.w}» начинается здесь`);
   }
   function giveUp() { S.p.words.forEach((_, k) => { if (!S.found.includes(k)) S.found.push(k); }); S.gaveUp = true; path = []; save(); render(); allFound(); }
-  function allFound() { window.PGSfx && PGSfx.play('win'); stopClock(); if (S.mode === 'fil') { finish(); return; } setTimeout(() => { if (!S.secretDone) $('secret').focus(); }, 300); if (S.gaveUp) showSecret(false); }
+  function allFound() { window.PGSfx && PGSfx.play('win'); stopClock(); if (S.mode === 'fil') { finish(); return; } setTimeout(() => { if (S && !S.secretDone) $('secret').focus(); }, 300); if (S.gaveUp) showSecret(false); }
   function checkSecret() { const v = WS.norm($('secret').value.trim()); if (!v) return; if (v === S.p.secret.w) showSecret(true); else toast('Не то слово — прочитайте золотые буквы по порядку'); }
   function showSecret(guessed) {
     S.secretDone = true; S.secretGuessed = !!guessed && !S.gaveUp; $('secret-box').classList.add('hidden');
@@ -526,7 +527,8 @@ table.stats td { border-bottom-color:var(--border); }
     try { localStorage.removeItem(LS.save); } catch (e) {}
     if (S.tutorial) return;
     const st = S.mode === 'fil' ? stats.fil : stats;
-    setTimeout(() => {
+    const me = S; setTimeout(() => {
+      if (S !== me) return;      // уже вышли в меню или начали новую игру
       $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'fw_' + S.dateKey, { time: S.time * 1000, hints: S.hints });
       const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (S.daily && !S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), { icon: '🔍', title: 'Филворд дня', date: S.dateKey, time: S.time * 1000, hints: S.hints, streak: stats.daily.streak, path: 'words/' });
       $('win').classList.remove('hidden'); $('w-brand').textContent = S.mode === 'fil' ? 'Филворд решён' : 'Слова найдены'; $('w-time').textContent = S.gaveUp ? 'Слова открыты' : fmt(S.time);
