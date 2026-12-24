@@ -75,7 +75,7 @@
         t.querySelector('[data-a=ok]').onclick = () => { dropItem(it); location.href = root() + (it.game === 'draughts' ? 'draughts/' : 'chess/') + '?game=' + encodeURIComponent(it.gameId); };
       } else {
         const already = friends.some((f) => f.uid === it.from);
-        t.innerHTML = `${who} добавил(а) вас в друзья${already ? '' : '<div class="pgf-acts"><button class="pgf-b sm" data-a="ok">Добавить в ответ</button><button class="pgf-b sm alt" data-a="no">Скрыть</button></div>'}`;
+        t.innerHTML = `Вас добавили в друзья: ${who}${already ? '' : '<div class="pgf-acts"><button class="pgf-b sm" data-a="ok">Добавить в ответ</button><button class="pgf-b sm alt" data-a="no">Скрыть</button></div>'}`;
         if (already) { dropItem(it); return; }
         t.querySelector('[data-a=ok]').onclick = async () => { await addFriend(it.from, { name: it.name, photo: null }, true); dropItem(it); };
       }
@@ -152,11 +152,11 @@
     const close = () => { ov.remove(); strip(); };
     async function paint() {
       if (!user) { ov.innerHTML = `<div class="pgf-panel"><button class="pgf-x">✕</button><h3>Приглашение в друзья</h3><p class="pgf-sub">${esc(nm)} зовёт вас в друзья в Pep Games. Войдите через Google, чтобы принять приглашение.</p><button class="pgf-b" id="pgf-signin2">Войти через Google</button></div>`; ov.querySelector('#pgf-signin2').onclick = () => { const b = document.getElementById('acc-in'); if (b) b.click(); }; ov.querySelector('.pgf-x').onclick = close; return; }
-      if (fid === user.uid) { ov.innerHTML = '<div class="pgf-panel"><button class="pgf-x">✕</button><h3>Это ваша ссылка</h3><p class="pgf-sub">Отправьте её другу, а не открывайте самому.</p><button class="pgf-b" id="pgf-ok">Понятно</button></div>'; ov.querySelector('#pgf-ok').onclick = close; ov.querySelector('.pgf-x').onclick = close; return; }
+      if (fid === user.uid) { ov.innerHTML = '<div class="pgf-panel"><button class="pgf-x">✕</button><h3>Это ваша ссылка</h3><p class="pgf-sub">Отправьте её другу — самим открывать не нужно.</p><button class="pgf-b" id="pgf-ok">Понятно</button></div>'; ov.querySelector('#pgf-ok').onclick = close; ov.querySelector('.pgf-x').onclick = close; return; }
       let prof = null; try { prof = await backend.profile(fid); } catch (e) {} const name = (prof && prof.displayName) || nm, photo = prof && prof.photoURL; const already = friends.some((f) => f.uid === fid);
       ov.innerHTML = `<div class="pgf-panel"><button class="pgf-x">✕</button><h3>${already ? 'Вы уже друзья' : 'Добавить в друзья?'}</h3><div class="pgf-row" style="border:none">${avatar(name, photo)}<span class="pgf-who"><b>${esc(name)}</b><span>${already ? 'Уже в вашем списке' : 'Сможете вызывать друг друга на партии'}</span></span></div>${already ? '' : '<div class="pgf-acts" style="margin-top:12px"><button class="pgf-b" id="pgf-yes">Добавить</button><button class="pgf-b alt" id="pgf-no">Не сейчас</button></div>'}</div>`;
       ov.querySelector('.pgf-x').onclick = close; const no = ov.querySelector('#pgf-no'); if (no) no.onclick = close;
-      const yes = ov.querySelector('#pgf-yes'); if (yes) yes.onclick = async () => { yes.disabled = true; try { await addFriend(fid, { name, photo }, false); strip(); ov.innerHTML = `<div class="pgf-panel"><button class="pgf-x">✕</button><h3>Готово</h3><p class="pgf-sub">${esc(name)} теперь в ваших друзьях. Ему отправлено уведомление, он сможет добавить вас в ответ.</p><button class="pgf-b" id="pgf-done">Хорошо</button></div>`; ov.querySelector('#pgf-done').onclick = close; ov.querySelector('.pgf-x').onclick = close; } catch (e) { yes.disabled = false; alert('Не удалось добавить друга. Проверьте интернет и попробуйте ещё раз.'); } };
+      const yes = ov.querySelector('#pgf-yes'); if (yes) yes.onclick = async () => { yes.disabled = true; try { await addFriend(fid, { name, photo }, false); strip(); ov.innerHTML = `<div class="pgf-panel"><button class="pgf-x">✕</button><h3>Готово</h3><p class="pgf-sub">${esc(name)} теперь в вашем списке друзей. Мы отправили уведомление, чтобы вас добавили в ответ.</p><button class="pgf-b" id="pgf-done">Хорошо</button></div>`; ov.querySelector('#pgf-done').onclick = close; ov.querySelector('.pgf-x').onclick = close; } catch (e) { yes.disabled = false; alert('Не удалось добавить друга. Проверьте интернет и попробуйте ещё раз.'); } };
     }
     window.addEventListener('pgf-user', () => { if (document.body.contains(ov)) paint(); }); paint();
   }

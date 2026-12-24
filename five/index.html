@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
-<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
-<script src="../shared/pg-daily.js?v=d932af53e2"></script>
+<script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
+<script src="../shared/pg-daily.js?v=369cbe2a69"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
+<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=2">
@@ -133,7 +133,7 @@ html[data-theme="dark"][data-pal="studio"] .card button[id$="-btn"], html[data-t
 html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var(--k-gt); }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -150,7 +150,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <div class="free-bar hidden" id="free-bar"><button data-l="easy" type="button">Знакомые</button><button data-l="hard" type="button">Редкие</button><span id="free-run"></span><button id="free-next" type="button" class="hidden">Следующее слово</button></div>
 <main><div id="grid" aria-label="Поле: шесть попыток по пять букв"></div></main>
 <div id="kb" aria-label="Клавиатура"></div>
-<footer>Версия 2.21.0 · 24 декабря 2026</footer>
+<footer>Версия 2.21.1 · 24 декабря 2026</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="ov hidden" id="end-ov"><div class="card" id="end-card"></div></div>
 <script>
@@ -223,7 +223,7 @@ function render(revealRow) {
   document.querySelectorAll('#kb .key').forEach((b) => { const s = best[b.dataset.k]; b.classList.remove('hit', 'near', 'miss'); if (s != null && s >= 0) b.classList.add(CLS[s]); });
   $('m-daily').classList.toggle('on', mode === 'daily'); $('m-free').classList.toggle('on', mode === 'free');
   const dk = todayKey(), dr = stats.daily.results[dk]; const old = save.daily && save.daily.date !== dk && !save.daily.done && started(save.daily) ? save.daily.date : null;
-  $('daily-sub').textContent = old ? 'не закончено: ' + PGDaily.human(old) : dr != null ? (dr ? `угадано за ${dr}/6 ✓` : 'сегодня не угадано') : 'одно для всех';
+  $('daily-sub').textContent = old ? 'слово за ' + PGDaily.human(old) : dr != null ? (dr ? `угадано за ${dr}/6 ✓` : 'сегодня не угадано') : 'одно для всех';
   $('free-bar').classList.toggle('hidden', mode !== 'free'); const fr = stats.free || {}, lv = save.lv === 'hard' ? 'hard' : 'easy'; document.querySelectorAll('#free-bar [data-l]').forEach((b) => { b.classList.toggle('on', b.dataset.l === lv); b.setAttribute('aria-pressed', b.dataset.l === lv); });
   const next = mode === 'free' && G.done && G.counted; $('free-next').classList.toggle('hidden', !next); $('free-run').classList.toggle('hidden', next); $('free-run').textContent = 'Подряд: ' + (fr.run || 0);
 }

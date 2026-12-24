@@ -41,7 +41,7 @@ html.ny .pg-hero { padding-top:78px; overflow:hidden; } html.ny .pg-hero :is(.ba
   function count() { const e = document.querySelector('.ny-count'); if (e && day !== new Date().toDateString()) { day = new Date().toDateString(); e.innerHTML = countText(); } }
   function on() {
     if (root.classList.contains('ny')) return; root.classList.add('ny'); document.head.appendChild(st);
-    const hh = home && document.querySelector('.home-head'); if (hh) { const c = document.createElement('p'); c.className = 'ny-count'; hh.appendChild(c); day = ''; count(); const t = document.createElement('button'); t.type = 'button'; t.className = 'ny-tree'; t.title = 'С наступающим!'; t.setAttribute('aria-label', 'Новогодняя ёлка: нажмите, чтобы посыпались конфетти'); t.innerHTML = tree(); t.onclick = () => window.PGFx && PGFx(); hh.appendChild(t); }
+    const hh = home && document.querySelector('.home-head'); if (hh) { const c = document.createElement('p'); c.className = 'ny-count'; hh.appendChild(c); day = ''; count(); const t = document.createElement('button'); t.type = 'button'; t.className = 'ny-tree'; t.title = 'С наступающим!'; t.setAttribute('aria-label', 'Новогодняя ёлка: нажмите, чтобы посыпалось конфетти'); t.innerHTML = tree(); t.onclick = () => window.PGFx && PGFx(); hh.appendChild(t); }
     draw();
   }
   function off() { if (!root.classList.contains('ny')) return; root.classList.remove('ny'); st.remove(); document.querySelectorAll('.ny-g, .ny-tree, .ny-count').forEach((e) => e.remove()); }

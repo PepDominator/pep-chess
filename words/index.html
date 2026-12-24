@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
-<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
-<script src="../shared/pg-daily.js?v=d932af53e2"></script>
+<script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
+<script src="../shared/pg-daily.js?v=369cbe2a69"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
+<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
 // Движок «Филворд»: классический филворд (слова-змейки) и «Поиск слов» (слова по прямым линиям,
@@ -307,7 +307,7 @@ table.stats td { border-bottom-color:var(--border); }
 @media (max-width:420px) { .seg:not(.two):not(.three):not(#wpals) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -364,7 +364,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.21.0 · 24 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.21.1 · 24 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -399,7 +399,8 @@ table.stats td { border-bottom-color:var(--border); }
       const p = o.ready || (mode === 'fil' ? WS.generateFil(D, { level: o.level, theme: o.theme, seed, custom }) : WS.generate(D, { level: o.level, theme: o.theme, seed, custom }));
       if (!p) { toast('Не получилось составить сетку, попробуйте ещё раз'); return; }
       p.kind = mode;
-      S = { p, mode, found: [], time: 0, hints: 0, daily: !!o.daily, dateKey: o.daily ? todayKey() : null, secretDone: false, tutorial: !!o.tutorial, list: o.list != null ? o.list : prefs.list };
+      S = { p, mode, found: [], time: 0, hints: 0, daily: !!o.daily, dateKey: o.daily ? o.dateKey || todayKey() : null      /* дата, для которой задание загружено: сутки могли смениться */
+       , secretDone: false, tutorial: !!o.tutorial, list: o.list != null ? o.list : prefs.list };
       openGame(); if (p.mixed) setTimeout(() => toast(`В теме «${p.theme}» мало подходящих слов — добавлено ${p.outside} из других тем`), 400);
     }).catch(() => toast('Не удалось загрузить словарь'));
   }
@@ -407,9 +408,9 @@ table.stats td { border-bottom-color:var(--border); }
   PGDaily.move(LS.save, LS.daily);
   function newDaily() {
     const k = todayKey(); let h = 0; for (const ch of 'filword' + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    PGDaily.get('fw', k).then((ready) => startNew({ mode: 'fil', level: 2, theme: 'Всё', seed: h, daily: true, ready, list: true }), () => toast(PGDaily.LOST, 4000));
+    PGDaily.get('fw', k).then((ready) => startNew({ mode: 'fil', level: 2, theme: 'Всё', seed: h, daily: true, dateKey: k, ready, list: true }), () => toast(PGDaily.LOST, 4000));
   }
-  function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), sv ? sv.time : 0, sv ? 'Филворд дня за ' + PGDaily.human(sv.dateKey) : '', () => resume(LS.daily), newDaily); }
+  function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'words', sv ? 'Филворд дня за ' + PGDaily.human(sv.dateKey) : '', 'm', () => resume(LS.daily), newDaily); }
   const readSave = (k) => { const d = load(k || LS.save, null), P = d && d.p; return P && Array.isArray(P.words) && P.words.length && Array.isArray(d.found) && (!d.mode || MODES[d.mode]) && P.level ? d : null; };      // повреждённое сохранение не показываем
   function resume(k) { const sv = readSave(k); if (!sv) return; loadD().then(() => { S = sv; if (!S.mode) S.mode = S.p.kind || 'line'; openGame(); }); }
   function openGame() {
@@ -604,23 +605,23 @@ table.stats td { border-bottom-color:var(--border); }
         { text: `Найдите слово «<b>${w0.w}</b>»: проведите пальцем от первой буквы через все остальные по порядку. Ошиблись — ведите обратно, буква снимется. Можно и касаниями: нажимайте буквы одну за другой.`, target: () => rect($('bwrap')), avoid: () => rect($('bwrap')), done: () => S.found.includes(0), demo: async (h) => { await h.path(w0.cells.map(cen), (k) => { path = w0.cells.slice(0, k + 1); showSel(path); if (k === w0.cells.length - 1) { tryPath(path); path = []; showSel([]); } }); } },
         { text: 'Найденное слово закрашивается цветом. Не получается — «💡 Подсказка» мигнёт первыми двумя буквами слова. В меню можно скрыть список слов: тогда искать интереснее.', target: () => rect(document.querySelector('.side')), avoid: () => rect($('bwrap')), button: 'Дальше' },
         { text: 'Есть и второй режим — <b>«Поиск слов»</b>: слова идут по прямой, в том числе по диагонали и задом наперёд, а оставшиеся буквы складываются в тайное слово. Выбирайте режим в меню.', target: () => rect($('bwrap')), avoid: () => rect($('bwrap')), button: 'Решить первый филворд' }
-      ], onFinish: () => startNew({ mode: 'fil', level: 1, theme: 'Всё' }), onExit: () => showMenu() });
+      ], onFinish: () => PGUnfinished('words') ? showMenu() : startNew({ mode: 'fil', level: 1, theme: 'Всё' }), onExit: () => showMenu() });
     });
   }
   // ---------- кнопки ----------
   $('new-btn').onclick = () => { prefs.theme = $('theme').value; prefs.list = $('showlist').checked; store(LS.prefs, prefs); if (prefs.level === 6 && prefs.mode === 'line' && prefs.custom.line.R * prefs.custom.line.C > 250) toast('Составляю большую сетку…'); setTimeout(() => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list }), 30); };
   $('theme').onchange = () => { prefs.theme = $('theme').value; store(LS.prefs, prefs); }; $('showlist').onchange = () => { prefs.list = $('showlist').checked; store(LS.prefs, prefs); };
   $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => resume(); $('menu-btn').onclick = showMenu;
-  $('hint-btn').onclick = hint; $('give-btn').onclick = () => { if (confirm('Открыть все слова? Игра не засчитается.')) giveUp(); };
+  $('hint-btn').onclick = hint; $('give-btn').onclick = () => { if (confirm('Открыть все слова? Игра не будет засчитана.')) giveUp(); };
   $('secret-btn').onclick = checkSecret; $('secret').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkSecret(); }); $('secret-show').onclick = () => showSecret(false);
-  $('w-again').onclick = () => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list }); $('w-menu').onclick = showMenu;
+  $('w-again').onclick = () => PGFresh('words', () => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list })); $('w-menu').onclick = showMenu;
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('wordsTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   addEventListener('resize', () => { if (S) { sizeBoard(); render(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   window.addEventListener('storage', (e) => { if ((e.key === LS.stats || e.key === LS.save || e.key === LS.daily) && $('game').classList.contains('hidden')) renderMenu(); });
   const dayBefore = (k) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   if (window.PGRec) PGRec.config({
-    boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'fw_' + tk, title: 'Сегодня', sub: 'Филворд дня · ' + tk }, { id: 'fw_' + yk, title: 'Вчера', sub: 'Филворд дня · ' + yk }]; },
+    boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'fw_' + tk, title: 'Сегодня', sub: 'Филворд дня · ' + PGDaily.human(tk) }, { id: 'fw_' + yk, title: 'Вчера', sub: 'Филворд дня · ' + PGDaily.human(yk) }]; },
     pending: () => { const d = stats.daily, out = [], lim = dayBefore(dayBefore(todayKey())); for (const k of Object.keys(d.results || {})) if (k >= lim && d.hints && d.hints[k] != null) out.push({ id: 'fw_' + k, time: d.results[k] * 1000, hints: d.hints[k] }); return out; },
     local: (id) => { const k = id.slice(3), d = stats.daily; return d && d.results[k] != null && d.hints && d.hints[k] != null ? { time: d.results[k] * 1000, hints: d.hints[k] } : null; } });
   if (window.PGSync) PGSync.mountRow($('sync-row'), true);

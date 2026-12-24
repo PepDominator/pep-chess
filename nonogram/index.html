@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
-<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
-<script src="../shared/pg-daily.js?v=d932af53e2"></script>
+<script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
+<script src="../shared/pg-daily.js?v=369cbe2a69"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
+<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=5">
@@ -138,7 +138,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -2377,7 +2377,7 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.21.0 · 24 декабря 2026';
+const BUILD = '2.21.1 · 24 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
 const LS = { save: 'nonogramSave', daily: 'nonogramDailySave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };
@@ -2617,10 +2617,10 @@ function win() {
   let extra = '', first = false; if (S.daily) { const d = stats.daily; d.hints = d.hints || {}; if (!d.results[S.dateKey]) { first = true; d.hints[S.dateKey] = S.hints; d.results[S.dateKey] = t; PGDaily.streak(d, S.dateKey); } extra = `<br>Серия дней подряд: <b>${d.streak}</b>` + (first ? '<div class="pgr-line" id="pgr-win"></div>' : ''); }
   store(LS.stats, stats); fitView(); draw();
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'win-ov';
-  ov.innerHTML = `<div class="win"><h3>Картинка готова!</h3><div id="win-pic"></div><div class="big-t">${fmt(t)}</div><div class="sub">${S.names && S.names.length > 1 ? 'Получилась картина: ' + S.names.slice(0, 6).join(', ') + (S.names.length > 6 ? ' и ещё ' + (S.names.length - 6) : '') : 'Получилось: <b>' + S.name + '</b>'}<br>${S.C} × ${S.R}${S.level ? ' · ' + LV_NAMES[S.level - 1] : ''}${newBest ? ' — <b>новый рекорд!</b>' : ''} · Подсказок: <b>${S.hints}</b>${extra}</div>
+  ov.innerHTML = `<div class="win"><h3>Картинка готова!</h3><div id="win-pic"></div><div class="big-t">${fmt(t)}</div><div class="sub">${S.names && S.names.length > 1 ? 'На картинке: ' + S.names.slice(0, 6).join(', ') + (S.names.length > 6 ? ' и ещё ' + (S.names.length - 6) : '') : 'Получилось: <b>' + S.name + '</b>'}<br>${S.C} × ${S.R}${S.level ? ' · ' + LV_NAMES[S.level - 1] : ''}${newBest ? ' — <b>новый рекорд!</b>' : ''} · Подсказок: <b>${S.hints}</b>${extra}</div>
     <button class="big" id="w-again">Ещё одну</button><button class="big light" id="w-menu">В меню</button></div>`;
   document.body.appendChild(ov); $('win-pic').appendChild(pictureCanvas());
-  $('w-again').onclick = () => { ov.remove(); startNew(S.daily ? currentOpts() : { rows: S.R, cols: S.C, cat: catFilter(), mode: modeFilter(), level: S.level || prefs.level }); }; $('w-menu').onclick = () => { ov.remove(); showMenu(); };
+  $('w-again').onclick = () => PGFresh('nonogram', () => { ov.remove(); startNew(S.daily ? currentOpts() : { rows: S.R, cols: S.C, cat: catFilter(), mode: modeFilter(), level: S.level || prefs.level }); }); $('w-menu').onclick = () => { ov.remove(); showMenu(); };
   if (window.PGA) PGA.event('nonogram', { rows: S.R, cols: S.C, time: t, hints: S.hints, daily: S.daily, streak: stats.daily.streak, level: S.level || 0, name: String(S.name || '').split(' · ')[0], cat: S.cat || '' });
   if (first && window.PGRec) PGRec.winLine(document.getElementById('pgr-win'), 'jd_' + S.dateKey, { time: t, hints: S.hints });
   if (S.daily && window.PGShare) PGShare.attach(document.getElementById('pgr-win'), { icon: '🧩', title: 'Картинка дня', date: S.dateKey, time: t, hints: S.hints, streak: (() => { try { return stats.daily.streak || 0; } catch (e) { return 0; } })(), path: 'nonogram/' });
@@ -2645,7 +2645,7 @@ const catFilter = () => (['Рисунки', 'Большие', 'Животные'
 const currentOpts = () => ({ rows: prefs.h, cols: prefs.w, cat: catFilter(), mode: modeFilter(), level: prefs.level });
 function openGame() { document.body.classList.add('playing'); $('menu').classList.add('hidden'); $('game').classList.remove('hidden'); $('pause-ov').style.display = S.paused ? 'flex' : 'none'; $('pause-btn').textContent = S.paused ? 'Играть' : 'Пауза'; $('timer').textContent = fmt(S.time); lastTick = performance.now(); readColors(); hover = { r: -1, c: -1 };
   if (S.R * S.C >= 2500 && !S.hintShown && !S.time) { S.hintShown = true; setTimeout(() => toast('Большое поле: Ctrl + колесо или два пальца меняют масштаб, карта в углу помогает не заблудиться'), 600); }
-  $('lv').innerHTML = (S.daily ? 'Картинка дня' : S.C + ' × ' + S.R) + (S.daily ? '<small>' + S.dateKey + '</small>' : (S.level ? '<small>' + LV_NAMES[S.level - 1] + '</small>' : '')); requestAnimationFrame(() => { resize(); fitView(); draw(); }); }
+  $('lv').innerHTML = (S.daily ? 'Картинка дня' : S.C + ' × ' + S.R) + (S.daily ? '<small>' + PGDaily.human(S.dateKey) + '</small>' : (S.level ? '<small>' + LV_NAMES[S.level - 1] + '</small>' : '')); requestAnimationFrame(() => { resize(); fitView(); draw(); }); }
 function showMenu() { if (S && !S.done) persist(); document.body.classList.remove('playing'); $('game').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
 $('menu-btn').onclick = showMenu;
 function catNote() {
@@ -2677,7 +2677,7 @@ $('cat').onchange = () => { prefs.cat = $('cat').value; store(LS.prefs, prefs); 
 document.querySelectorAll('#lv-chips button').forEach((b) => { b.onclick = () => { prefs.level = +b.dataset.l; store(LS.prefs, prefs); renderMenu(); }; });
 $('new-btn').onclick = () => startNew(currentOpts());
 const newDaily = () => { const dk = todayKey(); startNew({ rows: 15, cols: 15, seed: (Number(dk.replace(/-/g, '')) ^ 0x4e6f6e6f) >>> 0, tries: 10, deterministic: true, daily: true, dateKey: dk, level: 3 }); };
-$('daily-btn').onclick = () => { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), sv ? sv.time / 1000 : 0, sv ? 'Картинка дня за ' + PGDaily.human(sv.dateKey) : '', () => resume(LS.daily), newDaily); };
+$('daily-btn').onclick = () => { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'nonogram', sv ? 'Картинка дня за ' + PGDaily.human(sv.dateKey) : '', 'f', () => resume(LS.daily), newDaily); };
 $('resume-btn').onclick = () => { if (!resume()) renderMenu(); };
 window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if (k === 'nonogramStats') stats = readStats(); else if (k === 'nonogramPrefs') { prefs = readPrefs(); if (S) draw(); } if ($('game').classList.contains('hidden')) renderMenu(); });
 if (window.PGSync) PGSync.mountRow($('sync-row'), true);
@@ -2718,14 +2718,14 @@ function startTutorial() {
     { text: 'В четвёртом столбце то же самое: <b>2 2</b>.', target: () => colBox(3), done: () => filled([[0, 3], [1, 3], [3, 3], [4, 3]]), demo: (h) => demoFill(h, [[0, 3], [4, 3]]) },
     { text: 'Вернёмся к первой строке: <b>3</b>. Вторая и четвёртая клетки уже закрашены, а группа <b>одна</b> — значит, клетка между ними тоже закрашена. Закрасьте её.', target: () => rowBox(0), done: () => S.done, praise: 'Картинка готова!', demo: (h) => demoFill(h, [[0, 2]]) },
     { text: 'Получился жучок! 🐞 Так решаются все японские кроссворды: начинайте с линий, где числа занимают почти всю длину, и двигайтесь от них.<br><br>Ещё полезно: <b>правая кнопка мыши</b> или режим <b>«Крестик»</b> ставят крестик; <b>«Подсказка»</b> откроет верную клетку; на телефоне масштаб меняется <b>двумя пальцами</b>.', target: boardBox, button: 'Решить первую головоломку' }
-  ].map((st) => Object.assign({ avoid: boardBox }, st)), onFinish: () => { renderMenu(); startNew({ rows: 10, cols: 10, level: 1, cat: 'Всё' }); }, onExit: () => { if (S && S.tutorial) showMenu(); } }), 350);
+  ].map((st) => Object.assign({ avoid: boardBox }, st)), onFinish: () => { renderMenu(); if (PGUnfinished('nonogram')) { S = null; showMenu(); } else startNew({ rows: 10, cols: 10, level: 1, cat: 'Всё' }); }, onExit: () => { if (S && S.tutorial) showMenu(); } }), 350);
 }
 $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); };
 $('tut-later').onclick = () => { try { localStorage.setItem('ngTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
 /* ---------- PWA и тестовые хуки ---------- */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 if (window.PGRec) PGRec.config({
-  boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'jd_' + tk, title: 'Сегодня', sub: 'Картинка дня · ' + tk }, { id: 'jd_' + yk, title: 'Вчера', sub: 'Картинка дня · ' + yk }]; },
+  boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'jd_' + tk, title: 'Сегодня', sub: 'Картинка дня · ' + PGDaily.human(tk) }, { id: 'jd_' + yk, title: 'Вчера', sub: 'Картинка дня · ' + PGDaily.human(yk) }]; },
   pending: () => { const d = stats.daily, out = [], lim = keyOf(new Date(Date.now() - 14 * 86400000)); for (const k of Object.keys(d.results || {})) if (k >= lim && d.hints && d.hints[k] != null) out.push({ id: 'jd_' + k, time: d.results[k], hints: d.hints[k] }); return out; },
   local: (id) => { const k = id.slice(3), d = stats.daily; return d && d.results[k] != null && d.hints && d.hints[k] != null ? { time: d.results[k], hints: d.hints[k] } : null; } });
 window.__ng = { get S() { return S; }, NG, startNew, resume, undo, redo, hint, check, get prefs() { return prefs; }, get stats() { return stats; }, get view() { return view; }, todayKey, showMenu, setPause, startTutorial, cellBox, NG, fitView, zoomAt, render, metrics, cellAt, blockDone, lineDone, commit, verifyNow: () => (S ? NG.verify(S.R, S.C, S.sol, S.rowC, S.colC, Array.from(S.given).reduce((a, g, i) => (g ? a.concat(i) : a), [])) : null), get size() { return { VW, VH }; } };

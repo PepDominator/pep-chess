@@ -65,12 +65,12 @@ html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;-
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
-    <script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
-<script src="../shared/pg-chat.js?v=e247e19a25"></script>
-<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
-<script src="../shared/pg-friends.js?v=7ab5c42667"></script>
-<script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
+    <script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
+<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
+<script src="../shared/pg-friends.js?v=9c615cd5dc"></script>
+<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-512.png?v=5">
@@ -2420,7 +2420,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 .side-btn.active .king-icon { color:#fff; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -2472,7 +2472,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
                         <input type="range" id="in-time" min="1" max="180" value="10" oninput="updateLabels()">
                     </div>
                     <div class="time-col">
-                        <div class="time-label">Добавление секунд на ход</div>
+                        <div class="time-label">Добавление секунд за ход</div>
                         <div class="time-values">
                             <span class="val-box" id="v-inc">5</span>
                         </div>
@@ -3115,7 +3115,7 @@ function createLive(cfg) {
       const row = document.createElement('div'); row.className = 'lobby-row'; const info = document.createElement('div');
       const t = document.createElement('div'); t.className = 'lobby-t'; t.textContent = nm(w) + ' — ' + nm(b);
       const m = document.createElement('div'); m.className = 'lobby-m'; const cn = cfg.catName(g.timeControl), n = (g.moves || []).length;
-      m.textContent = `${g.timeControl.minutes}+${g.timeControl.inc}${cn ? ' · ' + cn : ''} · ${Math.ceil(n / 2)} ход.`; info.appendChild(t); info.appendChild(m);
+      m.textContent = `${g.timeControl.minutes}+${g.timeControl.inc}${cn ? ' · ' + cn : ''} · ${Math.ceil(n / 2)}-й ход`; info.appendChild(t); info.appendChild(m);
       const bt = document.createElement('button'); bt.textContent = 'Смотреть'; bt.onclick = () => cfg.onWatch(g.id, g); row.appendChild(info); row.appendChild(bt); box.appendChild(row);
     });
   }
@@ -4275,7 +4275,7 @@ function createLive(cfg) {
                 { text: '<b>Рокировка</b> — особый ход: король сдвигается на две клетки к ладье, а ладья перепрыгивает через него. Можно, если король и ладья ещё не ходили. Нажмите на короля, потом на клетку g1.', target: () => tSqs(['e1', 'h1']), done: expect(() => moved() && tutorLast && /[kq]/.test(tutorLast.flags), '4k3/8/8/8/8/8/8/4K2R w K - 0 1'), demo: (h) => tDemo(h, 'e1', 'g1'), enter: pos('4k3/8/8/8/8/8/8/4K2R w K - 0 1') },
                 { text: 'Пешка, дошедшая до последней линии, <b>превращается</b> в другую фигуру — обычно в ферзя. Проведите пешку вперёд.', target: () => tSqs(['b7', 'b8']), done: expect(() => moved() && tutorLast && !!tutorLast.promotion, '4k3/1P6/8/8/8/8/8/4K3 w - - 0 1'), praise: 'Теперь у вас новый ферзь!', demo: (h) => tDemo(h, 'b7', 'b8'), enter: pos('4k3/1P6/8/8/8/8/8/4K3 w - - 0 1') },
                 { text: 'Вы знаете, как ходят все фигуры! 🎉 Есть ещё редкое «взятие на проходе» — о нём в «Правилах». Подсказка: нажмите на фигуру, и игра покажет все клетки, куда она может пойти.', target: tBoard, button: 'Сыграть с компьютером (уровень 1)' }
-            ].map((st) => Object.assign({ avoid: tBoard }, st)), onFinish: () => { tutorMode = false; gameMode = 'bot'; initGame({ userCol: 'w', level: 1, inc: 0, minutes: 10 }); }, onExit: () => { if (tutorMode) { tutorMode = false; location.reload(); } } });
+            ].map((st) => Object.assign({ avoid: tBoard }, st)), onFinish: () => { tutorMode = false; if (curLoad()) { location.reload(); return; } gameMode = 'bot'; initGame({ userCol: 'w', level: 1, inc: 0, minutes: 10 }); }, onExit: () => { if (tutorMode) { tutorMode = false; location.reload(); } } });
         }
         (function chessTutorMenu() {
             const sb = document.getElementById('start-btn'); if (!sb) return;
@@ -4292,6 +4292,7 @@ function createLive(cfg) {
 
         function handleStartClick() {
             if (uiGameMode === 'online') startOnlineGameFlow();
+            else if (curLoad()) PGAsk('Начать новую партию?', 'Прошлая партия с компьютером не доиграна. Новая займёт её место, а прошлая не будет засчитана.', 'Начать новую', () => initGame());
             else initGame();
         }
 
@@ -4758,7 +4759,7 @@ function createLive(cfg) {
         function updateOnlineBanner(data) {
             const banner = document.getElementById('online-banner');
             if (!banner) return;
-            if (identityChanged() && !gameOver) { banner.style.display = 'flex'; banner.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'; return; }
+            if (identityChanged() && !gameOver) { banner.style.display = 'flex'; banner.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; return; }
             if (data.drawOfferBy && data.drawOfferBy !== onlineMyColor && !gameOver) {
                 banner.style.display = 'flex';
                 banner.innerHTML = `<span>Соперник предлагает ничью</span>
@@ -4786,13 +4787,13 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.21.0 · 24 декабря 2026';
+        const BUILD = '2.21.1 · 24 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
-        window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'; } });
+        window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; } });
         function showOnlineSyncError(action, err) {
             console.error(action, err);
-            if (identityChanged()) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'; return; }
+            if (identityChanged()) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; return; }
             const banner = document.getElementById('online-banner');
             if (!banner) return;
             const detail = (err && (err.code || err.message)) ? String(err.code || err.message) : 'неизвестная ошибка';

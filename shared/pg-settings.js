@@ -352,7 +352,18 @@ window.pgInitAppCheck = function (app) {
   window.PGDayBefore = before;
   // Победы в пасьянсах по вариантам: не меньше, чем насчитали достижения. В 2.17.0 запись с другого устройства могла затереть статистику.
   window.PGCardWins = (id, st) => { let c = {}; try { c = JSON.parse(localStorage.getItem('pgAch') || '{}').c || {}; } catch (e) {} const n = (x) => +x || 0, a = id === 'spider' ? { 2: n(c.sp2), 4: n(c.sp4) } : { 3: n(c.kl3) }; a[1] = Math.max(0, n(id === 'spider' ? c.sp : c.kl) - Object.values(a).reduce((x, y) => x + y, 0)); const o = {}; for (const k in a) { const v = ((st || {}).v || {})[k] || {}, w = Math.max(n(v.w), a[k]); o[k] = { w, p: Math.max(n(v.p), w) }; } return o; };
-  const SAVE = { sudoku: 'sudokuSave', crossword: 'crosswordSave', nonogram: 'nonogramSave', words: 'wordsSave', code: 'codeSave' }, NAME = { sudoku: 'Судоку', crossword: 'Кроссворд', nonogram: 'Картинка', words: 'Филворд', code: 'Ключворд' };
+  const SAVE = { sudoku: 'sudokuSave', crossword: 'crosswordSave', nonogram: 'nonogramSave', words: 'wordsSave', code: 'codeSave', klondike: 'klondikeSave', spider: 'spiderSave' };
+  const BUSY = { sudoku: 'Начатое судоку ещё не закончено. Новое займёт его место.', crossword: 'Начатый кроссворд ещё не закончен. Новый займёт его место.', nonogram: 'Начатая головоломка ещё не закончена. Новая займёт её место.', words: 'Начатый филворд ещё не закончен. Новый займёт его место.', code: 'Начатый ключворд ещё не закончен. Новый займёт его место.', klondike: 'Начатый пасьянс ещё не закончен. Новый займёт его место.', spider: 'Начатый пасьянс ещё не закончен. Новый займёт его место.' };
+  // есть ли что терять в сохранении: хоть один ход или больше 20 секунд
+  window.PGDirty = (g, s) => { if (!s) return false; try {
+    if (g === 'klondike' || g === 'spider') return s.mv.length > 0; if ((s.time || 0) > (g === 'words' || g === 'code' ? 20 : 20000)) return true;
+    if (g === 'sudoku') return s.val.join() !== s.puz.join() || s.notes.some(Boolean); if (g === 'crossword') return s.val.some(Boolean); if (g === 'words') return s.found.length > 0 || s.hints > 0; if (g === 'code') return s.ans.filter(Boolean).length > s.p.keys.length;
+    if (g === 'nonogram') { let n = 0; for (const c of s.cells) if (c !== '0') n++; return n > (s.givens || []).length; } } catch (e) {} return true; };
+  window.PGUnfinished = (g) => { try { const s = JSON.parse(localStorage.getItem(SAVE[g]) || 'null'); return !!s && !s.done && window.PGDirty(g, s); } catch (e) { return false; } };
+  // начать обычную партию, но сначала спросить, если она сотрёт незаконченную
+  window.PGFresh = (g, go) => { if (!window.PGUnfinished(g)) return go(); let s = null; try { s = JSON.parse(localStorage.getItem(SAVE[g])); } catch (e) {} window.PGAsk('Начать новую игру?', s && s.mode === 'line' ? 'Начатый поиск слов ещё не закончен. Новый займёт его место.' : BUSY[g], 'Начать', go); };
+  // число и слово к нему: 1 ход, 2 хода, 5 ходов
+  window.PGPl = (n, a, b, c) => { const x = Math.abs(n) % 100, y = x % 10; return y === 1 && x !== 11 ? a : y >= 2 && y <= 4 && (x < 12 || x > 14) ? b : c; };
   // «Новая игра» и «Задание дня» не стирают начатую партию молча; начатое задание дня продолжается с того же места
   window.PGAsk = (title, text, yes, go) => {
     const o = document.createElement('div'); o.className = 'pg-ask'; o.innerHTML = '<div role="dialog" aria-modal="true"><b></b><p></p><div class="bt"><button type="button" class="no">Отмена</button><button type="button" class="go"></button></div></div>';
@@ -361,10 +372,9 @@ window.pgInitAppCheck = function (app) {
   };
   let pass = false;
   document.addEventListener('click', (e) => {
-    const g = document.documentElement.dataset.game, b = e.target.closest && e.target.closest('#new-btn'); if (pass || !b || !SAVE[g]) return;
-    let s = null; try { s = JSON.parse(localStorage.getItem(SAVE[g]) || 'null'); } catch (x) {} const rc = document.getElementById('resume-card'), rb = document.getElementById('resume-btn'); if (!s || !rc || !rb || rc.classList.contains('hidden')) return;
-    if ((s.time || 0) < (g === 'words' || g === 'code' ? 20 : 20000)) return;      // только что начата — терять нечего
-    e.preventDefault(); e.stopPropagation(); window.PGAsk('Начать новую игру?', `Есть начатая партия: ${NAME[g].toLowerCase()}. Новая займёт её место.`, 'Начать новую', () => { pass = true; b.click(); pass = false; });
+    const g = document.documentElement.dataset.game, b = e.target.closest && e.target.closest('#new-btn'); if (pass || !b || !SAVE[g] || g === 'klondike' || g === 'spider') return;
+    const rc = document.getElementById('resume-card'); if (!rc || rc.classList.contains('hidden') || !window.PGUnfinished(g)) return;
+    e.preventDefault(); e.stopPropagation(); window.PGFresh(g, () => { pass = true; b.click(); pass = false; });
   }, true);
   // страница открыта со вчера: меню обновляем, чтобы задание дня было сегодняшним
   const day = today(); document.addEventListener('visibilitychange', () => { const m = document.getElementById('menu'); if (!document.hidden && today() !== day && m && !m.classList.contains('hidden') && !document.querySelector('.ov, .pg-ask')) location.reload(); });

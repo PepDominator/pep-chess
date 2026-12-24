@@ -18,11 +18,11 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
-<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
+<script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
+<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
 // Движок «Сто к одному»: понимание ответа игрока.
@@ -452,7 +452,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 .card.main button { color:#2A2E24; } table.stats td, .flines div { border-bottom-color:var(--border); }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -461,7 +461,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><div><h2>Сто к одному</h2><p>Угадайте самые популярные ответы ста человек</p></div><div data-art="sto"></div></div>
   <div class="content">
     <div class="card main"><div><b>Новая игра</b><small>Простая, двойная и тройная игра, «Игра наоборот» и большая игра на время</small></div><button id="play-btn">Играть</button></div>
-    <div class="card"><div><b>Тренировка</b><small>Вопрос за вопросом без промахов и очков — просто угадывать</small></div><button id="practice-btn">Начать</button></div>
+    <div class="card"><div><b>Тренировка</b><small>Вопрос за вопросом без промахов и очков — просто угадывайте</small></div><button id="practice-btn">Начать</button></div>
     <button class="rec-btn" data-rules="sto" type="button">📖 Правила</button>
     <button class="rec-btn" id="tut-btn" type="button" style="margin-top:-4px">🎓 Обучение: как играть (1 минута)</button>
     <div id="tut-offer" class="card offer hidden"><div><b>Играете впервые?</b><small>Короткое обучение на одном вопросе — 1 минута</small></div><div style="display:flex;gap:6px"><button id="tut-start">Начать</button><button id="tut-later" style="background:none;color:var(--k-mu);border:1px solid var(--k-line)">Не сейчас</button></div></div>
@@ -503,7 +503,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.21.0 · 24 декабря 2026';
+  const VERSION = 'Версия 2.21.1 · 24 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -545,7 +545,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     $('answer-box').classList.remove('hidden'); $('answer').value = ''; $('say').innerHTML = R.rev ? 'Чем реже ответ, тем больше за него очков. Три промаха — и раунд окончен.' : R.practice ? 'Отвечайте сколько угодно. Не получается — откройте ответы.' : 'Назовите ответ. Три промаха — и раунд окончен.';
     renderActs(); renderScore(); setTimeout(() => $('answer').focus(), 60);
   }
-  function renderScore() { const c = G.cur; $('score').innerHTML = G.mode === 'practice' ? `${stats.practice}<small>отгадано</small>` : `${G.total + (c && !c.done ? c.pts : 0)}<small>очков</small>`; }
+  function renderScore() { const c = G.cur; $('score').innerHTML = G.mode === 'practice' ? `${stats.practice}<small>отгадано</small>` : `${G.total + (c && !c.done ? c.pts : 0)}<small>${PGPl(G.total + (c && !c.done ? c.pts : 0), 'очко', 'очка', 'очков')}</small>`; }
   function renderActs() {
     const c = G.cur, a = $('acts');
     if (!c.done) a.innerHTML = c.R.practice ? '<button id="a-give">Показать ответы</button>' : '<button id="a-give">Сдаться</button>';
@@ -574,7 +574,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     c.item.board.forEach((_, i) => { if (!c.open.has(i)) setTimeout(() => { if (G && G.cur === c) reveal(i, true); }, 120 + i * 140); });      // только на своём табло: иначе открылись бы ответы следующего вопроса
     if (G.mode !== 'practice') { G.total += c.pts; G.scores.push([c.R.name, c.pts]); }
     if (c.full) window.PGSfx && PGSfx.play('win');
-    $('say').innerHTML = c.full ? `Всё табло открыто! <b>+${c.pts}</b> очков за раунд` : c.R.practice ? (gaveUp ? 'Вот все ответы.' : '') : `Раунд окончен: <b>${c.pts}</b> очков`;
+    $('say').innerHTML = c.full ? `Всё табло открыто! <b>+${c.pts}</b> ${PGPl(c.pts, 'очко', 'очка', 'очков')} за раунд` : c.R.practice ? (gaveUp ? 'Вот все ответы.' : '') : `Раунд окончен: <b>${c.pts}</b> ${PGPl(c.pts, 'очко', 'очка', 'очков')}`;
     renderScore(); renderActs();
   }
   const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -615,7 +615,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; renderBig();
     if (B.pass === 0) { $('bacts').innerHTML = '<button class="main" id="b-go2">Второй круг</button>'; $('b-go2').onclick = () => bigPass(1); $('bsay').innerHTML = `После первого круга: <b>${B.sum}</b>`; return; }
     const win = B.sum >= 200; G.bigWin = win; if (win) window.PGSfx && PGSfx.play('win'); G.total += B.sum; G.scores.push(['Большая игра', B.sum]);
-    $('bsay').innerHTML = win ? '<b>Победа в большой игре!</b>' : 'До 200 не хватило ' + (200 - B.sum) + ' очков.';
+    $('bsay').innerHTML = win ? '<b>Победа в большой игре!</b>' : 'До 200 не хватило ' + (200 - B.sum) + PGPl(200 - B.sum, ' очка.', ' очков.', ' очков.');
     $('bacts').innerHTML = '<button class="main" id="b-end">Итоги игры</button>'; $('b-end').onclick = finish; renderScore();
   }
   // ---------- итоги ----------

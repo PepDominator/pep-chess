@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
-<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
-<script src="../shared/pg-daily.js?v=d932af53e2"></script>
+<script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
+<script src="../shared/pg-daily.js?v=369cbe2a69"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
+<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=5">
@@ -168,7 +168,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -176,7 +176,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 <div id="menu" class="modal">
   <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><button class="gear" id="open-prefs" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Судоку</h2><p>Обычное 9 × 9 и большое 12&nbsp;×&nbsp;12</p></div><div data-art="sudoku"></div></div>
   <div class="content">
-    <div id="resume-card" class="card hidden"><div><b>Продолжить партию</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
+    <div id="resume-card" class="card hidden"><div><b>Продолжить судоку</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div id="daily-card" class="card"><div><b>Судоку дня</b><small id="daily-info"></small></div><button id="daily-btn">Играть</button></div>
     <button class="rec-btn" id="pgr-btn" type="button">🏆 Таблица рекордов</button>
     <button class="rec-btn" data-rules="sudoku" type="button" style="margin-top:-8px">📖 Правила и советы</button>
@@ -359,7 +359,7 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12 } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12 };')();      // 9×9 и 12×12
-const BUILD = '2.21.0 · 24 декабря 2026';
+const BUILD = '2.21.1 · 24 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const LS = { save: 'sudokuSave', daily: 'sudokuDailySave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };
@@ -435,7 +435,7 @@ async function startNew(diff, daily, size) {
 
 /* ---------- сохранение ---------- */
 function persist() { if (!S || S.done || S.tutorial) return; store(slot(S), { v: 1, size: S.size || 9, diff: S.diff, daily: S.daily, dateKey: S.dateKey, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints }); }
-function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), sv ? sv.time / 1000 : 0, sv ? 'Судоку дня за ' + PGDaily.human(sv.dateKey) : '', () => resume(LS.daily), () => startNew('medium', true)); }
+function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'sudoku', sv ? 'Судоку дня за ' + PGDaily.human(sv.dateKey) : '', 'n', () => resume(LS.daily), () => startNew('medium', true)); }
 function resume(k) {
   const d = readSave(k); if (!d) return false;
   S = Object.assign({ size: 9, sel: -1, notesMode: false, hist: [], redo: [], paused: false, done: false, checked: false }, d); openGame(); return true;
@@ -501,10 +501,10 @@ function win() {
   }
   store(LS.stats, stats);
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'win-ov';
-  ov.innerHTML = `<div class="win"><h3>Готово!</h3><div class="big-t">${fmt(t)}</div><div class="sub">${S.daily ? 'Судоку дня' : DIFF[S.diff] + (S.size === 12 ? ' · 12×12' : '')} решено${stats.best[sk] === t ? ' — <b>новый рекорд!</b>' : ''}<br>Ошибок: <b>${S.mistakes}</b> · Подсказок: <b>${S.hints}</b>${extra}</div>
-    <button class="big" id="w-again">${S.daily ? 'Новая игра' : 'Ещё одну (' + DIFF[S.diff] + ')'}</button><button class="big light" id="w-menu">В меню</button></div>`;
+  ov.innerHTML = `<div class="win"><h3>Готово!</h3><div class="big-t">${fmt(t)}</div><div class="sub">${S.daily ? 'Судоку дня решено' : 'Судоку решено · ' + DIFF[S.diff] + (S.size === 12 ? ' · 12×12' : '')}${stats.best[sk] === t ? ' — <b>новый рекорд!</b>' : ''}<br>Ошибок: <b>${S.mistakes}</b> · Подсказок: <b>${S.hints}</b>${extra}</div>
+    <button class="big" id="w-again">${S.daily ? 'Новая игра' : 'Ещё одно (' + DIFF[S.diff].toLowerCase() + ')'}</button><button class="big light" id="w-menu">В меню</button></div>`;
   document.body.appendChild(ov);
-  $('w-again').onclick = () => { ov.remove(); startNew(S.daily ? level : S.diff, false, S.daily ? menuSize : S.size); }; $('w-menu').onclick = () => { ov.remove(); showMenu(); };
+  $('w-again').onclick = () => PGFresh('sudoku', () => { ov.remove(); startNew(S.daily ? level : S.diff, false, S.daily ? menuSize : S.size); }); $('w-menu').onclick = () => { ov.remove(); showMenu(); };
   if (window.PGA) PGA.event('sudoku', { size: S.size || 9, diff: S.diff, time: t, hints: S.hints, mistakes: S.mistakes, daily: S.daily, streak: stats.daily.streak });
   if (firstDaily && window.PGRec) PGRec.winLine(document.getElementById('pgr-win'), 'sd_' + S.dateKey, { time: t, hints: S.hints });
   if (S.daily && window.PGShare) PGShare.attach(document.getElementById('pgr-win'), { icon: '🔢', title: 'Судоку дня', date: S.dateKey, time: t, hints: S.hints, streak: (() => { try { return stats.daily.streak || 0; } catch (e) { return 0; } })(), path: 'sudoku/' });
@@ -524,7 +524,7 @@ function render() {
     const nodes = el.lastChild.children, m = v || !prefs.showNotes ? 0 : S.notes[i]; for (let k = 0; k < nodes.length; k++) nodes[k].textContent = (m >> k) & 1 ? k + 1 : '';
   }
   $('mist').textContent = S.mistakes; $('hints').textContent = S.hints; $('left-n').textContent = left;
-  $('lv').innerHTML = (S.daily ? 'Судоку дня' : DIFF[S.diff] + (S.size === 12 ? ' · 12×12' : '')) + (S.daily ? '<small>' + S.dateKey + '</small>' : '');
+  $('lv').innerHTML = (S.daily ? 'Судоку дня' : DIFF[S.diff] + (S.size === 12 ? ' · 12×12' : '')) + (S.daily ? '<small>' + PGDaily.human(S.dateKey) + '</small>' : '');
   $('t-notes').classList.toggle('on', S.notesMode); $('notes-state').textContent = S.notesMode ? 'вкл' : 'выкл'; $('pad').classList.toggle('notes', S.notesMode);
   const any = S.notes.some((m, i) => m && !S.val[i]); $('view-i').textContent = prefs.showNotes ? '👁' : '🙈'; $('view-t').textContent = prefs.showNotes ? 'Скрыть заметки' : 'Показать заметки' + (any ? ' •' : ''); $('t-view').classList.toggle('on', !prefs.showNotes);
   $('t-undo').disabled = !S.hist.length; $('t-redo').disabled = !S.redo.length;
@@ -608,7 +608,7 @@ $('open-prefs').onclick = () => {
 /* ---------- PWA и тестовые хуки ---------- */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 if (window.PGRec) PGRec.config({
-  boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'sd_' + tk, title: 'Сегодня', sub: 'Судоку дня · ' + tk }, { id: 'sd_' + yk, title: 'Вчера', sub: 'Судоку дня · ' + yk }]; },
+  boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'sd_' + tk, title: 'Сегодня', sub: 'Судоку дня · ' + PGDaily.human(tk) }, { id: 'sd_' + yk, title: 'Вчера', sub: 'Судоку дня · ' + PGDaily.human(yk) }]; },
   pending: () => { const d = stats.daily, out = [], lim = keyOf(new Date(Date.now() - 14 * 86400000)); for (const k of Object.keys(d.results || {})) if (k >= lim && d.hints && d.hints[k] != null) out.push({ id: 'sd_' + k, time: d.results[k], hints: d.hints[k] }); return out; },
   local: (id) => { const k = id.slice(3), d = stats.daily; return d && d.results[k] != null && d.hints && d.hints[k] != null ? { time: d.results[k], hints: d.hints[k] } : null; } });
 
@@ -645,18 +645,18 @@ function startTutorial() {
   const listOf = (u) => [...new Set(u.map(okVal).filter(Boolean))].sort().join(', ');
   setTimeout(() => window.PGTutor && PGTutor.run({ id: 'sudoku', title: 'Обучение судоку', steps: [
     { text: 'Судоку — поле 9 × 9 из девяти квадратов 3 × 3. Правило всего одно: в каждой <b>строке</b>, каждом <b>столбце</b> и каждом <b>квадрате 3 × 3</b> цифры от 1 до 9 стоят ровно по одному разу. Угадывать никогда не нужно — у каждой цифры есть причина.', target: grid, button: 'Понятно' },
-    { text: 'Начнём с простого. В первой <b>строке</b> не хватает одной цифры. Какой из 1–9 там нет? Нажмите на пустую клетку, потом на цифру внизу.', target: () => unionRect(cellsAt(rowIdx(0))), done: () => S.val[4] === S.sol[4], demo: (h) => demoDigit(h, 4, S.sol[4]) },
+    { text: 'Начнём с простого. В первой <b>строке</b> не хватает одной цифры. Какой цифры от 1 до 9 там нет? Нажмите на пустую клетку, потом на цифру внизу.', target: () => unionRect(cellsAt(rowIdx(0))), done: () => S.val[4] === S.sol[4], demo: (h) => demoDigit(h, 4, S.sol[4]) },
     { text: 'То же самое в последнем <b>столбце</b>: одна пустая клетка.', target: () => unionRect(cellsAt(colIdx(8))), done: () => S.val[53] === S.sol[53], demo: (h) => demoDigit(h, 53, S.sol[53]) },
     { text: 'И в <b>квадрате</b> слева внизу.', target: () => unionRect(cellsAt(boxIdx(6))), done: () => S.val[64] === S.sol[64], demo: (h) => demoDigit(h, 64, S.sol[64]) },
     { text: `Теперь главный приём — <b>«куда встанет цифра»</b>. В ${BOX_NAMES[hb]} квадрате нет цифры <b>${hd}</b>. Жёлтой рамкой отмечены все ${hd} на поле: каждая <b>запрещает</b> ${hd} в своей строке и своём столбце. Заштрихованные клетки квадрата закрыты. Куда остаётся поставить ${hd}?`, target: () => unionRect(cellsAt(boxIdx(hb))), enter: () => tutMarks(hd, hb), done: () => S.val[ht] === hd, praise: 'Верно — это единственная свободная клетка для этой цифры!', demo: (h) => demoDigit(h, ht, hd) },
     { text: '', target: () => unionRect(cellsAt(rowIdx(nr).concat(colIdx(nc), boxIdx(nb)))), enter: () => { clearTutMarks(); const b = document.querySelector('#pgt .pgt-t'); if (b) b.innerHTML = `Второй приём — <b>«что подходит в клетку»</b>. Посмотрите на клетку на пересечении подсвеченных строки и столбца. В её строке уже есть: ${listOf(rowIdx(nr))}. В столбце: ${listOf(colIdx(nc))}. В квадрате: ${listOf(boxIdx(nb))}. Какой цифры нет нигде? Её и ставьте.`; select(N); }, done: () => S.val[N] === S.sol[N], demo: (h) => demoDigit(h, N, S.sol[N]) },
-    { text: '', target: () => rectOf(cells[P]), enter: () => { select(P); const b = document.querySelector('#pgt .pgt-t'); if (b) b.innerHTML = `А вот здесь точно сказать нельзя: в выделенную клетку подходят <b>две</b> цифры — ${candsOf(P).join(' и ')}. <b>Не угадывайте!</b> Включите «Писать заметки» и отметьте обе цифры маленькими — это напоминание себе.`; }, done: () => candsOf(P).every((d) => S.notes[P] & (1 << (d - 1))), demo: async (h) => { await h.path([centerOf($('t-notes')), centerOf(cells[P])].concat(candsOf(P).map((d) => centerOf(padBtn(d)))), (k) => { if (k === 0 && !S.notesMode) toggleNotes(); if (k === 1) select(P); if (k >= 2) setDigit(candsOf(P)[k - 2]); }); } },
-    { text: '', target: () => unionRect([cells[M], cells[P]]), enter: () => { if (S.notesMode) toggleNotes(); select(M); const b = document.querySelector('#pgt .pgt-t'); if (b) b.innerHTML = `Выключите заметки (уже выключены). Посмотрите на соседнюю клетку: ${why(M)}. Поставьте её.`; }, done: () => S.val[M] === S.sol[M], demo: (h) => demoDigit(h, M, S.sol[M]) },
-    { text: `Видите? Цифра ${S.sol[M] || ''} теперь стоит рядом, значит в заметке у первой клетки она больше не подходит. Осталась одна цифра — теперь её можно ставить <b>уверенно</b>. Так заметки помогают распутывать сложные места без угадывания.`, target: () => rectOf(cells[P]), enter: () => { select(P); }, done: () => S.val[P] === S.sol[P], demo: (h) => demoDigit(h, P, S.sol[P]) },
+    { text: '', target: () => rectOf(cells[P]), enter: () => { select(P); const b = document.querySelector('#pgt .pgt-t'); if (b) b.innerHTML = `А вот здесь точно сказать нельзя: в выделенную клетку подходят <b>две</b> цифры — ${candsOf(P).join(' и ')}. <b>Не угадывайте!</b> Включите «Заметки» и отметьте обе цифры маленькими — это напоминание себе.`; }, done: () => candsOf(P).every((d) => S.notes[P] & (1 << (d - 1))), demo: async (h) => { await h.path([centerOf($('t-notes')), centerOf(cells[P])].concat(candsOf(P).map((d) => centerOf(padBtn(d)))), (k) => { if (k === 0 && !S.notesMode) toggleNotes(); if (k === 1) select(P); if (k >= 2) setDigit(candsOf(P)[k - 2]); }); } },
+    { text: '', target: () => unionRect([cells[M], cells[P]]), enter: () => { if (S.notesMode) toggleNotes(); select(M); const b = document.querySelector('#pgt .pgt-t'); if (b) b.innerHTML = `Режим заметок мы уже выключили. Посмотрите на соседнюю клетку: ${why(M)}. Поставьте эту цифру.`; }, done: () => S.val[M] === S.sol[M], demo: (h) => demoDigit(h, M, S.sol[M]) },
+    { text: `Видите? Цифра ${S.sol[M] || ''} теперь стоит рядом, значит, в заметке у первой клетки она больше не подходит. Осталась одна цифра — теперь её можно ставить <b>уверенно</b>. Так заметки помогают распутывать сложные места без угадывания.`, target: () => rectOf(cells[P]), enter: () => { select(P); }, done: () => S.val[P] === S.sol[P], demo: (h) => demoDigit(h, P, S.sol[P]) },
     { text: 'Запомните порядок рассуждения: 1) ищите строку, столбец или квадрат, где не хватает одной-двух цифр; 2) для каждой недостающей цифры смотрите, <b>куда она может встать</b>; 3) для трудной клетки считайте, <b>что в неё подходит</b>; 4) если вариантов два — пишите заметки и возвращайтесь позже. Неверная цифра краснеет. Кнопка «Подсказка» всегда показывает следующий <b>логичный</b> ход.', target: grid, button: 'Понятно' },
     { text: 'Ваш черёд: решите оставшиеся клетки сами. Для каждой есть причина — используйте два приёма. Застряли — нажмите «Подсказка» или «👆 Покажи».', target: grid, done: () => S.done, praise: 'Судоку решено без угадывания!', demo: async (h) => { if (S.notesMode) toggleNotes(); const st = SDK.nextStep(S.val.map((v, k) => (v === S.sol[k] ? v : 0))); if (st) await demoDigit(h, st.i, st.d); } },
     { text: 'Готово! 🎉 Теперь вы решаете судоку как опытные игроки: только рассуждением. На лёгком уровне хватает этих двух приёмов, на трудных чаще помогают заметки и кнопка «Все заметки».', target: grid, button: 'Решить первое судоку (лёгкое)' }
-  ].map((st) => Object.assign({ avoid: keep, clear: () => [rectOf($('pad')), rectOf($('t-notes').parentElement)] }, st)), onFinish: () => { clearTutMarks(); startNew('easy', false); }, onExit: () => { clearTutMarks(); if (S && S.tutorial) { S = null; showMenu(); } } }), 300);
+  ].map((st) => Object.assign({ avoid: keep, clear: () => [rectOf($('pad')), rectOf($('t-notes').parentElement)] }, st)), onFinish: () => { clearTutMarks(); if (PGUnfinished('sudoku')) { S = null; showMenu(); } else startNew('easy', false); }, onExit: () => { clearTutMarks(); if (S && S.tutorial) { S = null; showMenu(); } } }), 300);
 }
 $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); };
 $('tut-later').onclick = () => { try { localStorage.setItem('sdTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };

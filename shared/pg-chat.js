@@ -2,7 +2,7 @@
 // Встраивается в боковую панель партии: над списком ходов появляется строка «💬 Чат», а при открытии чат занимает место списка ходов.
 (function () {
   if (window.PGChat) return;
-  const QUICK = ['Удачи!', 'Хорошая игра', 'Спасибо', 'Ничья?', 'Ой, зевнул', '👍'];
+  const QUICK = ['Удачи!', 'Хорошая игра', 'Спасибо', 'Ничья?', 'Ой, зевок!', '👍'];
   let cfg = null, unsub = null, msgs = [], open = false, unread = 0, lastSent = 0, first = true, bar = null, panel = null, styled = false;
   const css = `
 #pgc-bar { display:flex; justify-content:flex-end; padding:5px 12px; background:var(--k-surf); border-top:1px solid var(--k-line); border-bottom:1px solid var(--k-line); flex-shrink:0; }

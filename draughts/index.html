@@ -74,12 +74,12 @@ html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <script>window.PG_DRAUGHTS = true;</script>
-<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
-<script src="../shared/pg-chat.js?v=e247e19a25"></script>
-<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
-<script src="../shared/pg-friends.js?v=7ab5c42667"></script>
-<script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
+<script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
+<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
+<script src="../shared/pg-friends.js?v=9c615cd5dc"></script>
+<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=5">
@@ -280,7 +280,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 @media (max-width:480px) { .acc-bar { padding-top:42px; } }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=250e85adaf">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -1017,7 +1017,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.21.0 · 24 декабря 2026';
+const BUILD = '2.21.1 · 24 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1077,7 +1077,7 @@ function createLive(cfg) {
       const row = document.createElement('div'); row.className = 'lobby-row'; const info = document.createElement('div');
       const t = document.createElement('div'); t.className = 'lobby-t'; t.textContent = nm(w) + ' — ' + nm(b);
       const m = document.createElement('div'); m.className = 'lobby-m'; const cn = cfg.catName(g.timeControl), n = (g.moves || []).length;
-      m.textContent = `${g.timeControl.minutes}+${g.timeControl.inc}${cn ? ' · ' + cn : ''} · ${Math.ceil(n / 2)} ход.`; info.appendChild(t); info.appendChild(m);
+      m.textContent = `${g.timeControl.minutes}+${g.timeControl.inc}${cn ? ' · ' + cn : ''} · ${Math.ceil(n / 2)}-й ход`; info.appendChild(t); info.appendChild(m);
       const bt = document.createElement('button'); bt.textContent = 'Смотреть'; bt.onclick = () => cfg.onWatch(g.id, g); row.appendChild(info); row.appendChild(bt); box.appendChild(row);
     });
   }
@@ -1632,7 +1632,7 @@ function summaryHtml() {
   const row = (c, name) => {
     let n = [0, 0, 0, 0], sum = 0, cnt = 0;
     for (let i = 0; i < positions.length - 1; i++) if (colorAt(i) === c && ana.loss[i] != null) { n[ana.marks[i] || 0]++; sum += Math.min(ana.loss[i], 3); cnt++; }
-    return `<b>${name}:</b> неточностей ${n[1]} · ошибок ${n[2]} · грубых ${n[3]} · средняя потеря ${(cnt ? sum / cnt : 0).toFixed(2)}`;
+    return `<b>${name}:</b> неточностей ${n[1]} · ошибок ${n[2]} · грубых ошибок ${n[3]} · средняя потеря ${(cnt ? sum / cnt : 0).toFixed(2)}`;
   };
   return row('w', 'Белые') + '<br>' + row('b', 'Чёрные');
 }
@@ -1846,7 +1846,7 @@ function toMenu() {
   stopClock(); gameOver = true; leaveOnline(); dropAna(); stopSearch();
   ['game', 'history'].forEach((id) => show(id, false)); show('setup', true); showView('config'); paintMenu();
 }
-$('start-btn').onclick = () => (uiMode === 'online' ? createOnline() : startGame({ mode: 'bot' }));
+$('start-btn').onclick = () => (uiMode === 'online' ? createOnline() : curLoad() ? PGAsk('Начать новую партию?', 'Прошлая партия с компьютером не доиграна. Новая займёт её место, а прошлая не будет засчитана.', 'Начать новую', () => startGame({ mode: 'bot' })) : startGame({ mode: 'bot' }));
 // Выход из просмотра партии: туда, откуда пришли (профиль в общем меню / список партий / меню игры)
 function leaveReplay() {
   if (replayFrom === 'profile') { location.replace('../?profile=1'); return; }
@@ -1935,7 +1935,7 @@ function renderHistory(list, emptyText) {
     const d = document.createElement('div'); d.className = 'h-item';
     const dt = new Date(rec.date).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const who = rec.opponent ? `против ${escH(rec.opponent)} (по сети)` : `уровень ${escH(rec.level)}`;      // имя соперника приходит по сети — только экранированным
-    d.innerHTML = `<div class="h-dot ${rec.result}"></div><div><div>${escH(rec.resultText)}</div><div class="h-meta">${dt} · вы играли ${rec.userColor === 'w' ? 'белыми' : 'чёрными'} · ${who} · ${rec.shown.length} ходов</div></div>`;
+    d.innerHTML = `<div class="h-dot ${rec.result}"></div><div><div>${escH(rec.resultText)}</div><div class="h-meta">${dt} · вы играли ${rec.userColor === 'w' ? 'белыми' : 'чёрными'} · ${who} · ${rec.shown.length} ${PGPl(rec.shown.length, 'ход', 'хода', 'ходов')}</div></div>`;
     d.onclick = () => viewRecord(rec, { from: 'history' }); box.appendChild(d);
   });
 }
@@ -2000,7 +2000,7 @@ function waitOnline() {
 function showView(v) { show('v-config', v === 'config'); show('v-wait', v === 'wait'); show('v-invite', v === 'invite'); }
 // Если личность игрока в базе (кто создал/занял партию) не совпадает с текущим входом — правила отклонят любую запись, и это нужно сказать прямо.
 function identityChanged() { const o = OD(); return !!(online && online.started && online.authUid && o && o.authUid && o.authUid !== online.authUid); }
-window.addEventListener('od-auth', () => { if (identityChanged() && !gameOver) showBanner('<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'); });
+window.addEventListener('od-auth', () => { if (identityChanged() && !gameOver) showBanner('<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'); });
 // Диагностика отказа базы: показываем, кто мы, кто хозяин/гость партии и кто должен ходить по правилам.
 async function explainDenied() {
   try {
@@ -2012,7 +2012,7 @@ async function explainDenied() {
 }
 function onlineError(action, err) {
   console.error(action, err);
-  if (identityChanged()) { showBanner('<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'); return; }
+  if (identityChanged()) { showBanner('<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'); return; }
   const base = `Не удалось ${action}: ${(err && (err.code || err.message)) || 'ошибка сети'}`;
   showBanner(`<span style="color:var(--k-rt)">${base}</span>`);
   if (err && err.code === 'permission-denied') explainDenied().then((x) => { if (x) showBanner(`<span style="color:var(--k-rt)">${base}${x}</span>`); });
@@ -2078,7 +2078,7 @@ async function joinGameNow(id, name) {
   if (!pre || pre.status !== 'waiting') { showView('config'); return menuError('Эта игра уже началась или завершилась.'); }
   const key = pre.timeControl ? ratingKeyFor(rkGame(pre.variant), pre.timeControl.minutes, pre.timeControl.inc) : null;
   const guestRating = u && key ? await OD().getRating(u.uid, key).catch(() => null) : null;
-  let res; try { res = await OD().joinGame(id, name, u ? u.uid : null, guestRating, authUid, !!(u && PGS.get().showGames !== false)); } catch (e) { console.error(e); showView('config'); return menuError('Не удалось присоединиться — возможно, игру уже заняли.'); }
+  let res; try { res = await OD().joinGame(id, name, u ? u.uid : null, guestRating, authUid, !!(u && PGS.get().showGames !== false)); } catch (e) { console.error(e); showView('config'); return menuError('Не удалось присоединиться — возможно, к игре уже присоединился кто-то другой.'); }
   if (!res.ok) { showView('config'); return menuError('Эта игра уже началась или завершилась.'); }
   leaveOnline();
   online = { role: 'guest', authUid, myRating: guestRating, last: null, id, myColor: res.data.hostColor === 'w' ? 'b' : 'w', host: false, started: false, syncing: false, pending: null, suppress: false, oppName: null, tc: res.data.timeControl };
@@ -2205,7 +2205,7 @@ function afterRemote(data) {
   }
   if (data.rematch && data.rematch.id && data.rematch.by !== userColor && gameOver && online.rematchSeen !== data.rematch.id) { online.rematchSeen = data.rematch.id; showRematchInvite(data.rematch.id); }
   if (gameOver) return;
-  if (identityChanged()) { showBanner('<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'); return; }
+  if (identityChanged()) { showBanner('<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'); return; }
   if (data.drawOfferBy && data.drawOfferBy !== userColor) {
     showBanner('<span>Соперник предлагает ничью</span><span><button class="ok" id="b-ok">Принять</button> <button class="no" id="b-no">Отклонить</button></span>',
       () => OD().sendResult(online.id, { winner: 'draw', reason: 'draw-agree' }).catch((e) => onlineError('принять ничью', e)),
@@ -2324,7 +2324,7 @@ function startTutor(v) {
     { text: '<b>Дамка</b> ходит по диагонали <b>на любое число клеток</b>, вперёд и назад. Сделайте дамкой ход подальше — хотя бы через две клетки.', target: boardBox, done: () => moved() && tutor.last && Math.abs(tutor.last.finalRow - tutor.last.fromRow) >= 2, demo: (h) => demoMove(h, (m) => Math.abs(m.finalRow - m.fromRow) >= 3), enter: pos([[9, 0, 'w', 1], [0, 9, 'b']]) },
     { text: 'Дамка бьёт <b>издалека</b> и может остановиться на любой свободной клетке за побитой шашкой. Побейте чёрную шашку дамкой.', target: () => sqsBox([[9, 0], [5, 4], [4, 5]]), done: () => took(1), demo: (h) => demoMove(h, (m) => m.captures.length), enter: pos([[9, 0, 'w', 1], [5, 4, 'b'], [0, 1, 'b']]) },
     { text: 'Вы знаете все правила! 🎉 Выигрывает тот, кто <b>забрал или запер</b> все шашки соперника. Если ошибётесь с ходом, игра подскажет, что нужно бить.', target: boardBox, button: 'Сыграть с компьютером (уровень 1)' }
-  ].map((st) => Object.assign({ avoid: boardBox }, st)), onFinish: () => { tutor = null; startGame({ mode: 'bot', level: 1 }); }, onExit: () => { if (tutor) { tutor = null; toMenu(); } } });
+  ].map((st) => Object.assign({ avoid: boardBox }, st)), onFinish: () => { tutor = null; if (curLoad()) toMenu(); else startGame({ mode: 'bot', level: 1 }); }, onExit: () => { if (tutor) { tutor = null; toMenu(); } } });
 }
 // ---- урок русских шашек (доска 8×8: строка 0 — сторона чёрных, a1 = строка 7, столбец 0) ----
 function runTutorRu(pos, moved, took) {
@@ -2339,7 +2339,7 @@ function runTutorRu(pos, moved, took) {
     { text: '<b>Дамка</b> ходит по диагонали <b>на любое число клеток</b>, вперёд и назад. Сделайте дамкой ход подальше — хотя бы через две клетки.', target: boardBox, done: () => moved() && tutor.last && Math.abs(tutor.last.finalRow - tutor.last.fromRow) >= 2, demo: (h) => demoMove(h, (m) => Math.abs(m.finalRow - m.fromRow) >= 3), enter: pos([[7, 0, 'w', 1], [0, 1, 'b']]) },
     { text: 'Дамка бьёт <b>издалека</b> и может встать на любую свободную клетку за побитой шашкой. Побейте чёрную шашку дамкой.', target: () => sqsBox([[7, 0], [4, 3], [3, 4]]), done: () => took(1), demo: (h) => demoMove(h, (m) => m.captures.length), enter: pos([[7, 0, 'w', 1], [4, 3, 'b'], [0, 1, 'b']]) },
     { text: 'Вы знаете все правила! 🎉 Выигрывает тот, кто <b>забрал или запер</b> все шашки соперника. Если ошибётесь с ходом, игра подскажет, что нужно бить.', target: boardBox, button: 'Сыграть с компьютером (уровень 1)' }
-  ].map((st) => Object.assign({ avoid: boardBox }, st)), onFinish: () => { tutor = null; settings.variant = 'ru'; saveSettings(); startGame({ mode: 'bot', level: 1 }); }, onExit: () => { if (tutor) { tutor = null; toMenu(); } } });
+  ].map((st) => Object.assign({ avoid: boardBox }, st)), onFinish: () => { tutor = null; settings.variant = 'ru'; saveSettings(); if (curLoad()) toMenu(); else startGame({ mode: 'bot', level: 1 }); }, onExit: () => { if (tutor) { tutor = null; toMenu(); } } });
 }
 (function tutorMenu() {
   const sb = $('start-btn'); if (!sb) return; const b = document.createElement('button'); b.className = 'rec-btn'; b.id = 'tut-btn'; b.type = 'button'; b.textContent = '🎓 Обучение: правила за 3 минуты'; b.onclick = () => startTutor(settings.variant); sb.insertAdjacentElement('afterend', b);

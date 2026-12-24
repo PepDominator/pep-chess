@@ -9,6 +9,7 @@
   const before = (k) => { const [y, m, d] = k.split('-').map(Number); return key(new Date(y, m - 1, d - 1)); };
   const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const human = (k) => { const [, m, d] = k.split('-').map(Number); return d + ' ' + MON[m - 1]; };
+  const week = (w) => { const [y, m, d] = monday(w).split('-').map(Number), a = new Date(y, m - 1, d), b = new Date(y, m - 1, d + 6); return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MON[b.getMonth()]}` : `${a.getDate()} ${MON[a.getMonth()]} — ${b.getDate()} ${MON[b.getMonth()]}`; };
   // понедельник недели «2026-W53»: по нему выбирается файл месяца
   const monday = (w) => { const [y, n] = w.split('-W').map(Number), j = new Date(y, 0, 4); return key(new Date(y, 0, 4 - ((j.getDay() + 6) % 7) + (n - 1) * 7)); };
   const files = {};
@@ -28,15 +29,15 @@
   };
   UNPACK.cw = UNPACK.cd;
   const D = {
-    today, before, human, monday,
+    today, before, human, week, monday,
     // задание вида kind (cd — кроссворд дня, cw — недели, fw — филворд, kw — ключворд, sd — судоку, jd — картинка).
     // null — готового на эту дату нет (после 2028 года), игра составит его сама; ошибка — не удалось загрузить.
     async get(kind, k) {
       const day = kind === 'cw' ? monday(k) : k; if (day < FROM || day > TO) return null;
       const o = await file(url(day.slice(0, 7), kind === 'cd' || kind === 'cw')), p = o[kind] && o[kind][k]; return p ? UNPACK[kind](p) : null;
     },
-    // заранее берём файлы этого и следующего месяца — чтобы задания открывались без интернета
-    prefetch(cross) { const d = new Date(), n = new Date(d.getFullYear(), d.getMonth() + 1, 1), go = () => { for (const x of [d, n]) { const k = key(x); if (k >= FROM && k <= TO) file(url(k.slice(0, 7), cross)).catch(() => {}); } }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500); },
+    // заранее берём файлы этого и следующего месяца, а также месяца, в котором началась неделя (суперкроссворд лежит там), — чтобы задания открывались без интернета
+    prefetch(cross) { const d = new Date(), n = new Date(d.getFullYear(), d.getMonth() + 1, 1), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)), go = () => { for (const x of cross ? [m, d, n] : [d, n]) { const k = key(x); if (k >= FROM && k <= TO) file(url(k.slice(0, 7), cross)).catch(() => {}); } }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500); },
     LOST: 'Не удалось загрузить задание. Подключитесь к интернету и попробуйте ещё раз',
     // раньше задание дня лежало в общем сохранении — переносим в своё
     move(save, daily) { try { const s = localStorage.getItem(save), o = s && JSON.parse(s); const dated = (x) => /^\d{4}-\d\d-\d\d$/.test(x.dateKey || ''); if (o && o.daily) { if (dated(o) && !localStorage.getItem(daily)) localStorage.setItem(daily, s); localStorage.removeItem(save); }
@@ -46,8 +47,11 @@
       if (!d.last || k > d.last) { d.streak = d.last === before(k) ? (d.streak || 0) + 1 : 1; d.last = k; return; }
       let n = 0, c = d.last; while (d.results[c] != null && !(zeroIsLoss && !d.results[c])) { n++; c = before(c); } d.streak = Math.max(d.streak || 0, n);
     },
-    // кнопка задания дня: начатое сегодняшнее продолжается, незаконченное старое не стирается без вопроса
-    start(sv, k, cur, time, what, resume, begin) { if (sv && sv[k] === cur) return resume(); if (sv && time > 20 && window.PGAsk) return window.PGAsk('Начать новое задание?', `${what} ещё не закончено. Новое займёт его место.`, 'Начать новое', begin); begin(); },
+    // кнопка задания дня: начатое сегодняшнее продолжается, незаконченное старое не стирается без вопроса. g: 'm' — кроссворд, 'f' — картинка, 'n' — судоку
+    start(sv, k, cur, game, what, g, resume, begin) {
+      if (sv && sv[k] === cur) return resume(); if (!sv || !window.PGDirty(game, sv)) return begin(); const T = { m: ['закончен', 'Новый', 'новый'], f: ['закончена', 'Новая', 'новую'], n: ['закончено', 'Новое', 'новое'] }[g];
+      window.PGAsk('Начать новое задание?', `${what} ещё не ${T[0]}. ${T[1]} займёт ${g === 'f' ? 'её' : 'его'} место.`, 'Начать ' + T[2], begin);
+    },
     // карточка «закончить старое задание»
     old(id, show, title, info, go) { let c = document.getElementById(id); if (!show) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.id = id; c.className = 'card'; c.innerHTML = `<div><b></b><small></small></div><button type="button" id="${id}-btn">Продолжить</button>`; const rc = document.getElementById('resume-card'); rc.parentNode.insertBefore(c, rc.nextSibling); } c.querySelector('b').textContent = title; c.querySelector('small').textContent = info; c.querySelector('button').onclick = go; }
   };
