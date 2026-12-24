@@ -4,19 +4,19 @@
 (function () {
   if (window.PGTurn || !window.PGS) return;
   const away = () => document.hidden || !document.hasFocus(), canNotify = 'Notification' in window;
-  let title0 = null, icon0 = null, dotIcon = null, timer = null, note = null, on = false; const seen = new Set();
+  let title0 = null, icon0 = null, dotIcon = null, timer = null, note = null, on = false; const seen = new Set(), TAG = 'pg-turn-' + Math.random().toString(36).slice(2, 10);      // у каждой вкладки своё уведомление: две партии сразу друг другу не мешают
   const link = () => document.querySelector('link[rel="icon"]');
   // значок вкладки с красной точкой рисуем заранее
   function prepare() { const l = link(); if (!l || dotIcon) return; const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64; x.drawImage(im, 0, 0, 64, 64); x.beginPath(); x.arc(46, 18, 18, 0, 7); x.fillStyle = '#fff'; x.fill(); x.beginPath(); x.arc(46, 18, 14, 0, 7); x.fillStyle = '#E0302B'; x.fill(); dotIcon = c.toDataURL(); if (on) { icon0 = l.href; l.href = dotIcon; } } catch (e) {} }; im.src = l.href; }
   function clear() {
     if (note) { try { note.close(); } catch (e) {} note = null; } if (!on) return; on = false; clearInterval(timer); timer = null; document.title = title0; const l = link(); if (l && icon0) l.href = icon0; icon0 = null;
-    if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => r && r.getNotifications && r.getNotifications({ tag: 'pg-turn' }).then((a) => a.forEach((n) => n.close()))).catch(() => {});
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => r && r.getNotifications && r.getNotifications({ tag: TAG }).then((a) => a.forEach((n) => n.close()))).catch(() => {});
   }
   const allowed = () => canNotify && Notification.permission === 'granted' && window.PGS.get().notify === true;
   function notify(head, text) {
-    if (!allowed()) return; const o = { body: text || '', tag: 'pg-turn', renotify: true, silent: !window.PGS.get().sound, icon: new URL('icon-192.png', location.href).href, data: { url: location.href } };
+    if (!allowed()) return; const o = { body: text || '', tag: TAG, renotify: true, silent: !window.PGS.get().sound, icon: new URL('icon-192.png', location.href).href, data: { url: location.href } };
     try { note = new Notification(head, o); note.onclick = () => { try { window.focus(); } catch (e) {} clear(); }; }
-    catch (e) { if (navigator.serviceWorker) navigator.serviceWorker.ready.then((r) => { if (away()) r.showNotification(head, o); }).catch(() => {}); }      // на Android уведомления показывает служебный файл
+    catch (e) { if (navigator.serviceWorker) navigator.serviceWorker.ready.then((r) => { if (away() && r.active) r.active.postMessage({ pgNotify: [head, o] }); }).catch(() => {}); }      // на Android уведомления показывает служебный файл; он запоминает, из какой вкладки пришла просьба
   }
   // key — чтобы об одном и том же событии сообщить один раз (состояние партии приходит с сервера повторно)
   function ping(key, head, text) {

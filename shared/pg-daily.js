@@ -37,7 +37,10 @@
       const o = await file(url(day.slice(0, 7), kind === 'cd' || kind === 'cw')), p = o[kind] && o[kind][k]; return p ? UNPACK[kind](p) : null;
     },
     // заранее берём файлы этого и следующего месяца, а также месяца, в котором началась неделя (суперкроссворд лежит там), — чтобы задания открывались без интернета
-    prefetch(cross) { const d = new Date(), n = new Date(d.getFullYear(), d.getMonth() + 1, 1), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)), go = () => { for (const x of cross ? [m, d, n] : [d, n]) { const k = key(x); if (k >= FROM && k <= TO) file(url(k.slice(0, 7), cross)).catch(() => {}); } }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500); },
+    prefetch(cross) { const d = new Date(), n = new Date(d.getFullYear(), d.getMonth() + 1, 1), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)), go = () => { for (const x of cross ? [m, d, n] : [d, n]) { const k = key(x); if (k >= FROM && k <= TO) file(url(k.slice(0, 7), cross)).catch(() => {}); } }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+      // чего не хватает в офлайн-хранилище, докачает служебный файл — сейчас, при возвращении на вкладку и когда появится связь
+      const sw = navigator.serviceWorker; if (!sw) return; const ask = () => { if (!document.hidden && navigator.onLine !== false) sw.ready.then((r) => { if (r.active) r.active.postMessage('pg-daily'); }).catch(() => {}); };
+      setTimeout(ask, 6000); window.addEventListener('online', () => setTimeout(ask, 1500)); document.addEventListener('visibilitychange', ask); },
     LOST: 'Не удалось загрузить задание. Подключитесь к интернету и попробуйте ещё раз',
     // раньше задание дня лежало в общем сохранении — переносим в своё
     move(save, daily) { try { const s = localStorage.getItem(save), o = s && JSON.parse(s); const dated = (x) => /^\d{4}-\d\d-\d\d$/.test(x.dateKey || ''); if (o && o.daily) { if (dated(o) && !localStorage.getItem(daily)) localStorage.setItem(daily, s); localStorage.removeItem(save); }

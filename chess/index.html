@@ -14,7 +14,7 @@
     // Заставка вместо меню, пока открывается партия по ссылке или идёт возврат в незавершённую партию — чтобы меню не мелькало.
     (function () { var d = document.documentElement, q = location.search;
       if (/[?&](replay|view|pub|watch)=/.test(q)) return d.classList.add('boot-replay');
-      try { var a = JSON.parse(localStorage.getItem('pgActive') || 'null'); if (a && a.game === 'chess' && Date.now() - a.t < 43200000 && !/[?&]game=/.test(q)) d.classList.add('boot-replay'); } catch (e) {} })();
+      try { var a = JSON.parse(localStorage.getItem('pgActiveChess') || localStorage.getItem('pgActive') || 'null'); if (a && a.game === 'chess' && Date.now() - a.t < 43200000 && !/[?&]game=/.test(q)) d.classList.add('boot-replay'); } catch (e) {} })();
     </script>
     <style>
 #boot-loader { display:none; }
@@ -65,13 +65,13 @@ html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;-
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
-    <script src="../shared/pg-settings.js?v=af3b619bcd"></script>
+    <script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
-<script src="../shared/pg-turn.js?v=3c7aecd22a"></script>
-<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
-<script src="../shared/pg-friends.js?v=9c615cd5dc"></script>
-<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-turn.js?v=611d1cdc34"></script>
+<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-friends.js?v=1119fd9aea"></script>
+<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
@@ -2422,7 +2422,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 .side-btn.active .king-icon { color:#fff; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -4107,7 +4107,7 @@ function createLive(cfg) {
 
         function initGame(overrideSettings, resumeRec) {
             resetGameState();
-            gameMode = 'bot'; curTakenOver = false;
+            gameMode = 'bot'; curTakenOver = false; curLastSavedAt = 0;
             if (resumeRec) {
                 userCol = resumeRec.userCol; level = resumeRec.level; inc = resumeRec.inc; timers.w = resumeRec.timers.w; timers.b = resumeRec.timers.b; curGameId = resumeRec.id;
             } else if (overrideSettings) {
@@ -4187,7 +4187,7 @@ function createLive(cfg) {
         function curLoad() { try { const r = JSON.parse(localStorage.getItem(CUR_KEY) || 'null'); return r && r.san && r.san.length && r.timers ? r : null; } catch (e) { return null; } }
         function curClear() { try { if (localStorage.getItem(CUR_KEY) !== null) localStorage.removeItem(CUR_KEY); } catch (e) {} }
         // партия закончилась или ходы отменены: убираем только своё сохранение. Сетевая партия, обучение и просмотр чужую партию с компьютером не удаляют
-        function curDrop() { if (gameMode !== 'bot' || !curGameId) return; const r = curLoad(); if (!r || r.id === curGameId) curClear(); }
+        function curDrop() { if (gameMode !== 'bot' || !curGameId || curTakenOver) return; const r = curLoad(); if (!r || (r.id === curGameId && (r.dev === curDev() || r.at <= curLastSavedAt))) curClear(); }      // партию, которую уже продолжили на другом устройстве, не трогаем
         function curSave() {
             if (curTakenOver || gameMode !== 'bot' || gameOver || viewingPastGame || analysisFreePlay || !curGameId) return;
             if (historySAN.length < 1) { curDrop(); return; }          // ходы отменены до начала — сохранять нечего
@@ -4215,12 +4215,16 @@ function createLive(cfg) {
             if (gameMode === 'bot' && !gameOver && curGameId) {
                 const r = curLoad();
                 if ((!r && curLastSavedAt) || (r && r.id === curGameId && r.dev !== curDev() && r.at > curLastSavedAt)) {
-                    curTakenOver = true; const sb = document.querySelector('.status-bar');
-                    if (sb) sb.innerHTML = '<span style="color:var(--k-rt)">' + (r ? 'Партия продолжена на другом устройстве. Здесь она больше не сохраняется' : 'Партия завершена на другом устройстве') + '</span>';
+                    // партия теперь живёт на другом устройстве: здесь она останавливается, чтобы не разойтись и не удалить чужое сохранение
+                    curTakenOver = true; gameOver = true; botThinking = false; premove = null; closePromotion(); if (botMoveTimer) { clearTimeout(botMoveTimer); botMoveTimer = null; } if (gameTickInterval) { clearInterval(gameTickInterval); gameTickInterval = null; }
+                    clearHints(); render(); const sb = document.querySelector('.status-bar');
+                    if (sb) { sb.innerHTML = '<span style="color:var(--k-rt)">' + (r ? 'Партия продолжена на другом устройстве. <button type="button" class="take-here">Вернуть сюда</button>' : 'Партия завершена на другом устройстве') + '</span>'; const b = sb.querySelector('.take-here'); if (b) b.onclick = () => { const q = curLoad(); if (q) initGame(null, q); }; }
                 }
             }
         });
         setTimeout(paintResumeCard, 0);
+        // игру открыли без интернета, и сетевая часть не загрузилась: когда связь появится, в меню обновляем страницу
+        window.addEventListener('online', () => setTimeout(() => { if (!onlineChessAvailable() && document.getElementById('setup').style.display !== 'none' && document.getElementById('game-ui').style.display !== 'flex' && !document.getElementById('pg-ov')) location.reload(); }, 2500));
 
         // ==================== СЕТЕВАЯ ИГРА ====================
 
@@ -4681,8 +4685,9 @@ function createLive(cfg) {
 
         // ---------- присутствие, возврат в партию, реванш ----------
         const tms = (t) => (t == null ? null : (typeof t.toMillis === 'function' ? t.toMillis() : Number(t)));
-        function saveActiveGame() { try { localStorage.setItem('pgActive', JSON.stringify({ game: 'chess', id: onlineGameId, role: onlineRole, t: Date.now() })); } catch (e) {} }
-        function clearActiveGame() { try { const a = JSON.parse(localStorage.getItem('pgActive') || 'null'); if (a && a.game === 'chess') localStorage.removeItem('pgActive'); } catch (e) {} }
+        function saveActiveGame() { try { localStorage.setItem('pgActiveChess', JSON.stringify({ game: 'chess', id: onlineGameId, role: onlineRole, t: Date.now() })); } catch (e) {} }
+        // у шахмат и шашек свои записи об идущей сетевой партии: можно играть в обе игры сразу. 'pgActive' — общая запись прежних версий
+        function clearActiveGame() { for (const k of ['pgActiveChess', 'pgActive']) try { const a = JSON.parse(localStorage.getItem(k) || 'null'); if (a && a.game === 'chess') localStorage.removeItem(k); } catch (e) {} }
         function startOnlinePresence() {
             if (onlineBeat) clearInterval(onlineBeat);
             const beat = () => { if (gameMode === 'online' && onlineGameId && !gameOver) window.OnlineChess.touch(onlineGameId, onlineRole).catch(() => {}); };
@@ -4741,7 +4746,7 @@ function createLive(cfg) {
         // Возврат в незавершённую онлайн-партию после перезагрузки страницы.
         async function checkResumeOnline() {
             const q = new URLSearchParams(location.search); if (q.get('game') || q.get('replay') || q.get('view')) return;
-            let a = null; try { a = JSON.parse(localStorage.getItem('pgActive') || 'null'); } catch (e) {}
+            let a = null; try { a = JSON.parse(localStorage.getItem('pgActiveChess') || localStorage.getItem('pgActive') || 'null'); } catch (e) {}
             if (!a || a.game !== 'chess' || Date.now() - a.t > 12 * 3600 * 1000) return;
             try {
                 if (!(await waitForOnlineChess())) return;
@@ -4799,7 +4804,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.23.2 · 24 декабря 2026';
+        const BUILD = '2.23.3 · 24 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; } });
@@ -4828,12 +4833,13 @@ function createLive(cfg) {
             window.OnlineChess.sendResult(onlineGameId, { winner: onlineMyColor, reason: 'abandon' }).catch((e) => showOnlineSyncError('засчитать победу', e));
         }
 
+        let onlineMoveSent = Promise.resolve();      // последний отправленный ход: итог партии уходит только после него
         function sendOnlineMove(move) {
             if (!onlineGameId) return;
             onlineMoveNumber += 1;
             const myMoveNumber = onlineMoveNumber;
             const promotion = move.flags && move.flags.includes('p') ? (move.promotion || 'q') : null;
-            window.OnlineChess.sendMove(onlineGameId, {
+            onlineMoveSent = window.OnlineChess.sendMove(onlineGameId, {
                 fen: game.fen(),
                 from: move.from, to: move.to, promotion,
                 turn: game.turn(),
@@ -4887,7 +4893,7 @@ function createLive(cfg) {
         // Запись результата с подтверждением: true — партия на сервере завершена (нашей записью или раньше соперником,
         // тогда наша запись отклоняется правилами — это не ошибка); false — не удалось после трёх попыток (нет связи).
         async function confirmOnlineResult(id, result) {
-            let err = null;
+            let err = null; await Promise.race([onlineMoveSent, new Promise((r) => setTimeout(r, 8000))]);
             for (let k = 0; k < 3; k++) {
                 try { await window.OnlineChess.sendResult(id, result); return true; } catch (e) { err = e; }
                 try { const d = await window.OnlineChess.peekGame(id); if (d && d.status === 'finished') { if (id === onlineGameId) onlineLastData = d; return true; } } catch (e) {}
@@ -5547,9 +5553,9 @@ function createLive(cfg) {
                 arrows = [];
                 updateHistory();
                 render();
+                if (gameMode === 'online') sendOnlineMove(move);
                 checkGameOver();
                 if (gameMode === 'online') {
-                    sendOnlineMove(move);
                     if (!gameOver) { botThinking = true; updateBotStatus(); }
                 } else if (!gameOver && game.turn() !== userCol) {
                     botMoveTimer = setTimeout(botMove, 600);
@@ -5654,8 +5660,7 @@ function createLive(cfg) {
                     const statusBar = document.querySelector('.status-bar');
                     if (statusBar) statusBar.innerHTML = `<span style="color:var(--k-mu)">Режим анализа — играйте за обе стороны</span>`;
                 } else if (gameMode === 'online') {
-                    checkGameOver();
-                    sendOnlineMove(move);
+                    sendOnlineMove(move); checkGameOver();      // сначала ход, потом итог партии: соперник должен увидеть и сам матующий ход
                     if (!gameOver) { botThinking = true; updateBotStatus(); }
                 } else {
                     checkGameOver();
@@ -5783,10 +5788,13 @@ function createLive(cfg) {
 
         function botMove() {
             if (game.game_over()) { checkGameOver(); return; }
+            if (gameOver || gameMode !== 'bot') return;
             botThinking = true;
             updateBotStatus();
             render();
+            const g0 = game, fen0 = game.fen(), stale = () => game !== g0 || gameOver || gameMode !== 'bot' || viewingPastGame || game.fen() !== fen0;      // пока движок думал, партия закончилась или началась другая — его ход уже не нужен
             sfGetBestMove(game.fen(), level).then((uciMove) => {
+                if (stale()) return;
                 botThinking = false;
                 if (!uciMove || uciMove === '(none)') {
                     checkGameOver();
@@ -5813,9 +5821,9 @@ function createLive(cfg) {
                 checkGameOver();
                 if (!gameOver) tryExecutePremove();
             }).catch((err) => {
+                console.error('Ошибка Stockfish:', err); if (stale()) return;
                 botThinking = false;
                 updateBotStatus();
-                console.error('Ошибка Stockfish:', err);
             });
         }
 
@@ -6066,7 +6074,7 @@ function createLive(cfg) {
                     userColor: userCol,
                     level: gameMode === 'online' ? null : level,
                     opponent: gameMode === 'online' ? (onlineOpponentName || 'Соперник') : null,
-                    ...(gameMode === 'online' && onlineGameId ? { gameId: onlineGameId } : {}),
+                    ...(gameMode === 'online' && onlineGameId ? { gameId: onlineGameId } : curGameId ? { cid: curGameId } : {}),
                     result: resultCode || 'unknown', // 'win' | 'loss' | 'draw'
                     resultText: message,
                     moves: historySAN.slice(),
@@ -6271,7 +6279,7 @@ function createLive(cfg) {
             clearBtn.onclick = (e) => {
                 e.stopPropagation();
                 if (confirm('Удалить всю историю партий без возможности восстановления?')) {
-                    localStorage.removeItem(GAME_HISTORY_KEY);
+                    localStorage.setItem(GAME_HISTORY_KEY + 'Cleared', new Date().toISOString()); localStorage.removeItem(GAME_HISTORY_KEY);      // отметка не даёт удалённым партиям вернуться с других устройств
                     renderHistoryList();
                 }
             };

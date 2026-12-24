@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=af3b619bcd"></script>
+<script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
-<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
-<script src="../shared/pg-daily.js?v=369cbe2a69"></script>
-<script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-daily.js?v=2834538ae5"></script>
+<script src="../shared/pg-records.js?v=1b666c66dd"></script>
+<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -403,7 +403,7 @@ html[data-theme="dark"] #board .c.l.key b, html[data-theme="dark"] #codes button
 html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .c.l.cur i { color:#F3E6BE; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -444,7 +444,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.23.2 · 24 декабря 2026';
+  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.23.3 · 24 декабря 2026';
   const LS = { stats: 'codeStats', save: 'codeSave', daily: 'codeDailySave', prefs: 'codePrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -495,7 +495,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   }
   function buildKbd() { $('kbd').innerHTML = ABC.map((ch) => `<button data-ch="${ch}">${ch}</button>`).join('') + '<button class="wide" data-ch="⌫">⌫ Стереть</button>'; }
   function render() {
-    const p = S.p, keys = new Set(p.keys), used = new Set(S.ans.filter(Boolean));
+    const p = S.p, keys = new Set(p.keys.concat(S.hinted || [])), used = new Set(S.ans.filter(Boolean));
     $('board').querySelectorAll('.c.l').forEach((el) => { const n = +el.dataset.n; el.querySelector('b').textContent = S.ans[n] || ''; el.classList.toggle('key', keys.has(n)); el.classList.toggle('same', n === S.sel); });
     $('codes').querySelectorAll('button').forEach((b) => { const n = +b.dataset.n; b.querySelector('b').textContent = S.ans[n] || ''; b.classList.toggle('key', keys.has(n)); b.classList.toggle('on', n === S.sel); });
     $('kbd').querySelectorAll('button[data-ch]').forEach((b) => b.classList.toggle('used', used.has(b.dataset.ch)));
@@ -505,10 +505,10 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   function select(n) { if (S.done) return; S.sel = n; render(); }
   function setLetter(ch) {
     if (!S || S.done || !S.sel) return; const n = S.sel, p = S.p;
-    if (p.keys.includes(n)) { toast('Это ключ — букву уже открыли'); return; }
+    if (p.keys.includes(n)) { toast('Это ключ — букву уже открыли'); return; } if ((S.hinted || []).includes(n)) { toast('Эту букву открыла подсказка — она верная'); return; }
     if (ch === '⌫') { S.ans[n] = ''; save(); render(); return; }
     const other = S.ans.findIndex((x, k) => k !== n && x === ch);
-    if (other > 0) { if (p.keys.includes(other)) { toast(`Буква ${ch} уже открыта под числом ${other}`); return; } S.ans[other] = ''; toast(`Буква ${ch} перенесена с числа ${other}`); }
+    if (other > 0) { if (p.keys.includes(other) || (S.hinted || []).includes(other)) { toast(`Буква ${ch} уже открыта под числом ${other}`); return; } S.ans[other] = ''; toast(`Буква ${ch} перенесена с числа ${other}`); }
     S.ans[n] = ch; window.PGSfx && PGSfx.play('tap'); save(); render();
     if (S.ans.slice(1).every(Boolean)) { if (S.ans.slice(1).every((x, k) => x === p.letters[k])) finish(); else toast('Все числа заполнены, но есть ошибки — нажмите «Проверить»'); return; }
     const nx = nextOpen(n); if (nx) S.sel = nx; render();
@@ -530,7 +530,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
     const p = S.p; let n = S.sel && S.ans[S.sel] !== p.letters[S.sel - 1] ? S.sel : null;
     if (!n) { const open = []; for (let k = 1; k <= p.letters.length; k++) if (S.ans[k] !== p.letters[k - 1]) open.push(k); if (!open.length) return; n = open[Math.floor(Math.random() * open.length)]; }
     const ch = p.letters[n - 1], other = S.ans.findIndex((x, k) => k !== n && x === ch); if (other > 0) S.ans[other] = '';
-    S.ans[n] = ch; S.hints++; S.sel = n; save(); render(); toast(`Число ${n} — это буква ${ch}`);
+    S.ans[n] = ch; (S.hinted = S.hinted || []).push(n); S.hints++; S.sel = n; save(); render(); toast(`Число ${n} — это буква ${ch}`);
     if (S.ans.slice(1).every((x, k) => x === p.letters[k])) finish();
   }
   function check() {
@@ -549,8 +549,8 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
       store(LS.stats, stats);
       if (window.PGA) PGA.event('code', { level: lv, time: S.time, hints: S.hints, checks: S.checks, daily: S.daily, streak: stats.daily.streak, result: 'win' });
     }
+    if (S.tutorial) return;      // обучение начатую игру не трогает
     try { localStorage.removeItem(slot(S)); } catch (e) {}
-    if (S.tutorial) return;
     const me = S; setTimeout(() => { if (S !== me) return; $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'kw_' + S.dateKey, { time: S.time * 1000, hints: S.hints }); const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (S.daily && !S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), { icon: '🔑', title: 'Ключворд дня', date: S.dateKey, time: S.time * 1000, hints: S.hints, streak: stats.daily.streak, path: 'code/' }); $('win').classList.remove('hidden'); $('w-time').textContent = S.gaveUp ? 'Ответы открыты' : fmt(S.time);
       $('w-lines').innerHTML = `Букв: ${S.p.letters.length} · подсказок: ${S.hints} · проверок: ${S.checks}${!S.gaveUp && stats.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`; }, 700);
   }

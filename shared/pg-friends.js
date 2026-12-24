@@ -58,9 +58,12 @@
   // ---------- состояние ----------
   async function loadFriends() { try { friends = (await backend.friends(user.uid)).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ru')); } catch (e) { friends = []; } emit(); }
   function onInbox(items) { inbox = (items || []).filter((x) => x && x.from && x.from !== (user && user.uid)); renderToasts(); }
+  let listening = false;      // открыли без интернета — подключаемся, когда он появится
   async function start() {
-    try { const b = await getBackend(); b.onUser(async (u) => { user = u; h2h = null; if (unsub) { try { unsub(); } catch (e) {} unsub = null; } if (!u) { friends = []; inbox = []; renderToasts(); emit(); return; } await loadFriends(); unsub = b.inboxListen(u.uid, onInbox); window.dispatchEvent(new Event('pgf-user')); }); } catch (e) { console.warn('Друзья недоступны:', e); }
+    if (listening) return; listening = true;
+    try { const b = await getBackend(); b.onUser(async (u) => { user = u; h2h = null; if (unsub) { try { unsub(); } catch (e) {} unsub = null; } if (!u) { friends = []; inbox = []; renderToasts(); emit(); return; } await loadFriends(); unsub = b.inboxListen(u.uid, onInbox); window.dispatchEvent(new Event('pgf-user')); }); } catch (e) { listening = false; console.warn('Друзья недоступны:', e); }
   }
+  window.addEventListener('online', () => setTimeout(start, 1500));
 
   // ---------- уведомления о вызовах ----------
   function toastBox() { let b = document.getElementById('pgf-toasts'); if (!b) { b = document.createElement('div'); b.id = 'pgf-toasts'; document.body.appendChild(b); } return b; }

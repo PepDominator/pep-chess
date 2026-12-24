@@ -71,7 +71,14 @@
     const readStats = () => { const s = Object.assign(freshStats(), load(LS.stats, {})); s.daily = Object.assign(freshStats().daily, s.daily); if (!s.v || typeof s.v !== 'object') s.v = {}; for (const f of ['results', 'hints']) if (!s.daily[f] || typeof s.daily[f] !== 'object') s.daily[f] = {}; return s; };
     const slot = (m) => (m.daily ? LS.daily : LS.save);      // расклад дня хранится отдельно от обычного
     PGDaily.move(LS.save, LS.daily);
-    const readSave = (k) => { const m = load(k || LS.save, null); return m && Array.isArray(m.mv) && m.mv.every((x) => typeof x === 'string') && m.no != null && VARS.some((x) => x.v === m.v) ? m : null; };      // повреждённое сохранение не показываем
+    // повторяем все ходы сохранения по правилам. Если на каком-то месте запись повреждена, оставляем партию до этого места, а не теряем её целиком
+    const checked = {};
+    function sound(m) {
+      const key = m.v + '|' + m.no + '|' + m.mv.join(';'); let n = checked[m.v + '|' + m.no] && checked[m.v + '|' + m.no].key === key ? checked[m.v + '|' + m.no].n : -1;
+      if (n < 0) { n = 0; try { if (!Number.isInteger(+m.no) || +m.no < 0 || +m.no >= cfg.total[m.v]) return null; const T = G.deal(+m.no, m.v); for (const x of m.mv) { if (x === 'd') { if (!G.canDraw(T)) break; } else { const q = /^(\d+),(\d+),(\d+)$/.exec(x); if (!q) break; const f = +q[1], t = +q[2], c = +q[3], p = T.P[f], k = p ? p.c.length - c : -1; if (!T.P[t] || c < 1 || k < 0 || !G.canTake(T, f, k) || !G.canPut(T, f, k, t)) break; } G.apply(T, x); n++; } } catch (e) {} checked[m.v + '|' + m.no] = { key, n }; }
+      for (const f of ['time', 'hints', 'undo']) if (!(m[f] >= 0)) m[f] = 0; if (n < m.mv.length) { m.mv = m.mv.slice(0, n); m.cut = true; } return m;
+    }
+    const readSave = (k) => { const m = load(k || LS.save, null); return m && Array.isArray(m.mv) && m.mv.every((x) => typeof x === 'string') && m.no != null && VARS.some((x) => x.v === m.v) ? sound(m) : null; };      // повреждённое сохранение не показываем
     const lists = {}, solvable = (v) => lists[v] || (lists[v] = bits(cfg.solvable[v]));
     let prefs = Object.assign({ v: dflt, sure: true, deck: 2, back: '' }, load(LS.prefs, {})), stats = readStats(), S = null, M = null, el = [], slots = [], busy = false, clock = null;
     if (!VARS.some((x) => x.v === prefs.v)) prefs.v = dflt;
@@ -80,7 +87,7 @@
 
     // ---------- партия ----------
     const rebuild = () => { S = G.deal(M.no, M.v); for (const m of M.mv) G.apply(S, m); S.fresh = false; };
-    function open(m) { M = m; busy = false; rebuild(); $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden'); if ($('ask')) $('ask').remove(); $('pause').classList.add('hidden'); build(); layout(true); head(); tick(); }
+    function open(m) { if (m.cut) { delete m.cut; setTimeout(() => toast('Конец записи был повреждён — партия восстановлена до последнего верного хода.', 4200), 300); } M = m; busy = false; rebuild(); $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden'); if ($('ask')) $('ask').remove(); $('pause').classList.add('hidden'); build(); layout(true); head(); tick(); }
     function newGame(v, no, o) { o = o || {}; if (no == null) { const L = prefs.sure !== false ? solvable(v) : null; do { no = L ? L[Math.floor(Math.random() * L.length)] : Math.floor(Math.random() * cfg.total[v]); } while (M && M.no === no && M.v === v); } open({ v, no, mv: [], time: 0, hints: 0, undo: 0, daily: !!o.daily, dateKey: o.daily ? o.dateKey || todayKey() : null, tutorial: !!o.tutorial, counted: false, done: false }); save(); }
     function dailyNo(k) { let h = 7; for (const ch of id + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; const L = solvable(cfg.daily); return L[h % L.length]; }
     const startDaily = () => { const sv = readSave(LS.daily), ok = sv && sv.mv.length && !sv.done; PGDaily.start(ok ? sv : null, 'dateKey', todayKey(), id, ok ? `${NAME.daily} за ${PGDaily.human(sv.dateKey)}` : '', 'm', () => open(sv), () => { const k = todayKey(); newGame(cfg.daily, dailyNo(k), { daily: true, dateKey: k }); }); };
@@ -231,7 +238,7 @@
     // ---------- кнопки ----------
     const T = $('table'); T.addEventListener('pointerdown', down); T.addEventListener('pointermove', move); T.addEventListener('pointerup', up); T.addEventListener('pointercancel', up); T.addEventListener('contextmenu', (e) => e.preventDefault());
     $('new-btn').onclick = () => leave(() => newGame(prefs.v)); $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => { const sv = readSave(); if (sv) open(sv); }; $('menu-btn').onclick = showMenu;
-    $('undo-btn').onclick = undo; $('hint-btn').onclick = hint; $('auto-btn').onclick = auto; $('again-btn').onclick = () => { if (!M || busy) return; const go = () => { const m = M; if (!m) return; open(Object.assign({}, m, { mv: [], time: 0, hints: 0, undo: 0, done: false, counted: false })); save(); }; if (M.mv.length < 5) go(); else ask('Начать этот расклад заново?', 'Карты вернутся на свои места, время пойдёт сначала.', 'Заново', go); }; $('deal-btn').onclick = () => { if (!M || busy) return; const v = M.v; leave(() => newGame(v)); };
+    $('undo-btn').onclick = undo; $('hint-btn').onclick = hint; $('auto-btn').onclick = auto; $('again-btn').onclick = () => { if (!M || busy) return; const go = () => { const m = M; if (!m) return; open(Object.assign({}, m, { mv: [], time: 0, hints: 0, undo: 0, done: false, counted: false })); save(); }; if (!M.mv.length) go(); else ask('Начать этот расклад заново?', 'Карты вернутся на свои места, время пойдёт сначала.', 'Заново', go); }; $('deal-btn').onclick = () => { if (!M || busy) return; const v = M.v; leave(() => newGame(v)); };
     $('pause-btn').onclick = () => $('pause').classList.toggle('hidden'); $('pause-go').onclick = () => $('pause').classList.add('hidden');
     $('w-again').onclick = () => leave(() => { const v = M ? M.v : prefs.v; newGame(v); }); $('w-menu').onclick = showMenu; $('sure').onchange = (e) => { prefs.sure = e.target.checked; store(LS.prefs, prefs); }; $('deck4').onchange = (e) => { prefs.deck = e.target.checked ? 4 : 2; store(LS.prefs, prefs); paintDeck(); }; $('backs').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.back = b.dataset.b; store(LS.prefs, prefs); paintDeck(); menu(); }; });
     $('tut-btn').onclick = () => tutorial(); $('tut-start').onclick = () => tutorial(); $('tut-later').onclick = () => { try { localStorage.setItem(id + 'TutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };

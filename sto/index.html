@@ -18,11 +18,11 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=af3b619bcd"></script>
+<script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
-<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
-<script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-records.js?v=1b666c66dd"></script>
+<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -453,7 +453,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 .card.main button { color:#2A2E24; } table.stats td, .flines div { border-bottom-color:var(--border); }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -461,6 +461,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 <div id="menu" class="modal">
   <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><div><h2>Сто к одному</h2><p>Угадайте самые популярные ответы ста человек</p></div><div data-art="sto"></div></div>
   <div class="content">
+    <div id="resume-card" class="card hidden"><div><b>Продолжить</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div class="card main"><div><b>Новая игра</b><small>Простая, двойная и тройная игра, «Игра наоборот» и большая игра на время</small></div><button id="play-btn">Играть</button></div>
     <div class="card"><div><b>Тренировка</b><small>Вопрос за вопросом без промахов и очков — просто угадывайте</small></div><button id="practice-btn">Начать</button></div>
     <button class="rec-btn" data-rules="sto" type="button">📖 Правила</button>
@@ -504,14 +505,39 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.23.2 · 24 декабря 2026';
-  const LS = { stats: 'stoStats', seen: 'stoSeen' };
+  const VERSION = 'Версия 2.23.3 · 24 декабря 2026';
+  const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); };
   let Q = null, stats = load(LS.stats, { games: 0, best: 0, bigWins: 0, answers: 0, fullBoards: 0, practice: 0 });
   const ROUNDS = [null, { name: 'Простая игра', mult: 1, pool: 1 }, { name: 'Двойная игра', mult: 2, pool: 2 }, { name: 'Тройная игра', mult: 3, pool: 3 }, { name: 'Игра наоборот', mult: 1, pool: 4, rev: true }, { name: 'Большая игра', big: true }];
   let G = null;
+  // ---------- сохранение ----------
+  // Большая партия идёт минут десять, поэтому сохраняется после каждого ответа: можно закрыть страницу, выйти в меню или продолжить на другом устройстве.
+  // Вопросы запоминаем номером и текстом: если список вопросов обновится, найдём тот же по тексту
+  const ref = (x) => [x.id, x.q], find = ([id, q]) => (Q[id] && Q[id].q === q ? Q[id] : Q.find((x) => x.q === q)) || null;
+  function save() {
+    if (!G || G.mode !== 'full' || G.counted) return; const c = G.cur, B = G.big;
+    store(LS.save, { v: 1, round: G.round, total: G.total, scores: G.scores, used: [...G.used], full: G.full, answers: G.answers,
+      cur: c && !B ? { item: ref(c.item), open: [...c.open], strikes: c.strikes, pts: c.pts, done: c.done, full: !!c.full, said: [...(c.said || [])] } : null,
+      big: B ? { qs: B.qs.map(ref), pass: B.pass, k: B.k, ans: B.ans, sum: B.sum, passed: B.passed, left: B.timer ? Math.max(0, B.end - Date.now()) : B.left || 0 } : null });
+  }
+  function readSave() {
+    const s = load(LS.save, null), num = (x) => Number.isFinite(x) && x >= 0; if (!s || s.v !== 1 || !num(s.total) || !num(s.full) || !num(s.answers) || !Array.isArray(s.scores) || !Array.isArray(s.used)) return null;
+    if (s.big) return Array.isArray(s.big.qs) && s.big.qs.length === 5 && Array.isArray(s.big.ans) && s.big.ans.length === 2 && num(s.big.sum) && [0, 1].includes(s.big.pass) && num(s.big.k) && s.big.k <= 5 ? s : null;
+    return s.round >= 1 && s.round <= 4 && s.cur && Array.isArray(s.cur.item) && Array.isArray(s.cur.open) && num(s.cur.pts) && num(s.cur.strikes) ? s : null;
+  }
+  const dropSave = () => { try { localStorage.removeItem(LS.save); } catch (e) {} };
+  function resume() {
+    const s = readSave(); if (!s) return renderMenu();
+    loadQ().then(() => {
+      const qs = s.big && s.big.qs.map(find), item = s.cur && find(s.cur.item); if (s.big ? qs.some((x) => !x) : !item || s.cur.open.some((i) => !item.board[i])) { dropSave(); renderMenu(); toast('Вопросы обновились — начните новую игру.'); return; }
+      G = { mode: 'full', round: s.round, total: s.total, scores: s.scores, used: new Set(s.used), full: s.full, answers: s.answers }; $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden');
+      if (s.big) startBig(Object.assign({}, s.big, { qs })); else beginBoard(item, ROUNDS[s.round], s.cur);
+    }).catch(() => toast('Не удалось загрузить вопросы. Проверьте интернет и попробуйте ещё раз.'));
+  }
+  window.addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   // ---------- вопросы ----------
   function loadQ() {
     if (Q) return Promise.resolve(Q);
@@ -536,15 +562,17 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     beginBoard(pick(R.pool, G.used), R);
   }
   function nextPractice() { beginBoard(pick(0, G.used), { name: 'Тренировка', mult: 1, practice: true }); }
-  function beginBoard(item, R) {
-    G.cur = { item, R, open: new Set(), strikes: 0, pts: 0, done: false };
+  // old — сохранённое состояние табло
+  function beginBoard(item, R, old) {
+    G.cur = old ? { item, R, open: new Set(old.open), strikes: Math.min(3, old.strikes), pts: old.pts, done: !!old.done, full: old.full, said: new Set(old.said || []) } : { item, R, open: new Set(), strikes: 0, pts: 0, done: false };
     $('round-view').classList.remove('hidden'); $('big-view').classList.add('hidden');
     $('rname').innerHTML = `${R.name}<small>${R.practice ? 'без промахов' : R.rev ? 'угадайте самые редкие ответы' : R.mult > 1 ? 'очки × ' + R.mult : 'раунд ' + G.round + ' из 5'}</small>`;
     $('question').innerHTML = `<span class="qn">Вопрос</span>${item.q}`;
     $('board').innerHTML = item.board.map((b, i) => `<div class="row" data-i="${i}"><div class="face front"><span>${i + 1}</span></div><div class="face back"><span>${E.pretty(b[0])}</span><em>${b[1]}</em></div></div>`).join('');
     $('strikes').innerHTML = R.practice ? '' : '<i>✕</i><i>✕</i><i>✕</i>';
     $('answer-box').classList.remove('hidden'); $('answer').value = ''; $('say').innerHTML = R.rev ? 'Чем реже ответ, тем больше за него очков. Три промаха — и раунд окончен.' : R.practice ? 'Отвечайте сколько угодно. Не получается — откройте ответы.' : 'Назовите ответ. Три промаха — и раунд окончен.';
-    renderActs(); renderScore(); setTimeout(() => $('answer').focus(), 60);
+    if (old) { const c = G.cur; item.board.forEach((_, i) => { if (c.open.has(i)) reveal(i); else if (c.done) reveal(i, true); }); $('strikes').querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < c.strikes)); if (c.done) { $('answer-box').classList.add('hidden'); $('say').innerHTML = `Раунд окончен: <b>${c.pts}</b> ${PGPl(c.pts, 'очко', 'очка', 'очков')}`; } }
+    renderActs(); renderScore(); save(); setTimeout(() => $('answer').focus(), 60);
   }
   function renderScore() { const c = G.cur; $('score').innerHTML = G.mode === 'practice' ? `${stats.practice}<small>отгадано</small>` : `${G.total + (c && !c.done ? c.pts : 0)}<small>${PGPl(G.total + (c && !c.done ? c.pts : 0), 'очко', 'очка', 'очков')}</small>`; }
   function renderActs() {
@@ -560,14 +588,14 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     const m = E.match(v, c.item.board, c.open);
     if (m.i >= 0 && m.repeat) { window.PGSfx && PGSfx.play('tap'); $('say').innerHTML = `«${esc(v)}» — этот ответ уже на табло.`; return; }
     if (m.i >= 0) {
-      c.open.add(m.i); reveal(m.i); window.PGSfx && PGSfx.play('ok'); const p = c.item.board[m.i][1] * (c.R.mult || 1); c.pts += p; G.answers++; if (c.R.practice) { stats = load(LS.stats, stats); stats.practice++; store(LS.stats, stats); }
-      $('say').innerHTML = `Есть такой ответ! <b>+${p}</b>`; renderScore();
+      c.open.add(m.i); reveal(m.i); window.PGSfx && PGSfx.play('ok'); const p = c.item.board[m.i][1] * (c.R.mult || 1); c.pts += p; G.answers++; if (c.R.practice && !G.tutorial) { stats = load(LS.stats, stats); stats.practice++; store(LS.stats, stats); }
+      $('say').innerHTML = `Есть такой ответ! <b>+${p}</b>`; renderScore(); save();
       if (c.open.size === c.item.board.length) { c.full = true; G.full++; endBoard(false); }
       return;
     }
     if (c.R.practice) { $('say').innerHTML = `«${esc(v)}» — такого ответа нет на табло.`; return; }
     const nv = E.norm(v); c.said = c.said || new Set(); if (c.said.has(nv)) { $('say').innerHTML = `«${esc(v)}» вы уже называли — промах не считаем.`; return; } c.said.add(nv);
-    c.strikes++; window.PGSfx && PGSfx.play('bad'); $('strikes').querySelectorAll('i')[c.strikes - 1].classList.add('on'); $('say').innerHTML = `«${esc(v)}» — нет такого ответа.`;
+    c.strikes++; window.PGSfx && PGSfx.play('bad'); $('strikes').querySelectorAll('i')[c.strikes - 1].classList.add('on'); $('say').innerHTML = `«${esc(v)}» — нет такого ответа.`; save();
     if (c.strikes >= 3) endBoard(false);
   }
   function endBoard(gaveUp) {
@@ -576,15 +604,19 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     if (G.mode !== 'practice') { G.total += c.pts; G.scores.push([c.R.name, c.pts]); }
     if (c.full) window.PGSfx && PGSfx.play('win');
     $('say').innerHTML = c.full ? `Всё табло открыто! <b>+${c.pts}</b> ${PGPl(c.pts, 'очко', 'очка', 'очков')} за раунд` : c.R.practice ? (gaveUp ? 'Вот все ответы.' : '') : `Раунд окончен: <b>${c.pts}</b> ${PGPl(c.pts, 'очко', 'очка', 'очков')}`;
-    renderScore(); renderActs();
+    renderScore(); renderActs(); save();
   }
   const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   // ---------- большая игра ----------
   const BIG = [{ t: 100, hint: 'Первый круг: 100 секунд на пять вопросов. Пустой ответ — пропуск.' }, { t: 100, hint: 'Второй круг: снова 100 секунд. Нельзя повторять ответы первого круга. Цель — 200 очков за оба круга.' }];
-  function startBig() {
+  function startBig(old) {
     $('round-view').classList.add('hidden'); $('big-view').classList.remove('hidden');
     $('rname').innerHTML = 'Большая игра<small>наберите 200 очков</small>';
-    G.big = { qs: Array.from({ length: 5 }, () => pick(0, G.used)), pass: 0, k: 0, ans: [[], []], sum: 0, timer: null };
+    G.cur = null; if (old) {
+      G.big = Object.assign({ passed: 0, left: 0 }, old, { timer: null }); const B = G.big, mid = B.left > 0 && B.k < 5; $('big-hint').textContent = BIG[B.pass].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = B.passed ? `После первого круга: <b>${B.sum}</b>` : '';
+      const p = mid ? B.pass : B.passed, sec = Math.ceil(B.left / 1000); $('bacts').innerHTML = `<button class="main" id="b-go">${mid ? `Продолжить круг: ${sec} ${PGPl(sec, 'секунда', 'секунды', 'секунд')}` : p ? 'Второй круг' : 'Начать первый круг'}</button>`; $('b-go').onclick = () => bigPass(p, mid); renderBig(); renderScore(); return;
+    }
+    G.big = { qs: Array.from({ length: 5 }, () => pick(0, G.used)), pass: 0, k: 0, ans: [[], []], sum: 0, timer: null, passed: 0, left: 0 }; save();
     $('bacts').innerHTML = '<button class="main" id="b-go">Начать первый круг</button>'; $('b-go').onclick = () => bigPass(0);
     $('big-hint').textContent = BIG[0].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').textContent = ''; renderBig(); renderScore();
   }
@@ -596,48 +628,54 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     }).join('');
     $('bsum').innerHTML = `Сумма: <b>${B.sum}</b> из 200`;
   }
-  function bigPass(p) {
-    const B = G.big; B.pass = p; B.k = 0; let left = BIG[p].t; $('big-hint').textContent = BIG[p].hint; $('bacts').innerHTML = '';
+  // время считаем по часам, а не по числу срабатываний таймера: на скрытой вкладке и на слабом телефоне оно не «растягивается»
+  function bigPass(p, more) {
+    const B = G.big; B.pass = p; if (!more) { B.k = 0; B.left = BIG[p].t * 1000; } B.end = Date.now() + B.left; $('big-hint').textContent = BIG[p].hint; $('bacts').innerHTML = '';
     $('banswer-box').classList.remove('hidden'); $('banswer').value = ''; setTimeout(() => $('banswer').focus(), 50);
-    const tick = () => { $('btimer').textContent = left + ' с'; $('btimer').classList.toggle('low', left <= 5); if (left-- <= 0) endPass(); };
-    B.timer = setInterval(tick, 1000); tick(); renderBig();
+    const tick = () => { const left = Math.max(0, Math.ceil((B.end - Date.now()) / 1000)); $('btimer').textContent = left + ' с'; $('btimer').classList.toggle('low', left <= 5); if (B.end <= Date.now()) endPass(); };
+    B.timer = setInterval(tick, 250); tick(); renderBig(); save();
   }
   function bigSubmit() {
-    const B = G.big; if (!B || !B.timer) return; const v = $('banswer').value.trim(); $('banswer').value = '';
+    const B = G.big; if (!B || !B.timer) return; if (B.end <= Date.now()) return endPass(); const v = $('banswer').value.trim(); $('banswer').value = '';
     const q = B.qs[B.k]; let rec = { text: v || '—', pts: 0, i: -1 };
     if (v) { const m = E.match(v, q.board, new Set()); if (m.i >= 0) {
       if (B.pass === 1 && B.ans[0][B.k] && B.ans[0][B.k].i === m.i) { $('bsay').innerHTML = 'Такой ответ уже был в первом круге — назовите другой!'; return; }
       rec = { text: v, pts: q.board[m.i][1], i: m.i }; } }
     B.ans[B.pass][B.k] = rec; B.sum += rec.pts; window.PGSfx && PGSfx.play(rec.pts ? 'ok' : 'bad'); $('bsay').innerHTML = rec.pts ? `<b>+${rec.pts}</b>` : (v ? 'Такого ответа нет' : 'Пропуск');
-    B.k++; renderBig(); if (B.k >= B.qs.length) endPass();
+    B.k++; renderBig(); save(); if (B.k >= B.qs.length) endPass();
   }
   function endPass() {
-    const B = G.big; clearInterval(B.timer); B.timer = null; for (let i = 0; i < B.qs.length; i++) if (!B.ans[B.pass][i]) B.ans[B.pass][i] = { text: '—', pts: 0, i: -1 };
+    const B = G.big; clearInterval(B.timer); B.timer = null; B.left = 0; for (let i = 0; i < B.qs.length; i++) if (!B.ans[B.pass][i]) B.ans[B.pass][i] = { text: '—', pts: 0, i: -1 };
     $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; renderBig();
-    if (B.pass === 0) { $('bacts').innerHTML = '<button class="main" id="b-go2">Второй круг</button>'; $('b-go2').onclick = () => bigPass(1); $('bsay').innerHTML = `После первого круга: <b>${B.sum}</b>`; return; }
+    if (B.pass === 0) { B.passed = 1; save(); $('bacts').innerHTML = '<button class="main" id="b-go2">Второй круг</button>'; $('b-go2').onclick = () => bigPass(1); $('bsay').innerHTML = `После первого круга: <b>${B.sum}</b>`; return; }
     const win = B.sum >= 200; G.bigWin = win; if (win) window.PGSfx && PGSfx.play('win'); G.total += B.sum; G.scores.push(['Большая игра', B.sum]);
     $('bsay').innerHTML = win ? '<b>Победа в большой игре!</b>' : 'До 200 не хватило ' + (200 - B.sum) + PGPl(200 - B.sum, ' очка.', ' очков.', ' очков.');
-    $('bacts').innerHTML = '<button class="main" id="b-end">Итоги игры</button>'; $('b-end').onclick = finish; renderScore();
+    $('bacts').innerHTML = '<button class="main" id="b-end">Итоги игры</button>'; $('b-end').onclick = finish; renderScore(); count();
   }
   // ---------- итоги ----------
-  function finish() {
-    stats = load(LS.stats, stats); stats.games++; stats.best = Math.max(stats.best, G.total); stats.answers += G.answers; stats.fullBoards += G.full; if (G.bigWin) stats.bigWins++; store(LS.stats, stats);
+  // игра засчитывается сразу, как закончилась большая игра, — даже если страницу закроют, не открыв итоги
+  function count() {
+    if (G.counted) return; G.counted = true; dropSave(); stats = load(LS.stats, stats); G.best = G.total > stats.best && stats.games > 0; stats.games++; stats.best = Math.max(stats.best, G.total); stats.answers += G.answers; stats.fullBoards += G.full; if (G.bigWin) stats.bigWins++; store(LS.stats, stats);
     if (window.PGA) PGA.event('sto', { score: G.total, bigWin: !!G.bigWin, full: G.full, answers: G.answers, result: 'win' });
+  }
+  function finish() {
+    count();
     $('game').classList.add('hidden'); $('final').classList.remove('hidden');
     $('fscore').textContent = G.total; $('flines').innerHTML = G.scores.map(([n, p]) => `<div><span>${n}</span><b>${p}</b></div>`).join('');
-    $('fnote').textContent = G.total >= stats.best && stats.games > 1 ? 'Это ваш лучший результат!' : `Лучший результат: ${stats.best}`;
+    $('fnote').textContent = G.best ? 'Это ваш лучший результат!' : `Лучший результат: ${stats.best}`;
   }
-  function toMenu() { if (G && G.big && G.big.timer) clearInterval(G.big.timer); G = null; $('game').classList.add('hidden'); $('final').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
+  function toMenu() { save(); if (G && G.big && G.big.timer) clearInterval(G.big.timer); G = null; $('game').classList.add('hidden'); $('final').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
   function renderMenu() {
     stats = load(LS.stats, stats);
     $('stats').innerHTML = [['Сыграно игр', stats.games], ['Лучший результат', stats.best], ['Побед в большой игре', stats.bigWins], ['Открыто ответов', stats.answers + (stats.practice || 0)], ['Полностью открытых табло', stats.fullBoards]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+    const sv = readSave(); $('resume-card').classList.toggle('hidden', !sv); if (sv) $('resume-info').textContent = `${sv.big ? 'Большая игра' : ROUNDS[sv.round].name} · ${sv.total + (sv.cur && !sv.cur.done ? sv.cur.pts : 0) + (sv.big ? sv.big.sum : 0)} ${PGPl(sv.total + (sv.cur && !sv.cur.done ? sv.cur.pts : 0) + (sv.big ? sv.big.sum : 0), 'очко', 'очка', 'очков')}`;
     $('ver').textContent = VERSION; let later = false; try { later = !!localStorage.getItem('stoTutorLater'); } catch (e) {}
-    $('tut-offer').classList.toggle('hidden', !!(stats.games || stats.practice || later || (window.PGTutor && PGTutor.isDone('sto'))));
+    $('tut-offer').classList.toggle('hidden', !!(sv || stats.games || stats.practice || later || (window.PGTutor && PGTutor.isDone('sto'))));
   }
   // ---------- обучение ----------
   function startTutorial() {
     loadQ().then(() => {
-      G = { mode: 'practice', round: 0, total: 0, scores: [], used: new Set(), full: 0, answers: 0 };
+      G = { mode: 'practice', tutorial: true, round: 0, total: 0, scores: [], used: new Set(), full: 0, answers: 0 };
       $('menu').classList.add('hidden'); $('game').classList.remove('hidden');
       const item = Q.find((x) => x.r === 1 && /подар|жене/i.test(x.q)) || Q[0]; beginBoard(item, { name: 'Обучение', mult: 1, practice: true });
       const top = E.pretty(E.variants(item.board[0][0])[0]), rect = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
@@ -646,16 +684,17 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
         { text: `Попробуйте угадать. Подсказка: самый популярный ответ — «<b>${top}</b>». Напишите его и нажмите «Ответить». Форма слова не важна: игра понимает «поцелуи» и «поцелуй», прощает опечатки.`, target: () => rect($('answer-box')), done: () => G.cur.open.has(0), demo: async (h) => { await h.path([(() => { const b = $('answer').getBoundingClientRect(); return { x: b.left + 40, y: b.top + b.height / 2 }; })()], () => { $('answer').value = top; submit(); }); } },
         { text: 'В игре за каждый ответ дают очки. Если ответа нет на табло — это <b>промах</b>, после трёх промахов раунд кончается. Раунды: простая, двойная (очки × 2), тройная (× 3) и «Игра наоборот», где выгоднее угадать самый <b>редкий</b> ответ.', target: () => rect($('board')), button: 'Дальше' },
         { text: 'В конце — <b>большая игра</b>: пять вопросов, два круга по 100 секунд. Во втором круге нельзя повторять свои ответы. Наберите вместе 200 очков — и вы победили!', target: () => rect($('stage')), button: 'Сыграть первую игру' }
-      ], onFinish: () => startGame('full'), onExit: () => toMenu() });
+      ], onFinish: () => (readSave() ? toMenu() : startGame('full')), onExit: () => toMenu() });
     });
   }
   // ---------- кнопки ----------
-  $('play-btn').onclick = () => startGame('full'); $('practice-btn').onclick = () => startGame('practice'); $('menu-btn').onclick = toMenu;
+  $('play-btn').onclick = () => PGFresh('sto', () => startGame('full')); $('resume-btn').onclick = resume; $('practice-btn').onclick = () => startGame('practice'); $('menu-btn').onclick = toMenu;
   $('send').onclick = submit; $('answer').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
   $('bsend').onclick = bigSubmit; $('banswer').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bigSubmit(); } });
   $('f-again').onclick = () => startGame('full'); $('f-menu').onclick = toMenu;
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('stoTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   window.addEventListener('storage', (e) => { if (e.key === LS.stats && $('game').classList.contains('hidden')) renderMenu(); });
+  window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if ((k === LS.save || k === LS.stats) && !G) renderMenu(); });
   if (window.PGSync) PGSync.mountRow($('sync-row'), true);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
   window.__sto = { BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };

@@ -18,18 +18,21 @@
       onUser(cb) { Au.onAuthStateChanged(auth, (u) => cb(u && !u.isAnonymous ? { uid: u.uid, name: u.displayName || u.email || 'Игрок', photo: u.photoURL || null } : null)); },
       async get(board, uid) { const s = await F.getDoc(F.doc(db, 'leaderboards', board, 'entries', uid)); return s.exists() ? s.data() : null; },
       async put(board, uid, d) { await F.setDoc(F.doc(db, 'leaderboards', board, 'entries', uid), { name: String(d.name || 'Игрок').slice(0, 40), photo: d.photo || null, time: Math.round(d.time), hints: d.hints | 0, at: F.serverTimestamp() }); },
-      async top(board, n) { const s = await F.getDocs(F.query(F.collection(db, 'leaderboards', board, 'entries'), F.orderBy('time', 'asc'), F.limit(n))); return s.docs.map((d) => ({ uid: d.id, ...d.data() })); }
+      async top(board, n) { const s = await F.getDocs(F.query(F.collection(db, 'leaderboards', board, 'entries'), F.orderBy('time', 'asc'), F.limit(n))); return s.docs.map((d) => ({ uid: d.id, ...d.data() })); },
+      // следующая страница таблицы: after — отметка, на которой остановились
+      async page(board, n, after) { const s = await F.getDocs(F.query(...[F.collection(db, 'leaderboards', board, 'entries'), F.orderBy('time', 'asc')].concat(after ? [F.startAfter(after)] : [], [F.limit(n)]))); return { rows: s.docs.map((d) => ({ uid: d.id, ...d.data() })), after: s.docs.length === n ? s.docs[n - 1] : null }; }
     };
   }
   const getBackend = async () => backend || (backend = window.__pgrBackend || await firebaseBackend());
-  async function start() { try { const b = await getBackend(); b.onUser((u) => { user = u; cache = {}; window.dispatchEvent(new Event('pgr-user')); setTimeout(syncPending, 800); }); } catch (e) { console.warn('Рекорды недоступны:', e); } }
+  let listening = false;      // открыли без интернета — подключаемся, когда он появится
+  async function start() { if (listening) return; listening = true; try { const b = await getBackend(); b.onUser((u) => { user = u; cache = {}; window.dispatchEvent(new Event('pgr-user')); setTimeout(syncPending, 800); }); } catch (e) { listening = false; console.warn('Рекорды недоступны:', e); } }
 
   const css = `
 .pgr-ov { position:fixed; inset:0; z-index:420; background:rgba(42,46,36,.4); display:flex; align-items:center; justify-content:center; padding:14px; font-family:Geologica,system-ui,sans-serif; }
 .pgr-panel { position:relative; background:var(--k-panel); border:1px solid var(--k-line); width:100%; max-width:480px; max-height:calc(100dvh - 28px); overflow-y:auto; box-shadow:0 30px 80px rgba(42,46,36,.3); color:var(--k-tx); padding:22px 20px 18px; }
 .pgr-panel h3 { margin:0 0 12px; font:700 26px Geologica,system-ui,sans-serif; } .pgr-x { position:absolute; top:10px; right:12px; background:none; border:none; font-size:18px; color:var(--k-mu2); cursor:pointer; }
 .pgr-tabs { display:flex; border:1px solid var(--k-line); margin-bottom:10px; } .pgr-tabs button { flex:1; background:var(--k-surf); border:none; border-right:1px solid var(--k-line); padding:8px 4px; font:600 12.5px Geologica,system-ui,sans-serif; color:var(--k-mu); cursor:pointer; } .pgr-tabs button:last-child { border-right:none; } .pgr-tabs button.on { background:var(--k-acc); color:#fff; }
-.pgr-opt { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--k-mu); margin:0 0 8px; } .pgr-opt label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+.pgr-opt { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--k-mu); margin:0 0 8px; } .pgr-opt label { display:flex; gap:6px; align-items:center; cursor:pointer; } .pgr-re { background:none; border:none; color:var(--k-gt); font:600 16px Geologica,system-ui,sans-serif; cursor:pointer; padding:4px 8px; }
 .pgr-row { display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid var(--k-line); } .pgr-row.me { background:var(--k-hover); font-weight:700; }
 .pgr-pos { width:26px; text-align:right; font:600 13px Geologica,system-ui,sans-serif; color:var(--k-mu); } .pgr-av { width:28px; height:28px; border-radius:50%; background:var(--k-line2); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; overflow:hidden; flex-shrink:0; } .pgr-av img { width:100%; height:100%; object-fit:cover; }
 .pgr-name { flex:1; min-width:0; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .pgr-t { font:700 14px Geologica,system-ui,sans-serif; } .pgr-h { font-size:11.5px; color:var(--k-mu); min-width:30px; text-align:right; }
@@ -46,7 +49,15 @@
     if (!user || syncing || !cfg.pending) return; syncing = true; const sent = sentSet();
     try { for (const it of cfg.pending()) { if (sent[it.id + ':' + user.uid]) continue; const r = await submit(it.id, it); if (r.status === 'new' || r.status === 'kept') { sent[it.id + ':' + user.uid] = 1; try { localStorage.setItem(SENT, JSON.stringify(sent)); } catch (e) {} if (r.status === 'new' && r.rank && window.PGA) PGA.event('rank', { pos: r.rank.pos }); } else if (r.status === 'error') break; } } catch (e) {} finally { syncing = false; }
   }
-  async function top(board, n) { const k = board + ':' + n; if (cache[k]) return cache[k]; const b = await getBackend(); return (cache[k] = await b.top(board, n)); }
+  // таблицу держим в памяти не дольше минуты: иначе в открытой вкладке не было бы видно чужих новых результатов
+  const FRESH = 60000, hit = (k) => (cache[k] && Date.now() - cache[k].at < FRESH ? cache[k].v : null), keep = (k, v) => { cache[k] = { v, at: Date.now() }; return v; };
+  async function top(board, n) { const k = board + ':' + n, c = hit(k); if (c) return c; const b = await getBackend(); return keep(k, await b.top(board, n)); }
+  // Лучшие без подсказок: листаем таблицу, пока не наберём n таких результатов или она не кончится. Иначе тот, кто решил сам, но стоит в общей таблице ниже 50-го места, сюда бы не попал
+  async function topClean(board, n) {
+    const k = board + ':clean' + n, c = hit(k); if (c) return c; const b = await getBackend(), out = []; let after = null, seen = 0;
+    do { const p = await b.page(board, 100, after); seen += p.rows.length; out.push(...p.rows.filter((x) => !x.hints)); after = p.after; } while (after && out.length < n && seen < 3000);
+    return keep(k, out.slice(0, n));
+  }
   async function submit(board, d) {
     if (!user) return { status: 'guest' }; const b = await getBackend();
     let mine = null; try { mine = await b.get(board, user.uid); } catch (e) {}
@@ -69,27 +80,28 @@
   const avatar = (n, p) => `<span class="pgr-av">${p ? `<img src="${esc(p)}" alt="" referrerpolicy="no-referrer">` : esc((n || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
   async function open() {
     if (document.getElementById('pgr-ov')) return; const ov = document.createElement('div'); ov.className = 'pgr-ov'; ov.id = 'pgr-ov';
-    const boards = cfg.boards(); let cur = 0, clean = false; const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('pgr-user', refresh); }; const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const boards = cfg.boards(); let cur = 0, clean = false, turn = 0; const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('pgr-user', refresh); }; const onKey = (e) => { if (e.key === 'Escape') close(); };
     async function draw() {
       const tabs = boards.map((b, i) => `<button type="button" data-i="${i}" class="${i === cur ? 'on' : ''}">${esc(b.title)}</button>`).join('');
-      ov.innerHTML = `<div class="pgr-panel" role="dialog"><button class="pgr-x" aria-label="Закрыть">✕</button><h3>Рекорды</h3><div class="pgr-tabs">${tabs}</div><div class="pgr-opt"><span>${esc(boards[cur].sub || '')}</span><label><input type="checkbox" id="pgr-clean" ${clean ? 'checked' : ''}>Без подсказок</label></div><div id="pgr-list"><div class="pgr-empty">Загрузка…</div></div><div class="pgr-note">В таблицу попадает первое решение задания. Результаты отправляют сами игроки, поэтому таблица на доверии.</div></div>`;
-      ov.querySelector('.pgr-x').onclick = close; ov.querySelectorAll('.pgr-tabs button').forEach((b) => { b.onclick = () => { cur = +b.dataset.i; draw(); }; }); ov.querySelector('#pgr-clean').onchange = (e) => { clean = e.target.checked; paintList(); };
+      ov.innerHTML = `<div class="pgr-panel" role="dialog"><button class="pgr-x" aria-label="Закрыть">✕</button><h3>Рекорды</h3><div class="pgr-tabs">${tabs}</div><div class="pgr-opt"><span>${esc(boards[cur].sub || '')} <button type="button" class="pgr-re" title="Обновить" aria-label="Обновить таблицу">↻</button></span><label><input type="checkbox" id="pgr-clean" ${clean ? 'checked' : ''}>Без подсказок</label></div><div id="pgr-list"><div class="pgr-empty">Загрузка…</div></div><div class="pgr-note">В таблицу попадает первое решение задания. «Без подсказок» — игра сама ничего не открывала; проверка ошибок подсказкой не считается. Результаты отправляют сами игроки, поэтому таблица на доверии.</div></div>`;
+      ov.querySelector('.pgr-x').onclick = close; ov.querySelector('.pgr-re').onclick = () => { cache = {}; paintList(); }; ov.querySelectorAll('.pgr-tabs button').forEach((b) => { b.onclick = () => { cur = +b.dataset.i; draw(); }; }); ov.querySelector('#pgr-clean').onchange = (e) => { clean = e.target.checked; paintList(); };
       await paintList();
     }
     async function paintList() {
-      const host = ov.querySelector('#pgr-list'); if (!host) return; const bd = boards[cur]; let list;
+      const host = ov.querySelector('#pgr-list'); if (!host) return; const bd = boards[cur], my = ++turn, only = clean; let list;      // пока грузилось, могли переключить вкладку или галочку — старый ответ не показываем
       if (user) { const loc = cfg.local(bd.id); if (loc) { try { await submit(bd.id, loc); } catch (e) {} } }
-      try { list = await top(bd.id, 50); } catch (e) { host.innerHTML = '<div class="pgr-empty">Не удалось загрузить таблицу. Проверьте интернет.</div>'; return; }
-      if (clean) list = list.filter((x) => !x.hints);
-      if (!list.length) { host.innerHTML = `<div class="pgr-empty">${clean ? 'Нет результатов без подсказок.' : 'Пока никто не решил это задание. Станьте первым!'}${user ? '' : '<br><button class="pgr-b" id="pgr-in" type="button">Войти через Google</button>'}</div>`; const bi = host.querySelector('#pgr-in'); if (bi) bi.onclick = () => { if (window.PGSync && PGSync.signIn) PGSync.signIn().catch(() => {}); }; return; }
+      if (my !== turn) return; if (only) host.innerHTML = '<div class="pgr-empty">Загрузка…</div>';
+      try { list = await (only ? topClean : top)(bd.id, 50); } catch (e) { if (my !== turn) return; host.innerHTML = '<div class="pgr-empty">Не удалось загрузить таблицу. Проверьте интернет.</div>'; return; }
+      if (my !== turn) return;
+      if (!list.length) { host.innerHTML = `<div class="pgr-empty">${only ? 'Нет результатов без подсказок.' : 'Пока никто не решил это задание. Станьте первым!'}${user ? '' : '<br><button class="pgr-b" id="pgr-in" type="button">Войти через Google</button>'}</div>`; const bi = host.querySelector('#pgr-in'); if (bi) bi.onclick = () => { if (window.PGSync && PGSync.signIn) PGSync.signIn().catch(() => {}); }; return; }
       host.innerHTML = list.map((x, i) => `<div class="pgr-row${user && x.uid === user.uid ? ' me' : ''}" data-uid="${esc(x.uid)}"><span class="pgr-pos">${i + 1}</span>${avatar(x.name, x.photo)}<span class="pgr-name">${esc(x.name)}</span><span class="pgr-t">${fmt(x.time)}</span><span class="pgr-h">${x.hints ? '💡' + x.hints : ''}</span></div>`).join('') + (user ? '' : '<div class="pgr-empty"><button class="pgr-b" id="pgr-in" type="button">Войти через Google, чтобы попасть в таблицу</button></div>');
       const bi = host.querySelector('#pgr-in'); if (bi) bi.onclick = () => { if (window.PGSync && PGSync.signIn) PGSync.signIn().catch(() => {}); };
     }
     const refresh = () => { if (document.body.contains(ov)) draw(); };
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); }); document.addEventListener('keydown', onKey); window.addEventListener('pgr-user', refresh); document.body.appendChild(ov); draw();
   }
-  window.addEventListener('online', () => setTimeout(syncPending, 500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(syncPending, 500); });
-  window.PGRec = { config(c) { cfg = Object.assign(cfg, c); }, syncPending, start, submit, top, open, winLine, fmt, get user() { return user; } };
+  window.addEventListener('online', () => setTimeout(() => { start(); syncPending(); }, 1500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { if (navigator.onLine !== false) start(); syncPending(); }, 500); });
+  window.PGRec = { config(c) { cfg = Object.assign(cfg, c); }, syncPending, start, submit, top, topClean, open, winLine, fmt, get user() { return user; } };
   const boot = () => { start(); const b = document.getElementById('pgr-btn'); if (b) b.onclick = open; };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

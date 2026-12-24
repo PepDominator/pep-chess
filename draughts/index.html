@@ -22,7 +22,7 @@
 // Заставка вместо меню, пока открывается партия по ссылке или идёт возврат в незавершённую партию — чтобы меню не мелькало.
 (function () { var d = document.documentElement, q = location.search;
   if (/[?&](replay|view|pub|watch)=/.test(q)) return d.classList.add('boot-replay');
-  try { var a = JSON.parse(localStorage.getItem('pgActive') || 'null'); if (a && a.game === 'draughts' && Date.now() - a.t < 43200000 && !/[?&]game=/.test(q)) d.classList.add('boot-replay'); } catch (e) {} })();
+  try { var a = JSON.parse(localStorage.getItem('pgActiveDraughts') || localStorage.getItem('pgActive') || 'null'); if (a && a.game === 'draughts' && Date.now() - a.t < 43200000 && !/[?&]game=/.test(q)) d.classList.add('boot-replay'); } catch (e) {} })();
 </script>
 <style>
 #boot-loader { display:none; }
@@ -74,13 +74,13 @@ html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <script>window.PG_DRAUGHTS = true;</script>
-<script src="../shared/pg-settings.js?v=af3b619bcd"></script>
+<script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
-<script src="../shared/pg-turn.js?v=3c7aecd22a"></script>
-<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
-<script src="../shared/pg-friends.js?v=9c615cd5dc"></script>
-<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-turn.js?v=611d1cdc34"></script>
+<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-friends.js?v=1119fd9aea"></script>
+<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -282,7 +282,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 @media (max-width:480px) { .acc-bar { padding-top:42px; } }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -1021,7 +1021,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.23.2 · 24 декабря 2026';
+const BUILD = '2.23.3 · 24 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1572,15 +1572,15 @@ async function askEngine(board, color, depth) { return (await engineSearch({ boa
 async function botMove() {
   const board = lastBoard(), legal = getLegalMoves(board, turn); if (!legal.length || gameOver) return;
   setStatus(variant === 'ru' ? 'Компьютер думает…' : 'Scan думает…', '#e0a800');
-  const startedLen = positions.length; let move = null;
+  const stale = () => gameOver || replayMode || mode !== 'bot' || lastBoard() !== board; let move = null;      // пока движок думал, партия закончилась или началась другая — его ход уже не нужен
   try {
     const t0 = Date.now();
     const notation = legal.length === 1 ? null : variant === 'ru' ? (await ruThink(board, turn, level).then((m) => (m ? RU.notation(m) : null))) : await askEngine(board, turn, LEVEL_DEPTH[level - 1]);
-    if (gameOver || positions.length !== startedLen) return;
+    if (stale()) return;
     if (notation) move = findMoveForNotation(legal, notation);
     const spent = Date.now() - t0; if (spent < 450) await sleep(450 - spent);
   } catch (err) { console.error('Движок недоступен:', err); }
-  if (gameOver || positions.length !== startedLen) return;
+  if (stale()) return;
   playMove(move || legal[Math.floor(Math.random() * legal.length)], false);
 }
 function material(color) { let s = 0; for (const row of lastBoard()) for (const p of row) if (p && p.color === color) s += p.king ? 3 : 1; return s; }
@@ -1744,12 +1744,23 @@ function updateClocks() {
   $('clock-top').classList.toggle('low', timed && timers[topC] < 10 && run === topC);
   $('clock-bottom').classList.toggle('low', timed && timers[userColor] < 10 && run === userColor);
 }
+// У соперника по сети вышло время по НАШИМ часам. Он мог уже сходить, а мы об этом ещё не знаем (задержка связи, уснувшая вкладка) —
+// поэтому сначала сверяемся с сервером и только потом засчитываем победу.
+let claimAt = 0;
+function claimTimeout() {
+  if (!online || Date.now() - claimAt < 2000) return; claimAt = Date.now(); const id = online.id, side = turn, len = hubMoves.length;
+  OD().peekGame(id).then((d) => {
+    if (!d || !online || online.id !== id || gameOver || mode !== 'online') return;
+    if (d.status === 'finished' || (d.moves || []).length > hubMoves.length) { handleRemote(d); return; }
+    if (turn === side && hubMoves.length === len && timers[side] <= 0) endGame('win', 'timeout');
+  }).catch(() => {});      // нет связи — ждём и спросим ещё раз
+}
 function stopClock() { if (tickHandle) clearInterval(tickHandle); tickHandle = null; }
 function tick() {
   if (gameOver || replayMode || !timed || shownMoves.length === 0) { lastTick = null; updateClocks(); return; }
   const now = performance.now(); if (lastTick == null) { lastTick = now; return; }
   timers[turn] -= (now - lastTick) / 1000; lastTick = now;
-  if (timers[turn] <= 0) { timers[turn] = 0; updateClocks(); endGame(turn !== userColor ? 'win' : 'loss', 'timeout'); return; }
+  if (timers[turn] <= 0) { timers[turn] = 0; updateClocks(); if (mode === 'online' && turn !== userColor) { claimTimeout(); return; } endGame(turn !== userColor ? 'win' : 'loss', 'timeout'); return; }
   updateClocks();
 }
 
@@ -1810,7 +1821,7 @@ $('n-last').onclick = () => gotoView(positions.length - 1);
 /* ================= запуск партии ================= */
 // cfg: { mode:'bot'|'online', color, minutes, inc, oppName, data }
 function startGame(cfg = { mode: 'bot' }) {
-  mode = cfg.mode; level = cfg.level || settings.level; const R = cfg.resume || null; curTakenOver = false; if (cfg.mode !== 'tutor') tutor = null;
+  mode = cfg.mode; level = cfg.level || settings.level; const R = cfg.resume || null; curTakenOver = false; curLastSavedAt = 0; if (cfg.mode !== 'tutor') tutor = null;
   if (R) { level = R.level; userColor = R.userColor; timed = !!R.timed; incSec = R.incSec || 0; timers = { w: R.timers.w, b: R.timers.b }; curGameId = R.id; }
   else if (mode === 'bot') {
     userColor = settings.side === 'r' ? (Math.random() > 0.5 ? 'w' : 'b') : settings.side;
@@ -1889,7 +1900,7 @@ const curDev = () => { let d = null; try { d = localStorage.getItem('pgDevId'); 
 function curLoad() { try { const r = JSON.parse(localStorage.getItem(CUR_KEY) || 'null'); return r && r.hub && r.hub.length && r.timers ? r : null; } catch (e) { return null; } }
 function curClear() { try { if (localStorage.getItem(CUR_KEY) !== null) localStorage.removeItem(CUR_KEY); } catch (e) {} }
 // партия закончилась или ходы отменены: убираем только своё сохранение. Сетевая партия, обучение и просмотр чужую партию с компьютером не удаляют
-function curDrop() { if (mode !== 'bot' || !curGameId) return; const r = curLoad(); if (!r || r.id === curGameId) curClear(); }
+function curDrop() { if (mode !== 'bot' || !curGameId || curTakenOver) return; const r = curLoad(); if (!r || (r.id === curGameId && (r.dev === curDev() || r.at <= curLastSavedAt))) curClear(); }      // партию, которую уже продолжили на другом устройстве, не трогаем
 function curSave() {
   if (curTakenOver || mode !== 'bot' || gameOver || replayMode || !curGameId) return;
   if (hubMoves.length < 1) { curDrop(); return; }
@@ -1915,11 +1926,17 @@ window.addEventListener('pgsync-applied', (e) => {
   if (!e.detail || e.detail.key !== CUR_KEY) return; paintResume();
   if (mode === 'bot' && !gameOver && !replayMode && curGameId) {
     const r = curLoad();
-    if ((!r && curLastSavedAt) || (r && r.id === curGameId && r.dev !== curDev() && r.at > curLastSavedAt)) { curTakenOver = true; setStatus(r ? 'Партия продолжена на другом устройстве. Здесь она больше не сохраняется' : 'Партия завершена на другом устройстве', '#a23b33'); }
+    if ((!r && curLastSavedAt) || (r && r.id === curGameId && r.dev !== curDev() && r.at > curLastSavedAt)) {
+      // партия теперь живёт на другом устройстве: здесь она останавливается, чтобы не разойтись и не удалить чужое сохранение
+      curTakenOver = true; gameOver = true; stopClock(); clearPending(); resetSel(); premove = null; pmSel = null; drag = null; show('actions', false); renderPieces(); paintMarks(); updateClocks();
+      setStatus(r ? 'Партия продолжена на другом устройстве. <button type="button" class="take-here">Вернуть сюда</button>' : 'Партия завершена на другом устройстве', '#a23b33'); const b = $('status').querySelector('.take-here'); if (b) b.onclick = () => { const q = curLoad(); if (q) startGame({ mode: 'bot', resume: q }); };
+    }
   }
 });
 
 paintResume();
+// игру открыли без интернета, и сетевая часть не загрузилась: когда связь появится, в меню обновляем страницу
+window.addEventListener('online', () => setTimeout(() => { if (!(OD() && OD().ready) && !$('setup').classList.contains('hidden') && !document.getElementById('pg-ov')) location.reload(); }, 2500));
 
 /* ================= история ================= */
 const HKEY = 'draughtsHistory';
@@ -1927,7 +1944,7 @@ const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HKEY) |
 function saveHistory(text, code) {
   if (!shownMoves.length) return;
   const rec = { date: new Date().toISOString(), userColor, level: mode === 'bot' ? level : null, opponent: mode === 'online' ? (online && online.oppName) || 'Соперник' : null, oppUid: mode === 'online' && online && online.last ? ((online.host ? online.last.guestUid : online.last.hostUid) || null) : null,
-    ...(variant === 'ru' ? { variant: 'ru' } : {}), ...(mode === 'online' && online ? { gameId: online.id } : {}), result: code, resultText: text, hub: hubMoves.slice(), shown: shownMoves.slice() };
+    ...(variant === 'ru' ? { variant: 'ru' } : {}), ...(mode === 'online' && online ? { gameId: online.id } : mode === 'bot' && curGameId ? { cid: curGameId } : {}), result: code, resultText: text, hub: hubMoves.slice(), shown: shownMoves.slice() };
   lastRec = rec;
   if (window.PGA && mode !== 'online') PGA.event('draughts', { result: code, online: false, level: mode === 'bot' ? level : null, moves: hubMoves.length, color: userColor });      // сетевая партия — после подтверждения итога (finishRated)
   const list = loadHistory(); list.unshift(rec);
@@ -2032,8 +2049,9 @@ function leaveOnline(o = online) {
   if (o.waitBeat) clearInterval(o.waitBeat);
   if (o === online) online = null;
 }
-const saveActive = () => { try { localStorage.setItem('pgActive', JSON.stringify({ game: 'draughts', id: online.id, role: online.role, t: Date.now() })); } catch (e) {} };
-const clearActive = () => { try { const a = JSON.parse(localStorage.getItem('pgActive') || 'null'); if (a && a.game === 'draughts') localStorage.removeItem('pgActive'); } catch (e) {} };
+const saveActive = () => { try { localStorage.setItem('pgActiveDraughts', JSON.stringify({ game: 'draughts', id: online.id, role: online.role, t: Date.now() })); } catch (e) {} };
+// у шахмат и шашек свои записи об идущей сетевой партии: можно играть в обе игры сразу. 'pgActive' — общая запись прежних версий
+const clearActive = () => { for (const k of ['pgActiveDraughts', 'pgActive']) try { const a = JSON.parse(localStorage.getItem(k) || 'null'); if (a && a.game === 'draughts') localStorage.removeItem(k); } catch (e) {} };
 const tms = (t) => (t == null ? null : (typeof t.toMillis === 'function' ? t.toMillis() : Number(t)));
 async function createOnline(open = false) {
   show('err', false);
@@ -2277,7 +2295,7 @@ function showRematchInvite(newId) {
 // ----- возврат в партию после перезагрузки страницы -----
 async function checkResume() {
   const q = new URLSearchParams(location.search); if (q.get('game') || q.get('replay') || q.get('view')) return;
-  let a = null; try { a = JSON.parse(localStorage.getItem('pgActive') || 'null'); } catch (e) {}
+  let a = null; try { a = JSON.parse(localStorage.getItem('pgActiveDraughts') || localStorage.getItem('pgActive') || 'null'); } catch (e) {}
   if (!a || a.game !== 'draughts' || Date.now() - a.t > 12 * 3600 * 1000) return;
   document.documentElement.classList.add('boot-replay');
   try {

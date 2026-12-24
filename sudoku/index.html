@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=af3b619bcd"></script>
+<script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
-<script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
-<script src="../shared/pg-daily.js?v=369cbe2a69"></script>
-<script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
-<script src="../shared/pg-ach.js?v=dfe013f332"></script>
+<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-daily.js?v=2834538ae5"></script>
+<script src="../shared/pg-records.js?v=1b666c66dd"></script>
+<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -169,7 +169,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=3f25c34d34">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -360,7 +360,7 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12 } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12 };')();      // 9×9 и 12×12
-const BUILD = '2.23.2 · 24 декабря 2026';
+const BUILD = '2.23.3 · 24 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const LS = { save: 'sudokuSave', daily: 'sudokuDailySave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };
@@ -382,7 +382,7 @@ const keyOf = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2
 const todayKey = () => keyOf(new Date());
 const dayBefore = (key) => { const [y, m, d] = key.split('-').map(Number); return keyOf(new Date(y, m - 1, d - 1)); };
 const fmt = (ms) => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + pad2(m) : m) + ':' + pad2(s % 60); };
-let toastT = null; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
+let toastT = null; function toast(t, ms) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 1800); }
 
 /* ---------- размеры ---------- */
 function resize() {
@@ -427,7 +427,7 @@ async function startNew(diff, daily, size) {
   const sz = daily ? 9 : (size || menuSize || 9); if (sz === 12 && diff === 'expert') diff = 'hard';      // судоку дня — всегда 9×9; в 12×12 три уровня
   showLoading(true); const dateKey = daily ? todayKey() : null;
   const seed = daily ? (Number(dateKey.replace(/-/g, '')) ^ 0x5bd1e995) >>> 0 : (Math.random() * 4294967296) >>> 0;
-  let p = null; if (daily) p = await PGDaily.get('sd', dateKey).catch(() => null);      // без сети — тот же генератор с тем же зерном
+  let p = null; if (daily) try { p = await PGDaily.get('sd', dateKey); } catch (e) { showLoading(false); toast(PGDaily.LOST, 4000); return; }      // своё задание вместо общего не составляем: таблица рекордов у всех одна
   if (!p) p = await generate(daily ? 'medium' : diff, seed, sz); showLoading(false);
   const puz = Array.from(p.puzzle, Number), sol = Array.from(p.solution, Number);
   S = { size: sz, diff: daily ? 'medium' : diff, daily: !!daily, dateKey, puz, sol, val: puz.slice(), notes: new Array(sz * sz).fill(0), hinted: new Array(sz * sz).fill(false), sel: -1, notesMode: false, time: 0, mistakes: 0, hints: 0, hist: [], redo: [], paused: false, done: false, checked: false };
@@ -435,11 +435,11 @@ async function startNew(diff, daily, size) {
 }
 
 /* ---------- сохранение ---------- */
-function persist() { if (!S || S.done || S.tutorial) return; store(slot(S), { v: 1, size: S.size || 9, diff: S.diff, daily: S.daily, dateKey: S.dateKey, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints }); }
+function persist() { if (!S || S.done || S.tutorial) return; store(slot(S), { v: 1, size: S.size || 9, diff: S.diff, daily: S.daily, dateKey: S.dateKey, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints, hist: PGHist.cut(S.hist, (h) => h.changes.length, 1500), redo: PGHist.cut(S.redo, (h) => h.changes.length, 500) }); }
 function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'sudoku', sv ? 'Судоку дня за ' + PGDaily.human(sv.dateKey) : '', 'n', () => resume(LS.daily), () => startNew('medium', true)); }
 function resume(k) {
   const d = readSave(k); if (!d) return false;
-  S = Object.assign({ size: 9, sel: -1, notesMode: false, hist: [], redo: [], paused: false, done: false, checked: false }, d); openGame(); return true;
+  S = Object.assign({ size: 9, sel: -1, notesMode: false, hist: [], redo: [], paused: false, done: false, checked: false }, d); { const N = S.val.length, good = (h) => h.changes.every((c) => Number.isInteger(c.i) && c.i >= 0 && c.i < N && [c.v0, c.v1, c.n0, c.n1].every(Number.isInteger)); S.hist = PGHist.ok(S.hist, good); S.redo = PGHist.ok(S.redo, good); } openGame(); return true;
 }
 
 /* ---------- ход ---------- */
