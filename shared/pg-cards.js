@@ -61,14 +61,17 @@
 
   function start(cfg) {
     const G = cfg.game === 'spider' ? Q : K, id = G.id, $ = (x) => document.getElementById(x), spider = G === Q;
-    const LS = { stats: id + 'Stats', save: id + 'Save', prefs: id + 'Prefs' }, load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    const LS = { stats: id + 'Stats', save: id + 'Save', daily: id + 'DailySave', prefs: id + 'Prefs' }, load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
     const sfx = (n) => { try { if (window.PGSfx) PGSfx.play(n); } catch (e) {} };
     const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 2200); };
     const fmt = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), p = (n) => String(n).padStart(2, '0'); return (h ? h + ':' + p(m) : m) + ':' + p(s % 60); };
     const pad = (n) => String(n).padStart(2, '0'), key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, todayKey = () => key(new Date()), dayBefore = (k) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - 1); return key(d); };
     const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
     const VARS = cfg.variants, NAME = cfg.names, dflt = VARS[0].v, freshStats = () => ({ v: {}, daily: { results: {}, hints: {}, streak: 0, last: null } });
-    const readStats = () => { const s = Object.assign(freshStats(), load(LS.stats, {})); s.daily = Object.assign(freshStats().daily, s.daily); return s; };
+    const readStats = () => { const s = Object.assign(freshStats(), load(LS.stats, {})); s.daily = Object.assign(freshStats().daily, s.daily); if (!s.v || typeof s.v !== 'object') s.v = {}; for (const f of ['results', 'hints']) if (!s.daily[f] || typeof s.daily[f] !== 'object') s.daily[f] = {}; return s; };
+    const slot = (m) => (m.daily ? LS.daily : LS.save);      // расклад дня хранится отдельно от обычного
+    PGDaily.move(LS.save, LS.daily);
+    const readSave = (k) => { const m = load(k || LS.save, null); return m && Array.isArray(m.mv) && m.mv.every((x) => typeof x === 'string') && m.no != null && VARS.some((x) => x.v === m.v) ? m : null; };      // повреждённое сохранение не показываем
     const lists = {}, solvable = (v) => lists[v] || (lists[v] = bits(cfg.solvable[v]));
     let prefs = Object.assign({ v: dflt, sure: true, deck: 2, back: '' }, load(LS.prefs, {})), stats = readStats(), S = null, M = null, el = [], slots = [], busy = false, clock = null;
     if (!VARS.some((x) => x.v === prefs.v)) prefs.v = dflt;
@@ -80,11 +83,11 @@
     function open(m) { M = m; busy = false; rebuild(); $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden'); if ($('ask')) $('ask').remove(); $('pause').classList.add('hidden'); build(); layout(true); head(); tick(); }
     function newGame(v, no, o) { o = o || {}; if (no == null) { const L = prefs.sure !== false ? solvable(v) : null; do { no = L ? L[Math.floor(Math.random() * L.length)] : Math.floor(Math.random() * cfg.total[v]); } while (M && M.no === no && M.v === v); } open({ v, no, mv: [], time: 0, hints: 0, undo: 0, daily: !!o.daily, dateKey: o.daily ? todayKey() : null, tutorial: !!o.tutorial, counted: false, done: false }); save(); }
     function dailyNo(k) { let h = 7; for (const ch of id + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; const L = solvable(cfg.daily); return L[h % L.length]; }
-    const startDaily = () => leave(() => newGame(cfg.daily, dailyNo(todayKey()), { daily: true }));
+    const startDaily = () => { const sv = readSave(LS.daily), ok = sv && sv.mv.length && !sv.done; PGDaily.start(ok ? sv : null, 'dateKey', todayKey(), ok && sv.mv.length >= 5 ? 99 : 0, ok ? `${NAME.daily} за ${PGDaily.human(sv.dateKey)}` : '', () => open(sv), () => newGame(cfg.daily, dailyNo(todayKey()), { daily: true })); };
     // начатую партию не теряем молча
-    function leave(go) { const sv = M && !M.done ? M : load(LS.save, null); if (!sv || sv.done || sv.tutorial || !sv.mv || sv.mv.length < 5) return go(); ask('Начать новую партию?', 'Начатая партия закончится и не сохранится.', 'Начать новую', go); }
+    function leave(go) { const sv = M && !M.done ? (M.daily ? null : M) : load(LS.save, null); if (!sv || sv.done || sv.tutorial || !sv.mv || sv.mv.length < 5) return go(); ask('Начать новую партию?', 'Начатая партия закончится и не сохранится.', 'Начать новую', go); }
     function ask(t, p, yes, go) { if ($('ask')) $('ask').remove(); const d = document.createElement('div'); d.id = 'ask'; d.innerHTML = `<div role="dialog" aria-modal="true"><b>${t}</b><p>${p}</p><div class="bt"><button type="button" class="no">Отмена</button><button type="button" class="go">${yes}</button></div></div>`; d.querySelector('.no').onclick = () => d.remove(); d.querySelector('.go').onclick = () => { d.remove(); go(); }; d.onclick = (e) => { if (e.target === d) d.remove(); }; document.body.appendChild(d); d.querySelector('.go').focus(); }
-    function save() { if (!M || M.done || M.tutorial) return; store(LS.save, M); }
+    function save() { if (!M || M.done || M.tutorial) return; store(slot(M), M); }
     const paused = () => !$('pause').classList.contains('hidden');
     function tick() { clearInterval(clock); clock = setInterval(() => { if (!M || M.done || !M.mv.length || document.hidden || paused() || $('game').classList.contains('hidden')) return; M.time++; $('timer').textContent = fmt(M.time); if (M.time % 10 === 0) save(); }, 1000); }
     function head() {
@@ -180,9 +183,9 @@
 
     // ---------- конец ----------
     function finish() {
-      M.done = true; clearInterval(clock); if (M.tutorial) { head(); return; } try { localStorage.removeItem(LS.save); } catch (e) {}
+      M.done = true; clearInterval(clock); if (M.tutorial) { head(); return; } try { localStorage.removeItem(slot(M)); } catch (e) {}
       stats = readStats(); const v = vs(M.v), nt = !v.bt || M.time < v.bt, nm = !v.bm || M.mv.length < v.bm; v.w++; v.run++; v.top = Math.max(v.top, v.run); if (nt) v.bt = M.time; if (nm) v.bm = M.mv.length;
-      let first = false; if (M.daily) { const d = stats.daily, k = M.dateKey; if (d.results[k] == null) { first = true; d.results[k] = M.time; d.hints[k] = M.hints; d.streak = d.last === dayBefore(k) ? d.streak + 1 : 1; d.last = k; } } store(LS.stats, stats); head(); sfx('win');
+      let first = false; if (M.daily) { const d = stats.daily, k = M.dateKey; if (d.results[k] == null) { first = true; d.results[k] = M.time; d.hints[k] = M.hints; PGDaily.streak(d, k); } } store(LS.stats, stats); head(); sfx('win');
       if (window.PGA) PGA.event(id, { result: 'win', v: M.v, time: M.time * 1000, moves: M.mv.length, hints: M.hints, undo: M.undo, daily: M.daily, streak: M.daily ? stats.daily.streak : 0 });
       // карты разбегаются волной
       const me = M; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.forEach((e, i) => { setTimeout(() => { if (M !== me) return; e.classList.add('up'); const a = i * 2.4, r = Math.min(L.W, L.H) * (0.1 + 0.36 * ((i * 7) % 10) / 10); e.style.transform = `translate3d(${L.W / 2 - L.w / 2 + Math.cos(a) * r * 1.2}px,${L.H / 2 - L.h / 2 + Math.sin(a) * r}px,0) rotate(${(i * 37) % 60 - 30}deg)`; }, 250 + i * 7); });
@@ -195,8 +198,11 @@
     // ---------- меню ----------
     function showMenu() { save(); if (window.PGTutor && PGTutor.active()) PGTutor.stop(); clearInterval(clock); M = null; S = null; busy = false; drag = null; $('game').classList.add('hidden'); $('win').classList.add('hidden'); $('menu').classList.remove('hidden'); menu(); }
     function menu() {
-      stats = readStats(); const sv = load(LS.save, null), ok = sv && sv.mv && sv.mv.length && !sv.done; $('resume-card').classList.toggle('hidden', !ok); if (ok) $('resume-info').textContent = `${sv.daily ? NAME.daily : VARS.find((x) => x.v === sv.v).short} · ${sv.mv.length} ${plural(sv.mv.length, 'ход', 'хода', 'ходов')} · ${fmt(sv.time)}`;
-      const dr = stats.daily.results[todayKey()]; $('daily-info').textContent = dr != null ? `Собран сегодня за ${fmt(dr)} ✓ · серия ${stats.daily.streak} дн.` : cfg.dailyText;
+  PGDaily.move(LS.save, LS.daily);
+      stats = readStats(); const sv = readSave(), ok = sv && sv.mv && sv.mv.length && !sv.done; $('resume-card').classList.toggle('hidden', !ok); if (ok) $('resume-info').textContent = `${sv.daily ? NAME.daily : VARS.find((x) => x.v === sv.v).short} · ${sv.mv.length} ${plural(sv.mv.length, 'ход', 'хода', 'ходов')} · ${fmt(sv.time)}`;
+      const d0 = readSave(LS.daily), dsv = d0 && d0.mv.length && !d0.done ? d0 : null, dcur = dsv && dsv.dateKey === todayKey(), prog = (s) => `${s.mv.length} ${plural(s.mv.length, 'ход', 'хода', 'ходов')} · ${fmt(s.time)}`;
+      PGDaily.old('old-daily', dsv && !dcur, dsv ? `${NAME.daily} за ${PGDaily.human(dsv.dateKey)}` : '', dsv ? 'Не закончен: ' + prog(dsv) : '', () => open(dsv));
+      const dr = stats.daily.results[todayKey()]; $('daily-btn').textContent = dcur ? 'Продолжить' : dr != null ? 'Ещё раз' : 'Играть'; $('daily-info').textContent = dcur ? 'Начат: ' + prog(dsv) : dr != null ? `Собран сегодня за ${fmt(dr)} ✓ · серия ${stats.daily.streak} дн.` : cfg.dailyText;
       $('vars').innerHTML = VARS.map((x) => `<button type="button" data-v="${x.v}" class="${x.v === prefs.v ? 'on' : ''}">${x.name}<small>${x.sub}</small></button>`).join(''); $('vars').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.v = +b.dataset.v; store(LS.prefs, prefs); menu(); }; });
       $('sure').checked = prefs.sure !== false; $('deck4').checked = +prefs.deck === 4; $('backs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.b === (prefs.back || cfg.back)));
       $('stats').innerHTML = '<tr><th></th><th>Собрано</th><th>Лучшее время</th><th>Меньше ходов</th></tr>' + VARS.map((x) => { const v = Object.assign({ p: 0, w: 0, bt: 0, bm: 0 }, stats.v[x.v], window.PGCardWins ? PGCardWins(id, stats)[x.v] : null); return `<tr><td>${x.name}</td><td>${v.w} из ${v.p}</td><td>${v.bt ? fmt(v.bt) : '—'}</td><td>${v.bm || '—'}</td></tr>`; }).join('') + `<tr><td>${NAME.daily}: серия</td><td>${window.PGStreak ? PGStreak(stats.daily) : stats.daily.streak || 0}</td><td></td><td></td></tr>`;
@@ -224,7 +230,7 @@
 
     // ---------- кнопки ----------
     const T = $('table'); T.addEventListener('pointerdown', down); T.addEventListener('pointermove', move); T.addEventListener('pointerup', up); T.addEventListener('pointercancel', up); T.addEventListener('contextmenu', (e) => e.preventDefault());
-    $('new-btn').onclick = () => leave(() => newGame(prefs.v)); $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => { const sv = load(LS.save, null); if (sv) open(sv); }; $('menu-btn').onclick = showMenu;
+    $('new-btn').onclick = () => leave(() => newGame(prefs.v)); $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => { const sv = readSave(); if (sv) open(sv); }; $('menu-btn').onclick = showMenu;
     $('undo-btn').onclick = undo; $('hint-btn').onclick = hint; $('auto-btn').onclick = auto; $('again-btn').onclick = () => { if (!M || busy) return; const go = () => { const m = M; if (!m) return; open(Object.assign({}, m, { mv: [], time: 0, hints: 0, undo: 0, done: false, counted: false })); save(); }; if (M.mv.length < 5) go(); else ask('Начать этот расклад заново?', 'Карты вернутся на свои места, время пойдёт сначала.', 'Заново', go); }; $('deal-btn').onclick = () => { if (!M || busy) return; const v = M.v; leave(() => newGame(v)); };
     $('pause-btn').onclick = () => $('pause').classList.toggle('hidden'); $('pause-go').onclick = () => $('pause').classList.add('hidden');
     $('w-again').onclick = () => { const v = M ? M.v : prefs.v; newGame(v); }; $('w-menu').onclick = showMenu; $('sure').onchange = (e) => { prefs.sure = e.target.checked; store(LS.prefs, prefs); }; $('deck4').onchange = (e) => { prefs.deck = e.target.checked ? 4 : 2; store(LS.prefs, prefs); paintDeck(); }; $('backs').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.back = b.dataset.b; store(LS.prefs, prefs); paintDeck(); menu(); }; });

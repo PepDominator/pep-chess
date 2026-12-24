@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-game="words">
 <head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,11 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=64474dbb75"></script>
-<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
+<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
+<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
+<script src="../shared/pg-daily.js?v=d932af53e2"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
 <script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
+<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
 // Движок «Филворд»: классический филворд (слова-змейки) и «Поиск слов» (слова по прямым линиям,
@@ -362,8 +364,8 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.20.0 · 23 декабря 2026';
-  const LS = { stats: 'wordsStats', save: 'wordsSave', prefs: 'wordsPrefs' };
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.21.0 · 24 декабря 2026';
+  const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1900); };
@@ -383,6 +385,7 @@ table.stats td { border-bottom-color:var(--border); }
   const defStats = () => ({ fil: { solved: {}, best: {} }, solved: {}, best: {}, secrets: 0, words: 0, daily: { results: {}, streak: 0, last: null } });
   const defCustom = () => ({ fil: { R: 8, C: 8, min: 4, max: 8, maxL: 3 }, line: { R: 12, C: 12, min: 4, max: 10, maxL: 3, diag: true, back: false } });
   let D = null, S = null, prefs = Object.assign({ level: 1, theme: 'Всё', mode: 'fil', list: true, custom: defCustom() }, load(LS.prefs, {})), stats = Object.assign(defStats(), load(LS.stats, {}));
+  { const df = defCustom(); if (!['fil', 'line'].includes(prefs.mode)) prefs.mode = 'fil'; if (!prefs.custom || typeof prefs.custom !== 'object') prefs.custom = df; for (const m in df) if (!prefs.custom[m] || typeof prefs.custom[m] !== 'object') prefs.custom[m] = df[m]; }
   if (!stats.fil) stats.fil = { solved: {}, best: {} };
   const loadD = () => (D ? Promise.resolve(D) : fetch('../data/words.json').then((r) => r.json()).then((a) => (D = a.map(([w, t, l]) => ({ w, t, l })))));
   if (!prefs.custom) prefs.custom = defCustom();
@@ -393,15 +396,22 @@ table.stats td { border-bottom-color:var(--border); }
     loadD().then(() => {
       const mode = o.mode || 'fil', seed = o.seed != null ? o.seed : (Math.random() * 2 ** 31) | 0;
       const custom = o.level === 6 ? Object.assign({}, o.custom || prefs.custom[mode]) : null;
-      const p = mode === 'fil' ? WS.generateFil(D, { level: o.level, theme: o.theme, seed, custom }) : WS.generate(D, { level: o.level, theme: o.theme, seed, custom });
+      const p = o.ready || (mode === 'fil' ? WS.generateFil(D, { level: o.level, theme: o.theme, seed, custom }) : WS.generate(D, { level: o.level, theme: o.theme, seed, custom }));
       if (!p) { toast('Не получилось составить сетку, попробуйте ещё раз'); return; }
       p.kind = mode;
       S = { p, mode, found: [], time: 0, hints: 0, daily: !!o.daily, dateKey: o.daily ? todayKey() : null, secretDone: false, tutorial: !!o.tutorial, list: o.list != null ? o.list : prefs.list };
       openGame(); if (p.mixed) setTimeout(() => toast(`В теме «${p.theme}» мало подходящих слов — добавлено ${p.outside} из других тем`), 400);
     }).catch(() => toast('Не удалось загрузить словарь'));
   }
-  function startDaily() { const k = todayKey(); let h = 0; for (const ch of 'filword' + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; startNew({ mode: 'fil', level: 2, theme: 'Всё', seed: h, daily: true, list: true }); }
-  function resume() { const sv = load(LS.save, null); if (!sv) return; loadD().then(() => { S = sv; if (!S.mode) S.mode = S.p.kind || 'line'; openGame(); }); }
+  const slot = (s) => (s.daily ? LS.daily : LS.save);      // задание дня хранится отдельно от обычной партии
+  PGDaily.move(LS.save, LS.daily);
+  function newDaily() {
+    const k = todayKey(); let h = 0; for (const ch of 'filword' + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    PGDaily.get('fw', k).then((ready) => startNew({ mode: 'fil', level: 2, theme: 'Всё', seed: h, daily: true, ready, list: true }), () => toast(PGDaily.LOST, 4000));
+  }
+  function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), sv ? sv.time : 0, sv ? 'Филворд дня за ' + PGDaily.human(sv.dateKey) : '', () => resume(LS.daily), newDaily); }
+  const readSave = (k) => { const d = load(k || LS.save, null), P = d && d.p; return P && Array.isArray(P.words) && P.words.length && Array.isArray(d.found) && (!d.mode || MODES[d.mode]) && P.level ? d : null; };      // повреждённое сохранение не показываем
+  function resume(k) { const sv = readSave(k); if (!sv) return; loadD().then(() => { S = sv; if (!S.mode) S.mode = S.p.kind || 'line'; openGame(); }); }
   function openGame() {
     $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden');
     const L = LV(S.mode, S.p.level, S.p.custom); $('lv').innerHTML = `${S.daily ? 'Филворд дня' : MODES[S.mode].name + ' · ' + L.name}<small>${S.p.theme === 'Всё' ? 'все темы' : S.p.theme} · ${S.p.R} × ${S.p.C}</small>`;
@@ -521,11 +531,11 @@ table.stats td { border-bottom-color:var(--border); }
   function finish() {
     if (!S.tutorial && !S.gaveUp) {
       freshStats(); const lv = S.p.level, st = S.mode === 'fil' ? stats.fil : stats; st.solved[lv] = (st.solved[lv] || 0) + 1; if (!st.best[lv] || S.time < st.best[lv]) st.best[lv] = S.time; if (S.secretGuessed) stats.secrets = (stats.secrets || 0) + 1;
-      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { const yk = PGDayBefore(S.dateKey); d.streak = d.last === yk ? (d.streak || 0) + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = S.time; d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
+      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { d.results[S.dateKey] = S.time; PGDaily.streak(d, S.dateKey); d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
       store(LS.stats, stats);
       if (window.PGA) PGA.event('words', { mode: S.mode, level: lv, time: S.time, hints: S.hints, secret: !!S.secretGuessed, daily: S.daily, streak: stats.daily.streak, words: S.p.words.length, noList: !S.list, result: 'win' });
     }
-    try { localStorage.removeItem(LS.save); } catch (e) {}
+    try { localStorage.removeItem(slot(S)); } catch (e) {}
     if (S.tutorial) return;
     const st = S.mode === 'fil' ? stats.fil : stats;
     const me = S; setTimeout(() => {
@@ -539,14 +549,18 @@ table.stats td { border-bottom-color:var(--border); }
   // ---------- время и сохранение ----------
   let clock = null; function startClock() { stopClock(); if (S.found.length === S.p.words.length) return; clock = setInterval(() => { if (document.hidden) return; S.time++; $('timer').textContent = fmt(S.time); if (S.time % 5 === 0) save(); }, 1000); $('timer').textContent = fmt(S.time); }
   function stopClock() { if (clock) clearInterval(clock); clock = null; }
-  function save() { if (!S || S.tutorial || S.secretDone || S.found.length === S.p.words.length) return; store(LS.save, S); }
+  // в «Поиске слов» после последнего слова остаётся тайное — этот этап тоже сохраняется
+  function save() { if (!S || S.tutorial || S.secretDone || (S.found.length === S.p.words.length && (S.mode === 'fil' || S.gaveUp))) return; store(slot(S), S); }
   // ---------- меню ----------
   function showMenu() { stopClock(); save(); S = null; $('game').classList.add('hidden'); $('win').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
   function renderMenu() {
+  PGDaily.move(LS.save, LS.daily);
     stats = Object.assign(defStats(), load(LS.stats, stats)); if (!stats.fil) stats.fil = { solved: {}, best: {} };
-    const sv = load(LS.save, null); $('resume-card').classList.toggle('hidden', !sv);
-    if (sv) { const m = sv.mode || 'line'; $('resume-info').textContent = `${sv.daily ? 'Филворд дня' : MODES[m].name + ' · ' + LV(m, sv.p.level, sv.p.custom).name} · найдено ${sv.found.length} из ${sv.p.words.length} · ${fmt(sv.time)}`; }
-    const dr = stats.daily.results[todayKey()]; $('daily-info').textContent = dr != null ? `Решён сегодня за ${fmt(dr)} · серия ${stats.daily.streak} дн.` : 'Один и тот же для всех, средний уровень';
+    const sv = readSave(); $('resume-card').classList.toggle('hidden', !sv);
+    if (sv) { const m = sv.mode || 'line'; $('resume-info').textContent = `${sv.daily ? 'Филворд дня' : MODES[m].name + ' · ' + LV(m, sv.p.level, sv.p.custom).name} · ${sv.found.length === sv.p.words.length ? 'осталось тайное слово' : `найдено ${sv.found.length} из ${sv.p.words.length}`} · ${fmt(sv.time)}`; }
+    const dsv = readSave(LS.daily), dcur = dsv && dsv.dateKey === todayKey(), prog = (s) => `найдено ${s.found.length} из ${s.p.words.length} · ${fmt(s.time)}`;
+    PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Филворд дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончен: ' + prog(dsv) : '', () => resume(LS.daily));
+    const dr = stats.daily.results[todayKey()]; $('daily-btn').textContent = dcur ? 'Продолжить' : dr != null ? 'Ещё раз' : 'Играть'; $('daily-info').textContent = dcur ? 'Идёт решение: ' + prog(dsv) : dr != null ? `Решён сегодня за ${fmt(dr)} · серия ${stats.daily.streak} дн.` : 'Один и тот же для всех, средний уровень';
     $('mode-sub').textContent = MODES[prefs.mode].sub;
     $('modes').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.m === prefs.mode); b.onclick = () => { prefs.mode = b.dataset.m; store(LS.prefs, prefs); renderMenu(); }; });
     $('levels').innerHTML = [1, 2, 3, 4, 5, 6].map((l) => { const L = LV(prefs.mode, l); return `<button data-l="${l}" class="${prefs.level === l ? 'on' : ''}">${L.name}<small>${L.R} × ${L.C}</small></button>`; }).join('');
@@ -596,14 +610,14 @@ table.stats td { border-bottom-color:var(--border); }
   // ---------- кнопки ----------
   $('new-btn').onclick = () => { prefs.theme = $('theme').value; prefs.list = $('showlist').checked; store(LS.prefs, prefs); if (prefs.level === 6 && prefs.mode === 'line' && prefs.custom.line.R * prefs.custom.line.C > 250) toast('Составляю большую сетку…'); setTimeout(() => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list }), 30); };
   $('theme').onchange = () => { prefs.theme = $('theme').value; store(LS.prefs, prefs); }; $('showlist').onchange = () => { prefs.list = $('showlist').checked; store(LS.prefs, prefs); };
-  $('daily-btn').onclick = startDaily; $('resume-btn').onclick = resume; $('menu-btn').onclick = showMenu;
+  $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => resume(); $('menu-btn').onclick = showMenu;
   $('hint-btn').onclick = hint; $('give-btn').onclick = () => { if (confirm('Открыть все слова? Игра не засчитается.')) giveUp(); };
   $('secret-btn').onclick = checkSecret; $('secret').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkSecret(); }); $('secret-show').onclick = () => showSecret(false);
   $('w-again').onclick = () => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list }); $('w-menu').onclick = showMenu;
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('wordsTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   addEventListener('resize', () => { if (S) { sizeBoard(); render(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  window.addEventListener('storage', (e) => { if ((e.key === LS.stats || e.key === LS.save) && $('game').classList.contains('hidden')) renderMenu(); });
+  window.addEventListener('storage', (e) => { if ((e.key === LS.stats || e.key === LS.save || e.key === LS.daily) && $('game').classList.contains('hidden')) renderMenu(); });
   const dayBefore = (k) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   if (window.PGRec) PGRec.config({
     boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'fw_' + tk, title: 'Сегодня', sub: 'Филворд дня · ' + tk }, { id: 'fw_' + yk, title: 'Вчера', sub: 'Филворд дня · ' + yk }]; },
@@ -612,7 +626,7 @@ table.stats td { border-bottom-color:var(--border); }
   if (window.PGSync) PGSync.mountRow($('sync-row'), true);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
   window.__ws = { get S() { return S; }, startNew, startDaily, tryWord, tryPath, lineCells, hint, loadD, showMenu, todayKey, get path() { return path; } };
-  renderMenu(); loadD().catch(() => {});
+  renderMenu(); loadD().catch(() => {}); PGDaily.prefetch();
 })();
 </script>
 </body>

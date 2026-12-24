@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-game="chess">
 <head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -64,12 +65,12 @@ html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;-
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
-    <script src="../shared/pg-settings.js?v=64474dbb75"></script>
+    <script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
 <script src="../shared/pg-chat.js?v=e247e19a25"></script>
-<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
+<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
 <script src="../shared/pg-friends.js?v=7ab5c42667"></script>
 <script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
+<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-512.png?v=5">
@@ -4147,7 +4148,7 @@ function createLive(cfg) {
             historySAN = [];
             analysisCurrentFen = null;
             if (resumeRec) {          // восстанавливаем позицию повторением записанных ходов
-                for (const san of resumeRec.san) { const mv = game.move(san); if (!mv) break; historyFens.push(game.fen()); historySAN.push(mv.san); lastMoveSquares = { from: mv.from, to: mv.to }; }
+                for (const san of resumeRec.san) { const mv = typeof san === 'string' && game.move(san); if (!mv) break; historyFens.push(game.fen()); historySAN.push(mv.san); lastMoveSquares = { from: mv.from, to: mv.to }; }
                 updateHistory();
             } else { curGameId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); curClear(); }
 
@@ -4785,7 +4786,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.20.0 · 23 декабря 2026';
+        const BUILD = '2.21.0 · 24 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите по «✕» и начните новую.</span>'; } });

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-game="code">
 <head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,11 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=64474dbb75"></script>
-<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
+<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
+<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
+<script src="../shared/pg-daily.js?v=d932af53e2"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
 <script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
+<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
 // ============ Кроссворд: генератор сетки по словарю ============
@@ -44,14 +46,29 @@ var CW = (function () {
   const hasHard = (x) => !!(x.h && x.h.length);
   const effLevel = (x, lvl) => (lvl >= 4 && hasHard(x) ? Math.max(x.l || 3, CENTER[lvl] - 0.8) : (x.l || 3));
 
-  // Почти одинаковые слова (канат — канаты, студент — студентка, кот — котик) в один кроссворд не ставим: одно подсказывало бы другое
+  // Почти одинаковые слова (канат — канаты, студент — студентка, кот — котик) в один кроссворд не ставим: одно подсказывало бы другое.
+  // Сравниваем основы слов, а не первые буквы: «банк — банкет», «парк — паркет», «порт — портал» — разные слова и друг другу не мешают.
+  const NOCLUES = true;      // ключворду вопросы не нужны
+  const NOTAKIN = new Set(['порт портик', 'порт портянка', 'враки врач', 'форте форточка', 'бомба бомбей', 'барс барсук', 'карта картон', 'карат каратист']);
+  const SFX_A = 'а я о е ы и ь й ия ие ья ии ий ый ой ей ок ек ик чик ка ко ки очка ечка очки очко ечко ушка юшка ушко юшко ышко ишко ишка енок онок енка онка енька онька ица ичка ец цы цо це ца инка ина иха'.split(' ');
+  const SFX_B = 'ник ница ники щик щица чик чица тель тельница ист истка изм ство ость ность ение ание ация атор арь ша ный ная ное овка евка овец анин янин анка янка анец янец няк як ак чество лка льщик льщица ерка ировка ирование овщик овщица ский ская ское щина ота онер онерка ионер ень ня нь ичность очник очница есса'.split(' ');
+  const NORM = (s) => s.replace(/[ьй]$/, '').replace(/[чц]$/, 'к').replace(/ж$/, 'г').replace(/ш$/, 'х').replace(/(.)\1$/, '$1'), STEMS = new Map();
+  function stems(w) {
+    let s = STEMS.get(w); if (s) return s; s = new Map(); let ty = 0;      // основа → насколько слово от неё отличается: 0 — окончанием, 1 — уменьшительным суффиксом, 2 — другим
+    const put = (x) => { if (!s.has(x) || s.get(x) > ty) s.set(x, ty); }, add = (x) => { put(x); put(NORM(x)); const m = x.match(/^(.+[^аеиоуыэюя])[ое]([кцнл])$/); if (m && m[1].length >= 2) put(NORM(m[1] + m[2])); };      // беглая гласная: огонёк — огонька
+    add(w); for (const f of SFX_A) if (w.length - f.length >= 3 && w.endsWith(f)) { ty = f.length > 1 ? 1 : 0; add(w.slice(0, -f.length)); } ty = 2; for (const f of SFX_B) if (w.length - f.length >= 4 && w.endsWith(f)) add(w.slice(0, -f.length));
+    STEMS.set(w, s); return s;
+  }
   const DIM = /(ечк|очк|ушк|юшк|ышк|оньк|еньк|ичк|чик|енок|онок|ок|ек|ик)[аеоиы]?$/;
-  function akin(a, b) {
-    if (a.length > b.length) { const t = a; a = b; b = t; } const k = a.length; if (a.slice(0, 3) !== b.slice(0, 3)) return false;
-    if (k >= 5 && a.slice(0, Math.max(5, k - 2)) === b.slice(0, Math.max(5, k - 2))) return true;
-    if (k === 4 && b.length <= 7 && b.startsWith(a)) return true; if (b.length - k <= 1 && a.slice(0, k - 1) === b.slice(0, k - 1) && /[аеиоуыьяюй]$/.test(b) && (b.length > k || /[аеиоуыьяюй]$/.test(a))) return true;
+  function akinShort(a, b) {          // общая основа всего из трёх букв — нужны более веские признаки
+    if (a.length > b.length) { const t = a; a = b; b = t; } const k = a.length;
+    if (b.length - k <= 1 && a.slice(0, k - 1) === b.slice(0, k - 1) && (/[ыи]$/.test(a) || /[ыи]$/.test(b))) return true;      // единственное и множественное
     for (const w of [a, b]) { const m = w.match(DIM), o = w === a ? b : a; if (m) { const st = w.slice(0, m.index); if (st.length >= 3 && o.startsWith(st) && o.length <= st.length + 2) return true; } }
     return false;
+  }
+  function akin(a, b) {
+    if (a.slice(0, 3) !== b.slice(0, 3) || NOTAKIN.has(a < b ? a + ' ' + b : b + ' ' + a)) return false; const A = stems(a), B = stems(b); let best = 0; for (const [x, t] of A) if (x.length > best && B.has(x) && (x.length !== 4 || t + B.get(x) < 3)) best = x.length;
+    return best >= 4 || (best === 3 && akinShort(a, b));
   }
 
   // Одна попытка построения. Возвращает { cells: Map, words: [...] } или null
@@ -112,31 +129,42 @@ var CW = (function () {
 
   // Строит готовый кроссворд: обрезает поле, нумерует слова, выбирает вопросы
   // clues — прямые определения, m — недосказанные фразы («Гадкий …»), h — хитрые намёки
+  // Каждый вопрос в кроссворде — один раз: уже занятые исключаются до выбора. Если у слова свободных не осталось, вопрос меняется у того слова,
+  // которое его заняло; если и это невозможно, кроссворд составляется заново.
+  const ckey = (s) => s.toLowerCase().replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
   function pickClue(e, lvl, rnd, seen) {
-    let r = null;
-    for (let k = 0; k < 4; k++) {
-      if (hasHard(e) && rnd() < HARD_P[lvl]) r = { text: e.h[(rnd() * e.h.length) | 0], hard: true };
-      else { const c = e.m && e.m.length && rnd() < MID_P[lvl] ? e.m : e.clues; r = { text: c[(rnd() * c.length) | 0], hard: false }; }
-      if (!seen || !seen.has(r.text)) break;      // один и тот же вопрос дважды в кроссворде не задаём
+    const free = (a) => (a || []).filter((c) => !seen.has(ckey(c))), one = (a, hard) => { const text = a[(rnd() * a.length) | 0]; return { text, hard }; };
+    const h = free(e.h), m = free(e.m), c = free(e.clues); let r = null;
+    if (h.length && rnd() < HARD_P[lvl]) r = one(h, true); else if (m.length && rnd() < MID_P[lvl]) r = one(m, false); else if (c.length) r = one(c, false); else if (m.length) r = one(m, false); else if (h.length && lvl >= 3) r = one(h, true);
+    return r;
+  }
+  function pickAll(list, lvl, rnd) {          // list — слова по порядку номеров; возвращает вопросы или null
+    const seen = new Map(), out = new Array(list.length).fill(null);
+    for (let i = 0; i < list.length; i++) {
+      let r = pickClue(list[i], lvl, rnd, seen);
+      if (!r) for (const c of (list[i].clues || []).concat(list[i].m || [])) { const k = ckey(c), o = seen.get(k), alt = o !== undefined && pickClue(list[o], lvl, rnd, seen); if (alt) { out[o] = alt; seen.set(ckey(alt.text), o); r = { text: c, hard: false }; break; } }
+      if (!r) return null; out[i] = r; seen.set(ckey(r.text), i);
     }
-    if (seen) seen.add(r.text); return r;
+    return out;
   }
   function finalize(res, rnd, size, theme, lvl, nWords) {
     const [r0, r1, c0, c1] = res.box, rows = r1 - r0 + 1, cols = c1 - c0 + 1;
     const grid = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => res.grid[r0 + r][c0 + c]));
     const startAt = {}; res.placed.forEach((p, i) => { startAt[(p.r - r0) + ',' + (p.c - c0) + ',' + p.dir] = i; });
-    let n = 0; const words = [], numAt = {}, seen = new Set();
+    let n = 0; const words = [], numAt = {}, ents = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       if (!grid[r][c]) continue;
       const a = startAt[r + ',' + c + ',0'], d = startAt[r + ',' + c + ',1']; if (a === undefined && d === undefined) continue;
       n++; numAt[r + ',' + c] = n;
-      for (const [idx, dir] of [[a, 0], [d, 1]]) if (idx !== undefined) { const p = res.placed[idx]; const pc = pickClue(p.e, lvl, rnd, seen); words.push({ n, dir: dir ? 'down' : 'across', r, c, len: p.e.w.length, answer: p.e.w, clue: pc.text, hard: pc.hard, theme: p.e.t, lvl: p.e.l || 3 }); }
+      for (const [idx, dir] of [[a, 0], [d, 1]]) if (idx !== undefined) { const p = res.placed[idx]; words.push({ n, dir: dir ? 'down' : 'across', r, c, len: p.e.w.length, answer: p.e.w, clue: '', hard: false, theme: p.e.t, lvl: p.e.l || 3 }); ents.push(p.e); }
     }
+    if (!NOCLUES) { const pc = pickAll(ents, lvl, rnd); if (!pc) return null; pc.forEach((q, i) => { words[i].clue = q.text; words[i].hard = q.hard; }); }
     return { rows, cols, grid, words, numAt, size, theme: theme || null, level: lvl, target: nWords };
   }
 
   // Главная функция. dict — массив {w, t, clues}; opts: { size, theme, rnd, attempts }
-  function generate(dict, opts) {
+  function generate(dict, opts) { let p = null; for (let k = 0; k < 6 && !p; k++) p = compose(dict, opts); return p; }
+  function compose(dict, opts) {
     let n = opts.words; if (!n) n = LEGACY[opts.size] || 15; n = Math.max(6, Math.min(150, Math.round(n)));
     const lvl = Math.max(1, Math.min(5, Math.round(opts.level || 3))), S = { words: n, box: boxFor(n), minLen: 3 }, rnd = opts.rnd || Math.random, theme = opts.theme || null; let best = null;
     const base = dict.filter((x) => x.w.length >= S.minLen && x.w.length <= S.box - 1);
@@ -191,7 +219,13 @@ if (typeof module !== 'undefined') module.exports = CW;
     { name: 'Средний', words: 20, keys: 3, lvl: 2, top: 7 },
     { name: 'Сложный', words: 30, keys: 2, lvl: 3, top: 10 },
     { name: 'Эксперт', words: 45, keys: 1, lvl: 4, top: 12 }];
+  // Букв-ключей ровно столько, сколько обещает уровень: если для единственного решения нужна лишняя, пробуем другую сетку
   function make(CW, dict, o) {
+    let best = null; const s0 = (o.seed >>> 0) || 1, t0 = Date.now();
+    for (let k = 0; k < (o.tries || 12); k++) { const p = compose(CW, dict, Object.assign({}, o, { seed: (s0 + k * 0x9E3779B1) >>> 0 })); if (!p) continue; if (!best || (p.unique && !best.unique) || (p.unique === best.unique && p.addedKeys < best.addedKeys)) best = p; if (best.unique !== false && !best.addedKeys) break; if (!o.tries && Date.now() - t0 > 2500) break; }
+    return best;
+  }
+  function compose(CW, dict, o) {
     const L = LEVELS[o.level || 2], seed = (o.seed >>> 0) || 1, rnd = CW.mulberry32(seed);
     const p = CW.generate(dict, { words: L.words, level: L.lvl, rnd, theme: o.theme && o.theme !== 'Всё' ? o.theme : null });
     if (!p) return null;
@@ -409,8 +443,8 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.20.0 · 23 декабря 2026';
-  const LS = { stats: 'codeStats', save: 'codeSave', prefs: 'codePrefs' };
+  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.21.0 · 24 декабря 2026';
+  const LS = { stats: 'codeStats', save: 'codeSave', daily: 'codeDailySave', prefs: 'codePrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2000); };
@@ -423,15 +457,22 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   // ---------- старт ----------
   function startNew(o) {
     loadD().then(() => {
-      const seed = o.seed != null ? o.seed : (Math.random() * 2 ** 31) | 0, p = KW.make(CW, D, { level: o.level, seed });
+      const seed = o.seed != null ? o.seed : (Math.random() * 2 ** 31) | 0, p = o.ready || KW.make(CW, D, { level: o.level, seed });
       if (!p) { toast('Не получилось составить сетку, попробуйте ещё раз'); return; }
       const ans = new Array(p.letters.length + 1).fill(''); p.keys.forEach((n) => { ans[n] = p.letters[n - 1]; });
       S = { p, ans, sel: p.keys.length ? null : 1, time: 0, hints: 0, checks: 0, daily: !!o.daily, dateKey: o.daily ? todayKey() : null, tutorial: !!o.tutorial, done: false };
       openGame();
     }).catch(() => toast('Не удалось загрузить словарь'));
   }
-  function startDaily() { const k = todayKey(); let h = 0; for (const ch of 'keyword' + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; startNew({ level: 2, seed: h, daily: true }); }
-  function resume() { const sv = load(LS.save, null); if (!sv) return; loadD().then(() => { S = sv; openGame(); }); }
+  const slot = (s) => (s.daily ? LS.daily : LS.save);      // задание дня хранится отдельно от обычной партии
+  PGDaily.move(LS.save, LS.daily);
+  function newDaily() {
+    const k = todayKey(); let h = 0; for (const ch of 'keyword' + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    PGDaily.get('kw', k).then((ready) => startNew({ level: 2, seed: h, daily: true, ready }), () => toast(PGDaily.LOST, 4000));
+  }
+  function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), sv ? sv.time : 0, sv ? 'Ключворд дня за ' + PGDaily.human(sv.dateKey) : '', () => resume(LS.daily), newDaily); }
+  const readSave = (k) => { const d = load(k || LS.save, null), P = d && d.p; return P && Array.isArray(P.letters) && Array.isArray(P.keys) && Array.isArray(d.ans) && KW.LEVELS[P.level] ? d : null; };      // повреждённое сохранение не показываем
+  function resume(k) { const sv = readSave(k); if (!sv) return; loadD().then(() => { S = sv; openGame(); }); }
   function openGame() {
     $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden');
     const L = KW.LEVELS[S.p.level]; $('lv').innerHTML = `${S.daily ? 'Ключворд дня' : 'Ключворд · ' + L.name}<small>${S.p.letters.length} разных букв · ключ: ${S.p.keys.length}</small>`;
@@ -502,11 +543,11 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
     if (S.done) return; S.done = true; stopClock(); S.sel = null; render(); if (!S.gaveUp) window.PGSfx && PGSfx.play('win');
     if (!S.tutorial && !S.gaveUp) {
       stats = Object.assign({ solved: {}, best: {}, daily: { results: {}, streak: 0, last: null } }, load(LS.stats, stats)); const lv = S.p.level; stats.solved[lv] = (stats.solved[lv] || 0) + 1; if (!stats.best[lv] || S.time < stats.best[lv]) stats.best[lv] = S.time;
-      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { const yk = PGDayBefore(S.dateKey); d.streak = d.last === yk ? (d.streak || 0) + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = S.time; d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
+      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { d.results[S.dateKey] = S.time; PGDaily.streak(d, S.dateKey); d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
       store(LS.stats, stats);
       if (window.PGA) PGA.event('code', { level: lv, time: S.time, hints: S.hints, checks: S.checks, daily: S.daily, streak: stats.daily.streak, result: 'win' });
     }
-    try { localStorage.removeItem(LS.save); } catch (e) {}
+    try { localStorage.removeItem(slot(S)); } catch (e) {}
     if (S.tutorial) return;
     const me = S; setTimeout(() => { if (S !== me) return; $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'kw_' + S.dateKey, { time: S.time * 1000, hints: S.hints }); const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (S.daily && !S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), { icon: '🔑', title: 'Ключворд дня', date: S.dateKey, time: S.time * 1000, hints: S.hints, streak: stats.daily.streak, path: 'code/' }); $('win').classList.remove('hidden'); $('w-time').textContent = S.gaveUp ? 'Ответы открыты' : fmt(S.time);
       $('w-lines').innerHTML = `Букв: ${S.p.letters.length} · подсказок: ${S.hints} · проверок: ${S.checks}${!S.gaveUp && stats.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`; }, 700);
@@ -514,13 +555,16 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   // ---------- время, сохранение, меню ----------
   let clock = null; function startClock() { stopClock(); if (S.done) return; clock = setInterval(() => { if (document.hidden) return; S.time++; $('timer').textContent = fmt(S.time); if (S.time % 5 === 0) save(); }, 1000); $('timer').textContent = fmt(S.time); }
   function stopClock() { if (clock) clearInterval(clock); clock = null; }
-  function save() { if (!S || S.tutorial || S.done) return; store(LS.save, S); }
+  function save() { if (!S || S.tutorial || S.done) return; store(slot(S), S); }
   function showMenu() { stopClock(); save(); S = null; $('game').classList.add('hidden'); $('win').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
   function renderMenu() {
+  PGDaily.move(LS.save, LS.daily);
     stats = Object.assign({ solved: {}, best: {}, daily: { results: {}, streak: 0, last: null } }, load(LS.stats, {}));
-    const sv = load(LS.save, null); $('resume-card').classList.toggle('hidden', !sv);
+    const sv = readSave(); $('resume-card').classList.toggle('hidden', !sv);
     if (sv) $('resume-info').textContent = `${sv.daily ? 'Ключворд дня' : KW.LEVELS[sv.p.level].name} · разгадано ${sv.ans.filter(Boolean).length} из ${sv.p.letters.length} · ${fmt(sv.time)}`;
-    const dr = stats.daily.results[todayKey()]; $('daily-info').textContent = dr != null ? `Решён сегодня за ${fmt(dr)} · серия ${stats.daily.streak} дн.` : 'Один и тот же для всех, средний уровень';
+    const dsv = readSave(LS.daily), dcur = dsv && dsv.dateKey === todayKey(), prog = (s) => `разгадано ${s.ans.filter(Boolean).length} из ${s.p.letters.length} · ${fmt(s.time)}`;
+    PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Ключворд дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончен: ' + prog(dsv) : '', () => resume(LS.daily));
+    const dr = stats.daily.results[todayKey()]; $('daily-btn').textContent = dcur ? 'Продолжить' : dr != null ? 'Ещё раз' : 'Играть'; $('daily-info').textContent = dcur ? 'Идёт решение: ' + prog(dsv) : dr != null ? `Решён сегодня за ${fmt(dr)} · серия ${stats.daily.streak} дн.` : 'Один и тот же для всех, средний уровень';
     $('levels').innerHTML = [1, 2, 3, 4].map((l) => `<button data-l="${l}" class="${prefs.level === l ? 'on' : ''}">${KW.LEVELS[l].name}<small>${KW.LEVELS[l].words} слов · ключ ${KW.LEVELS[l].keys}</small></button>`).join('');
     $('levels').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.level = +b.dataset.l; store(LS.prefs, prefs); renderMenu(); }; });
     const total = [1, 2, 3, 4].reduce((a, l) => a + (stats.solved[l] || 0), 0);
@@ -546,13 +590,13 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
     });
   }
   // ---------- кнопки ----------
-  $('new-btn').onclick = () => startNew({ level: prefs.level }); $('daily-btn').onclick = startDaily; $('resume-btn').onclick = resume; $('menu-btn').onclick = showMenu;
+  $('new-btn').onclick = () => startNew({ level: prefs.level }); $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => resume(); $('menu-btn').onclick = showMenu;
   $('hint-btn').onclick = hint; $('check-btn').onclick = check; $('give-btn').onclick = () => { if (confirm('Открыть все буквы? Ключворд не засчитается.')) giveUp(); };
   $('w-again').onclick = () => startNew({ level: prefs.level }); $('w-menu').onclick = showMenu;
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('codeTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   addEventListener('resize', () => { if (S) sizeBoard(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  window.addEventListener('storage', (e) => { if ((e.key === LS.stats || e.key === LS.save) && $('game').classList.contains('hidden')) renderMenu(); });
+  window.addEventListener('storage', (e) => { if ((e.key === LS.stats || e.key === LS.save || e.key === LS.daily) && $('game').classList.contains('hidden')) renderMenu(); });
   const dayBefore = (k) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   if (window.PGRec) PGRec.config({
     boards: () => { const tk = todayKey(), yk = dayBefore(tk); return [{ id: 'kw_' + tk, title: 'Сегодня', sub: 'Ключворд дня · ' + tk }, { id: 'kw_' + yk, title: 'Вчера', sub: 'Ключворд дня · ' + yk }]; },
@@ -561,7 +605,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   if (window.PGSync) PGSync.mountRow($('sync-row'), true);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
   window.__kw = { get S() { return S; }, startNew, startDaily, setLetter, select, hint, check, showMenu, loadD, todayKey };
-  renderMenu(); loadD().catch(() => {});
+  renderMenu(); loadD().catch(() => {}); PGDaily.prefetch();
 })();
 </script>
 </body>

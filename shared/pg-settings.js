@@ -361,11 +361,10 @@ window.pgInitAppCheck = function (app) {
   };
   let pass = false;
   document.addEventListener('click', (e) => {
-    const g = document.documentElement.dataset.game, b = e.target.closest && e.target.closest('#new-btn, #daily-btn'); if (pass || !b || !SAVE[g]) return;
+    const g = document.documentElement.dataset.game, b = e.target.closest && e.target.closest('#new-btn'); if (pass || !b || !SAVE[g]) return;
     let s = null; try { s = JSON.parse(localStorage.getItem(SAVE[g]) || 'null'); } catch (x) {} const rc = document.getElementById('resume-card'), rb = document.getElementById('resume-btn'); if (!s || !rc || !rb || rc.classList.contains('hidden')) return;
-    if (b.id === 'daily-btn' && s.daily && s.dateKey === today()) { e.preventDefault(); e.stopPropagation(); rb.click(); return; }
     if ((s.time || 0) < (g === 'words' || g === 'code' ? 20 : 20000)) return;      // только что начата — терять нечего
-    e.preventDefault(); e.stopPropagation(); window.PGAsk('Начать новую игру?', `Есть начатая партия: ${s.daily ? 'задание дня' : NAME[g].toLowerCase()}. Новая займёт её место.`, 'Начать новую', () => { pass = true; b.click(); pass = false; });
+    e.preventDefault(); e.stopPropagation(); window.PGAsk('Начать новую игру?', `Есть начатая партия: ${NAME[g].toLowerCase()}. Новая займёт её место.`, 'Начать новую', () => { pass = true; b.click(); pass = false; });
   }, true);
   // страница открыта со вчера: меню обновляем, чтобы задание дня было сегодняшним
   const day = today(); document.addEventListener('visibilitychange', () => { const m = document.getElementById('menu'); if (!document.hidden && today() !== day && m && !m.classList.contains('hidden') && !document.querySelector('.ov, .pg-ask')) location.reload(); });

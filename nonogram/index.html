@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-game="nonogram">
 <head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,11 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=64474dbb75"></script>
-<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
+<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
+<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
+<script src="../shared/pg-daily.js?v=d932af53e2"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
 <script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
+<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=5">
@@ -2375,11 +2377,15 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.20.0 · 23 декабря 2026';
+const BUILD = '2.21.0 · 24 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
-const LS = { save: 'nonogramSave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };
+const LS = { save: 'nonogramSave', daily: 'nonogramDailySave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+// повреждённое сохранение не должно ломать меню: проверяем его, прежде чем показать «Продолжить»
+const slot = (s) => (s.daily ? LS.daily : LS.save);      // картинка дня хранится отдельно от обычной
+PGDaily.move(LS.save, LS.daily);
+const readSave = (k) => { const d = load(k || LS.save, null), n = d && d.R * d.C; return n > 0 && typeof d.sol === 'string' && d.sol.length === n && d.cells && d.cells.length === n ? d : null; };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const LV_NAMES = ['Новичок', 'Лёгкий', 'Средний', 'Сложный', 'Эксперт'], LV_INFO = ['много открытых клеток, подсказки почти очевидны', 'часть клеток открыта, хватает простых приёмов', 'без лишних подсказок, обычная логика линий', 'нужны цепочки рассуждений по нескольким линиям', 'ни одной лишней клетки, самые глубокие цепочки'];
 const readPrefs = () => Object.assign({ autoX: true, showErr: false, hlLine: true, w: 15, h: 15, square: true, cat: 'Всё вперемешку', level: 3 }, load(LS.prefs, {}));
@@ -2413,7 +2419,8 @@ function showLoading(on) { let el = $('loading'); if (on && !el) { el = document
 let generating = false;
 async function startNew(opts) {
   if (generating) return; generating = true; showLoading(true); let p = null;
-  try { p = await generateAsync(Object.assign({ seen: seenPics() }, opts)); } finally { showLoading(false); generating = false; }
+  if (opts.daily) p = await PGDaily.get('jd', opts.dateKey).then((q) => q && Object.assign(q, (({ rows, cols }) => ({ rowC: rows, colC: cols }))(NG.lineClues(q.sol, q.rows, q.cols)))).catch(() => null);      // без сети — тот же генератор с тем же зерном
+  if (!p) try { p = await generateAsync(Object.assign({ seen: seenPics() }, opts)); } catch (e) {} showLoading(false); generating = false;
   if (!p) { toast('Не удалось составить головоломку, попробуйте ещё раз'); return; }
   newState(p, { daily: !!opts.daily, dateKey: opts.dateKey || null, level: opts.level || 0 }); openGame(); persist();
 }
@@ -2437,10 +2444,10 @@ function countFill() { let ok = 0, bad = 0, fill = 0; for (let i = 0; i < S.cell
 function persist() {
   if (!S || S.done || S.tutorial) return; let sol = '', cells = ''; for (let i = 0; i < S.sol.length; i++) { sol += S.sol[i] ? '1' : '0'; cells += S.cells[i]; }
   let hinted = ''; for (let i = 0; i < S.hinted.length; i++) hinted += S.hinted[i] ? '1' : '0';
-  store(LS.save, { v: 1, R: S.R, C: S.C, sol, cells, hinted, givens: Array.from(S.given).reduce((a, g, i) => (g ? a.concat(i) : a), []), name: S.name, pic: S.pic || null, cat: S.cat || '', names: S.names, daily: S.daily, dateKey: S.dateKey, level: S.level || 0, time: S.time, hints: S.hints, checks: S.checks, tool: S.tool });
+  store(slot(S), { v: 1, R: S.R, C: S.C, sol, cells, hinted, givens: Array.from(S.given).reduce((a, g, i) => (g ? a.concat(i) : a), []), name: S.name, pic: S.pic || null, cat: S.cat || '', names: S.names, daily: S.daily, dateKey: S.dateKey, level: S.level || 0, time: S.time, hints: S.hints, checks: S.checks, tool: S.tool });
 }
-function resume() {
-  const d = load(LS.save, null); if (!d || !d.sol) return false; const R = d.R, C = d.C, sol = new Uint8Array(R * C); for (let i = 0; i < sol.length; i++) sol[i] = d.sol[i] === '1' ? 1 : 0;
+function resume(k) {
+  const d = readSave(k); if (!d) return false; const R = d.R, C = d.C, sol = new Uint8Array(R * C); for (let i = 0; i < sol.length; i++) sol[i] = d.sol[i] === '1' ? 1 : 0;
   const cl = NG.lineClues(sol, R, C); let givens = d.givens || [], fixed = 0; const chk = NG.verify(R, C, sol, cl.rows, cl.cols, givens);
   if (!chk.ok) { const rp = NG.ensureUnique(R, C, sol, givens); if (rp) { givens = rp.givens; fixed = rp.added; } }          // сохранение из старой версии или с другого устройства: проверяем условие заново
   newState({ rows: R, cols: C, sol, rowC: cl.rows, colC: cl.cols, givens, name: d.name, pic: d.pic || null, cat: d.cat, names: d.names }, { daily: d.daily, dateKey: d.dateKey, level: d.level || 0 });
@@ -2606,8 +2613,8 @@ function checkWin() { if (!S || S.done) return; if (S.ok === S.total && S.bad ==
 function pictureCanvas() { const c = document.createElement('canvas'), k = Math.max(2, Math.min(8, Math.floor(260 / Math.max(S.R, S.C)))); c.width = S.C * k; c.height = S.R * k; const x = c.getContext('2d'); x.fillStyle = COL.surf; x.fillRect(0, 0, c.width, c.height); for (let r = 0; r < S.R; r++) for (let q = 0; q < S.C; q++) if (S.sol[r * S.C + q]) { x.fillStyle = inkAt(r, q); x.fillRect(q * k, r * k, k, k); } return c; }
 function win() {
   if (S.tutorial) { S.done = true; draw(); return; }          // обучение: без статистики и окна победы, урок сам скажет «Готово»
-  S.done = true; localStorage.removeItem(LS.save); stats = readStats(); if (S.pic) { const a = seenPics(); if (!a.includes(S.pic)) { a.push(S.pic); store('nonogramSeen', a); } } const t = S.time, cat = catOf(S.R, S.C); stats.solved[cat] = (stats.solved[cat] || 0) + 1; const newBest = !stats.best[cat] || t < stats.best[cat]; if (newBest) stats.best[cat] = t;
-  let extra = '', first = false; if (S.daily) { const d = stats.daily; d.hints = d.hints || {}; if (!d.results[S.dateKey]) { first = true; d.hints[S.dateKey] = S.hints; d.streak = d.last === dayBefore(S.dateKey) ? d.streak + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = t; } extra = `<br>Серия дней подряд: <b>${d.streak}</b>` + (first ? '<div class="pgr-line" id="pgr-win"></div>' : ''); }
+  S.done = true; localStorage.removeItem(slot(S)); stats = readStats(); if (S.pic) { const a = seenPics(); if (!a.includes(S.pic)) { a.push(S.pic); store('nonogramSeen', a); } } const t = S.time, cat = catOf(S.R, S.C); stats.solved[cat] = (stats.solved[cat] || 0) + 1; const newBest = !stats.best[cat] || t < stats.best[cat]; if (newBest) stats.best[cat] = t;
+  let extra = '', first = false; if (S.daily) { const d = stats.daily; d.hints = d.hints || {}; if (!d.results[S.dateKey]) { first = true; d.hints[S.dateKey] = S.hints; d.results[S.dateKey] = t; PGDaily.streak(d, S.dateKey); } extra = `<br>Серия дней подряд: <b>${d.streak}</b>` + (first ? '<div class="pgr-line" id="pgr-win"></div>' : ''); }
   store(LS.stats, stats); fitView(); draw();
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'win-ov';
   ov.innerHTML = `<div class="win"><h3>Картинка готова!</h3><div id="win-pic"></div><div class="big-t">${fmt(t)}</div><div class="sub">${S.names && S.names.length > 1 ? 'Получилась картина: ' + S.names.slice(0, 6).join(', ') + (S.names.length > 6 ? ' и ещё ' + (S.names.length - 6) : '') : 'Получилось: <b>' + S.name + '</b>'}<br>${S.C} × ${S.R}${S.level ? ' · ' + LV_NAMES[S.level - 1] : ''}${newBest ? ' — <b>новый рекорд!</b>' : ''} · Подсказок: <b>${S.hints}</b>${extra}</div>
@@ -2647,11 +2654,14 @@ function catNote() {
   el.textContent = (ic ? 'Рисунки бывают на 15, 20, 25 и 30 клеток — возьмём ближайший к выбранному размер.' : bg ? 'Рисунки бывают на 40, 50, 60 и 70 клеток — возьмём ближайший к выбранному размер. Решать можно частями: всё сохраняется.' : 'У сюжетных картинок свой размер — примерно 30–40 клеток.') + ' Решено: ' + n + ' из ' + list.length + '.';
 }
 function renderMenu() {
-  const sv = load(LS.save, null), rc = $('resume-card'); rc.classList.toggle('hidden', !sv);
+  PGDaily.move(LS.save, LS.daily);
+  const sv = readSave(), rc = $('resume-card'); rc.classList.toggle('hidden', !sv);
   const solvedAny = Object.values(stats.solved || {}).some((v) => v > 0) || Object.keys((stats.daily || {}).results || {}).length > 0; let later = false; try { later = !!localStorage.getItem('ngTutorLater'); } catch (e) {}
   $('tut-offer').classList.toggle('hidden', !!(sv || solvedAny || later || (window.PGTutor && PGTutor.isDone('nonogram'))));
   if (sv) { let f = 0; for (let i = 0; i < sv.cells.length; i++) if (sv.cells[i] === '1') f++; $('resume-info').textContent = `${sv.daily ? 'Картинка дня' : sv.C + ' × ' + sv.R} · ${fmt(sv.time)} · закрашено ${f}`; }
-  const tk = todayKey(), d = stats.daily; $('daily-info').innerHTML = d.results[tk] != null ? `Решена сегодня за ${fmt(d.results[tk])} ✓ · серия: ${d.streak}` : (d.streak && d.last === dayBefore(tk) ? `Не прерывайте серию: ${d.streak} дн. подряд` : 'Одна и та же картинка для всех, 15 × 15, каждый день новая'); $('daily-btn').textContent = d.results[tk] != null ? 'Ещё раз' : 'Играть';
+  const tk = todayKey(), d = stats.daily, dsv = readSave(LS.daily), prog = (s) => { let f = 0; for (let i = 0; i < s.cells.length; i++) if (s.cells[i] === '1') f++; return `закрашено ${f} · ${fmt(s.time)}`; }, dcur = dsv && dsv.dateKey === tk;
+  PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Картинка дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончена: ' + prog(dsv) : '', () => { if (!resume(LS.daily)) renderMenu(); });
+  $('daily-info').innerHTML = dcur ? 'Идёт решение: ' + prog(dsv) : d.results[tk] != null ? `Решена сегодня за ${fmt(d.results[tk])} ✓ · серия: ${d.streak}` : (d.streak && d.last === dayBefore(tk) ? `Не прерывайте серию: ${d.streak} дн. подряд` : 'Одна и та же картинка для всех, 15 × 15, каждый день новая'); $('daily-btn').textContent = dcur ? 'Продолжить' : d.results[tk] != null ? 'Ещё раз' : 'Играть';
   catNote();
   $('lv-name').textContent = LV_NAMES[prefs.level - 1]; $('lv-info').textContent = LV_INFO[prefs.level - 1]; document.querySelectorAll('#lv-chips button').forEach((b) => b.classList.toggle('on', +b.dataset.l === prefs.level));
   $('w-range').value = prefs.w; $('h-range').value = prefs.h; $('w-out').textContent = prefs.w; $('h-out').textContent = prefs.h; $('square').checked = prefs.square; $('cat').value = prefs.cat;
@@ -2666,7 +2676,8 @@ document.querySelectorAll('#size-presets button').forEach((b) => { b.onclick = (
 $('cat').onchange = () => { prefs.cat = $('cat').value; store(LS.prefs, prefs); catNote(); };
 document.querySelectorAll('#lv-chips button').forEach((b) => { b.onclick = () => { prefs.level = +b.dataset.l; store(LS.prefs, prefs); renderMenu(); }; });
 $('new-btn').onclick = () => startNew(currentOpts());
-$('daily-btn').onclick = () => { const dk = todayKey(); startNew({ rows: 15, cols: 15, seed: (Number(dk.replace(/-/g, '')) ^ 0x4e6f6e6f) >>> 0, tries: 10, deterministic: true, daily: true, dateKey: dk, level: 3 }); };
+const newDaily = () => { const dk = todayKey(); startNew({ rows: 15, cols: 15, seed: (Number(dk.replace(/-/g, '')) ^ 0x4e6f6e6f) >>> 0, tries: 10, deterministic: true, daily: true, dateKey: dk, level: 3 }); };
+$('daily-btn').onclick = () => { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), sv ? sv.time / 1000 : 0, sv ? 'Картинка дня за ' + PGDaily.human(sv.dateKey) : '', () => resume(LS.daily), newDaily); };
 $('resume-btn').onclick = () => { if (!resume()) renderMenu(); };
 window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if (k === 'nonogramStats') stats = readStats(); else if (k === 'nonogramPrefs') { prefs = readPrefs(); if (S) draw(); } if ($('game').classList.contains('hidden')) renderMenu(); });
 if (window.PGSync) PGSync.mountRow($('sync-row'), true);

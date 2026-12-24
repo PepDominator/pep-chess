@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-game="spider">
 <head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,11 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=64474dbb75"></script>
-<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
+<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
+<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
+<script src="../shared/pg-daily.js?v=d932af53e2"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
 <script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
+<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=1">
@@ -163,12 +165,12 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 </div>
 <div id="win" class="hidden"><div class="modal"><div class="brand" id="w-brand"></div><div class="big-num" id="w-time"></div><div class="lines" id="w-lines"></div><div class="lines" id="pgr-win" style="margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:16px"><button class="big" id="w-again" type="button" style="margin-top:0">Ещё один</button><button class="big light" id="w-menu" type="button" style="margin-top:0;color:var(--k-tx);border:1px solid var(--k-line)">В меню</button></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="../shared/pg-cards.js?v=314a9b00f1"></script>
+<script src="../shared/pg-cards.js?v=4106d6115d"></script>
 <script>
 // Номера раскладов, у которых есть решение (проверены программой-решателем): по биту на расклад
 PGCards.start({ game: 'spider', board: 'sp_', icon: '🕷️', back: 'red', daily: 1, dailyText: 'Один для всех, одна масть. Точно сходится', names: { one: 'Паук', daily: 'Паук дня' },
   variants: [{ v: 1, name: '1 масть', short: '1 масть', sub: 'для знакомства' }, { v: 2, name: '2 масти', short: '2 масти', sub: 'в самый раз' }, { v: 4, name: '4 масти', short: '4 масти', sub: 'для мастеров' }],
-  version: 'Версия 2.20.0 · 23 декабря 2026', total: {"1": 1024, "2": 640, "4": 320}, solvable: {"1": "//f/u///////////3/////////////v///9///3////f/////////////+////+//v///////////////////////9////////////f////////v+7////////////////////////f//v///v///f/////+//////////+///8=", "2": "9f//////7////////+////a/v777/////++/39///////////r///+X++3////////3///////9/v//6///////////73//////73///+v8=", "4": "89Vf6BX5z/Rn193q7/+r3rb2d75+e6xfh5713fuO/a7u+7X+7eeb/w=="} });
+  version: 'Версия 2.21.0 · 24 декабря 2026', total: {"1": 1024, "2": 640, "4": 320}, solvable: {"1": "//f/u///////////3/////////////v///9///3////f/////////////+////+//v///////////////////////9////////////f////////v+7////////////////////////f//v///v///f/////+//////////+///8=", "2": "9f//////7////////+////a/v777/////++/39///////////r///+X++3////////3///////9/v//6///////////73//////73///+v8=", "4": "89Vf6BX5z/Rn193q7/+r3rb2d75+e6xfh5713fuO/a7u+7X+7eeb/w=="} });
 </script>
 </body>
 </html>

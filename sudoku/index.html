@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-game="sudoku">
 <head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
 <script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,11 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=64474dbb75"></script>
-<script src="../shared/pg-sync.js?v=41ebf48a80"></script>
+<script src="../shared/pg-settings.js?v=ef5e0e3b36"></script>
+<script src="../shared/pg-sync.js?v=41e06fc1f6"></script>
+<script src="../shared/pg-daily.js?v=d932af53e2"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
 <script src="../shared/pg-ach.js?v=347eab6190"></script>
-<script src="../shared/pg-rules.js?v=90e174cbe3"></script>
+<script src="../shared/pg-rules.js?v=4b5e749c5f"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=5">
@@ -357,11 +359,15 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12 } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12 };')();      // 9×9 и 12×12
-const BUILD = '2.20.0 · 23 декабря 2026';
+const BUILD = '2.21.0 · 24 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
-const LS = { save: 'sudokuSave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };
+const LS = { save: 'sudokuSave', daily: 'sudokuDailySave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+// повреждённое сохранение не должно ломать меню: проверяем его, прежде чем показать «Продолжить»
+const slot = (s) => (s.daily ? LS.daily : LS.save);      // задание дня хранится отдельно от обычной партии
+PGDaily.move(LS.save, LS.daily);
+const readSave = (k) => { const d = load(k || LS.save, null), n = d && (d.size || 9) ** 2, ok = d && [d.puz, d.sol, d.val, d.notes].every((a) => Array.isArray(a) && a.length === n) && DIFF[d.diff]; if (ok && !Array.isArray(d.hinted)) d.hinted = new Array(n).fill(false); return ok ? d : null; };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const readPrefs = () => Object.assign({ autoCheck: true, hlSame: true, hlPeers: true, autoNotes: true, showNotes: true }, load(LS.prefs, {}));
 let prefs = readPrefs();
@@ -420,16 +426,18 @@ async function startNew(diff, daily, size) {
   const sz = daily ? 9 : (size || menuSize || 9); if (sz === 12 && diff === 'expert') diff = 'hard';      // судоку дня — всегда 9×9; в 12×12 три уровня
   showLoading(true); const dateKey = daily ? todayKey() : null;
   const seed = daily ? (Number(dateKey.replace(/-/g, '')) ^ 0x5bd1e995) >>> 0 : (Math.random() * 4294967296) >>> 0;
-  const p = await generate(daily ? 'medium' : diff, seed, sz); showLoading(false);
+  let p = null; if (daily) p = await PGDaily.get('sd', dateKey).catch(() => null);      // без сети — тот же генератор с тем же зерном
+  if (!p) p = await generate(daily ? 'medium' : diff, seed, sz); showLoading(false);
   const puz = Array.from(p.puzzle, Number), sol = Array.from(p.solution, Number);
   S = { size: sz, diff: daily ? 'medium' : diff, daily: !!daily, dateKey, puz, sol, val: puz.slice(), notes: new Array(sz * sz).fill(0), hinted: new Array(sz * sz).fill(false), sel: -1, notesMode: false, time: 0, mistakes: 0, hints: 0, hist: [], redo: [], paused: false, done: false, checked: false };
   openGame(); persist();
 }
 
 /* ---------- сохранение ---------- */
-function persist() { if (!S || S.done || S.tutorial) return; store(LS.save, { v: 1, size: S.size || 9, diff: S.diff, daily: S.daily, dateKey: S.dateKey, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints }); }
-function resume() {
-  const d = load(LS.save, null); if (!d || !d.puz) return false;
+function persist() { if (!S || S.done || S.tutorial) return; store(slot(S), { v: 1, size: S.size || 9, diff: S.diff, daily: S.daily, dateKey: S.dateKey, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints }); }
+function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), sv ? sv.time / 1000 : 0, sv ? 'Судоку дня за ' + PGDaily.human(sv.dateKey) : '', () => resume(LS.daily), () => startNew('medium', true)); }
+function resume(k) {
+  const d = readSave(k); if (!d) return false;
   S = Object.assign({ size: 9, sel: -1, notesMode: false, hist: [], redo: [], paused: false, done: false, checked: false }, d); openGame(); return true;
 }
 
@@ -482,13 +490,13 @@ function check() { if (!S || S.done || S.paused) return; S.checked = true; rende
 /* ---------- победа ---------- */
 function win() {
   if (S.tutorial) { S.done = true; render(); return; }          // обучение: без статистики и окна победы
-  S.done = true; localStorage.removeItem(LS.save); stats = readStats(); const t = S.time; render();
+  S.done = true; localStorage.removeItem(slot(S)); stats = readStats(); const t = S.time; render();
   const sk = S.size === 12 ? '12' + S.diff : S.diff;      // рекорды 12×12 — отдельно
   stats.solved[sk] = (stats.solved[sk] || 0) + 1; const noAid = S.hints === 0;
   if (!stats.best[sk] || t < stats.best[sk]) stats.best[sk] = t;
   let extra = '', firstDaily = false;
   if (S.daily) {
-    const d = stats.daily; d.hints = d.hints || {}; if (!d.results[S.dateKey]) { firstDaily = true; d.hints[S.dateKey] = S.hints; d.streak = d.last === dayBefore(S.dateKey) ? d.streak + 1 : 1; d.last = S.dateKey; d.results[S.dateKey] = t; }
+    const d = stats.daily; d.hints = d.hints || {}; if (!d.results[S.dateKey]) { firstDaily = true; d.hints[S.dateKey] = S.hints; d.results[S.dateKey] = t; PGDaily.streak(d, S.dateKey); }
     extra = `<br>Серия дней подряд: <b>${d.streak}</b>` + (firstDaily ? '<div class="pgr-line" id="pgr-win"></div>' : '');
   }
   store(LS.stats, stats);
@@ -550,13 +558,15 @@ function openGame() { buildBoard(S.size || 9); $('menu').classList.add('hidden')
 function showMenu() { if (S && !S.done) { persist(); } $('game').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
 $('menu-btn').onclick = showMenu;
 function renderMenu() {
-  const sv = load(LS.save, null), rc = $('resume-card');
+  PGDaily.move(LS.save, LS.daily);
+  const sv = readSave(), rc = $('resume-card');
   rc.classList.toggle('hidden', !sv);
   { const any = Object.values(stats.solved || {}).some((v) => v > 0) || Object.keys((stats.daily || {}).results || {}).length > 0; let later = false; try { later = !!localStorage.getItem('sdTutorLater'); } catch (e) {} $('tut-offer').classList.toggle('hidden', !!(sv || any || later || (window.PGTutor && PGTutor.isDone('sudoku')))); }
   if (sv) { const filled = sv.val.filter(Boolean).length; $('resume-info').textContent = `${sv.daily ? 'Судоку дня' : DIFF[sv.diff] + (sv.size === 12 ? ' · 12×12' : '')} · ${fmt(sv.time)} · заполнено ${filled} из ${sv.val.length}`; }
-  const tk = todayKey(), d = stats.daily;
-  $('daily-info').innerHTML = d.results[tk] != null ? `Решено сегодня за ${fmt(d.results[tk])} ✓ · серия: ${d.streak}` : (d.streak && d.last === dayBefore(tk) ? `Не прерывайте серию: ${d.streak} дн. подряд` : 'Одна и та же головоломка для всех, каждый день новая');
-  $('daily-btn').textContent = d.results[tk] != null ? 'Ещё раз' : 'Играть';
+  const tk = todayKey(), d = stats.daily, dsv = readSave(LS.daily), prog = (s) => `заполнено ${s.val.filter(Boolean).length} из ${s.val.length} · ${fmt(s.time)}`, dcur = dsv && dsv.dateKey === tk;
+  PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Судоку дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончено: ' + prog(dsv) : '', () => { if (!resume(LS.daily)) renderMenu(); });
+  $('daily-info').innerHTML = dcur ? 'Идёт решение: ' + prog(dsv) : d.results[tk] != null ? `Решено сегодня за ${fmt(d.results[tk])} ✓ · серия: ${d.streak}` : (d.streak && d.last === dayBefore(tk) ? `Не прерывайте серию: ${d.streak} дн. подряд` : 'Одна и та же головоломка для всех, каждый день новая');
+  $('daily-btn').textContent = dcur ? 'Продолжить' : d.results[tk] != null ? 'Ещё раз' : 'Играть';
   $('level-hint').textContent = HINTS[level];
   document.querySelectorAll('#levels button').forEach((b) => { b.classList.toggle('on', b.dataset.d === (menuSize === 12 && level === 'expert' ? 'hard' : level)); b.style.display = menuSize === 12 && b.dataset.d === 'expert' ? 'none' : ''; });
   document.querySelectorAll('#sizes button').forEach((b) => b.classList.toggle('on', +b.dataset.s === menuSize));
@@ -567,7 +577,7 @@ document.querySelectorAll('#levels button').forEach((b) => { b.onclick = () => {
 $('new-btn').onclick = () => startNew(level, false, menuSize);
 let menuSize = 9; try { if (localStorage.getItem('sudokuSize') === '12') menuSize = 12; } catch (e) {}
 document.querySelectorAll('#sizes button').forEach((b) => { b.onclick = () => { menuSize = +b.dataset.s; try { localStorage.setItem('sudokuSize', String(menuSize)); } catch (e) {} renderMenu(); }; });
-$('daily-btn').onclick = () => startNew('medium', true);
+$('daily-btn').onclick = startDaily;
 $('resume-btn').onclick = () => { if (!resume()) renderMenu(); };
 try { const l = localStorage.getItem('sudokuLevel'); if (DIFF[l]) level = l; } catch (e) {}
 // Данные пришли из облака (другое устройство): перечитываем настройки и статистику

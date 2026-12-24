@@ -17,6 +17,7 @@
     fiveStats: { m: 'stats' }, fiveSave: { m: 'lww', slow: true },      // «Пять букв»: статистика и начатая игра
     klondikeStats: { m: 'stats' }, klondikePrefs: { m: 'lww' }, klondikeSave: { m: 'lww', slow: true }, spiderStats: { m: 'stats' }, spiderPrefs: { m: 'lww' }, spiderSave: { m: 'lww', slow: true },      // пасьянсы
     wordsStats: { m: 'stats' }, wordsPrefs: { m: 'lww' }, wordsSave: { m: 'lww', slow: true },
+    sudokuDailySave: { m: 'lww', slow: true }, crosswordDailySave: { m: 'lww', slow: true }, nonogramDailySave: { m: 'lww', slow: true }, codeDailySave: { m: 'lww', slow: true }, wordsDailySave: { m: 'lww', slow: true }, klondikeDailySave: { m: 'lww', slow: true }, spiderDailySave: { m: 'lww', slow: true },      // начатые задания дня — отдельно от обычных партий
     chessGameHistory: { m: 'history', limit: 100 }, draughtsHistory: { m: 'history', limit: 100 },
     pgAch: { m: 'ach' },                                                                      // достижения: объединяются, счётчики — максимум
     chessCurrent: { m: 'lww', delay: 2500 }, draughtsCurrent: { m: 'lww', delay: 2500 }       // идущая партия с компьютером: продолжить можно на другом устройстве
@@ -31,10 +32,11 @@
   const emit = () => window.dispatchEvent(new CustomEvent('pgsync-state', { detail: Object.assign({}, st) }));
   const setSt = (patch) => { Object.assign(st, patch); emit(); };
   const devId = () => { let d = getL(DEVK); if (!d) { d = Math.random().toString(36).slice(2, 10); try { rawSet.call(ls, DEVK, d); } catch (e) {} } return d; };
-  const getMeta = () => { try { return JSON.parse(getL(META) || '{}'); } catch (e) { return {}; } };
+  const objL = (k) => { try { const v = JSON.parse(getL(k) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+  const getMeta = () => objL(META);
   const putMeta = (m) => { try { rawSet.call(ls, META, JSON.stringify(m)); } catch (e) {} };
   // что лежало в облаке при последней сверке (v) и что мы пытались туда записать (p) — для сложения счётчиков
-  const BASEK = 'pgSyncBase', getBase = () => { try { return JSON.parse(getL(BASEK) || '{}'); } catch (e) { return {}; } };
+  const BASEK = 'pgSyncBase', getBase = () => objL(BASEK);
   const putBase = (k, v, p) => { if (!REG[k] || REG[k].m !== 'stats') return; const b = getBase(); b[k] = p === undefined ? { v } : { v, p }; try { rawSet.call(ls, BASEK, JSON.stringify(b)); } catch (e) {} };
   const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
 
