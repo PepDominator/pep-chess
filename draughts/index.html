@@ -78,10 +78,10 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-turn.js?v=611d1cdc34"></script>
-<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-friends.js?v=1119fd9aea"></script>
-<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
-<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
+<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
@@ -1021,7 +1021,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.23.3 · 24 декабря 2026';
+const BUILD = '2.23.4 · 24 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1317,10 +1317,14 @@ async function animateMove(move) {
 const displayNotation = (m) => (variant === 'ru' ? RU.notation(m) : `${sqNum(m.fromRow, m.fromCol)}${m.captures.length ? 'x' : '-'}${sqNum(m.finalRow, m.finalCol)}`);
 function playSnd(n) { try { const a = sounds[n]; if (a) { a.currentTime = 0; a.play().catch(() => {}); } } catch (e) {} }
 
+let moveSeq = 0;
 async function playMove(move, byUser, opts = {}) {
+  if (gameOver || replayMode) return;
   clearPending(); busy = true; paintMarks();
-  const before = lastBoard(), mover = turn;
+  const before = lastBoard(), mover = turn, mode0 = mode, net0 = online, seq = ++moveSeq;
   if (!opts.instant && !document.hidden) await animateMove(move);      // на скрытой вкладке таймеры медленные — ход ставим сразу
+  // пока шашка ехала, партия могла закончиться, перейти на другое устройство или смениться другой: такой ход уже не засчитываем
+  if (gameOver || replayMode || lastBoard() !== before || mode !== mode0 || online !== net0) { if (seq === moveSeq) busy = false; renderPieces(); paintMarks(); return; }
   const after = applyMove(before, move).board;
   positions.push(after); hubMoves.push(moveToHubNotation(move)); shownMoves.push(displayNotation(move));
   lastMoveSq.push([[move.fromRow, move.fromCol], [move.finalRow, move.finalCol]]);
@@ -1436,7 +1440,8 @@ function endGame(code, reason) {
 // Запись результата с подтверждением. true — партия на сервере завершена: нашей записью или раньше соперником
 // (тогда наша запись отклоняется правилами, но это не ошибка). false — не удалось (нет связи): три попытки с паузой.
 async function confirmResult(id, result) {
-  let err = null;
+  let err = null; const mv = moveSent, byMove = !['resign', 'timeout', 'abandon', 'draw-agree'].includes(result.reason) && mv && mv.id === id && mv.data.moves.length === hubMoves.length;
+  if (byMove) { const ok = await deliverLastMove(id); if (ok === 'finished') return true; if (!ok) return false; } else if (mv && mv.id === id && !mv.ok) await Promise.race([mv.p, sleep(8000)]);
   for (let k = 0; k < 3; k++) {
     try { await OD().sendResult(id, result); return true; } catch (e) { err = e; }
     try { const d = await OD().peekGame(id); if (d && d.status === 'finished') { if (online && online.id === id) online.last = d; return true; } } catch (e) {}
@@ -2178,10 +2183,29 @@ function replayAll(hub) {
   renderPieces(); renderMoves(); updateStatus(); paintMarks(); updateClocks(); updateButtons();
   return hubMoves.length === hub.length;
 }
+// Последний отправленный ход. Итог, который следует из самого хода (нет ходов, ничья по правилам), уходит на сервер только после того, как сервер этот ход принял
+let moveSent = null;
+// Дожидаемся, пока ход дойдёт: нет связи — ждём и пробуем снова. true — ход на сервере, 'finished' — партия там уже завершена, false — не получилось
+async function deliverLastMove(id) {
+  const mv = moveSent, left = () => !online || online.id !== id; if (!mv || mv.id !== id) return true; let denied = 0;
+  for (let k = 0; k < 60; k++) {
+    await Promise.race([mv.p, sleep(8000)]); if (mv.ok) return true; if (left()) return false;
+    onlineError('передать последний ход: итог партии запишем, как только он дойдёт до сервера', mv.err || new Error('ждём связь')); if (!mv.err) continue;
+    try {
+      const d = await OD().peekGame(id); if (left()) return false;
+      if (d && (d.moves || []).length >= mv.data.moves.length) { mv.ok = true; return true; }
+      if (d && d.status === 'finished') { online.last = d; return 'finished'; }
+      if (d) { if (/denied/.test(String(mv.err.code || mv.err.message || '')) && ++denied >= 3) return false; mv.err = null; mv.p = OD().sendMove(id, mv.data).then(() => { mv.ok = true; }, (e) => { mv.err = e; }); await Promise.race([mv.p, sleep(8000)]); if (mv.ok) return true; }
+    } catch (e) {}
+    await sleep(Math.min(15000, 2000 * (k + 1))); if (left()) return false;
+  }
+  return false;
+}
 function sendOnlineMove() {
-  const id = online.id, sentLen = hubMoves.length;
-  OD().sendMove(id, { moves: hubMoves.slice(), whiteTimeMs: Math.round(timers.w * 1000), blackTimeMs: Math.round(timers.b * 1000) })
+  const id = online.id, sentLen = hubMoves.length, mv = moveSent = { id, ok: false, err: null, data: { moves: hubMoves.slice(), whiteTimeMs: Math.round(timers.w * 1000), blackTimeMs: Math.round(timers.b * 1000) } };
+  mv.p = OD().sendMove(id, mv.data).then(() => { mv.ok = true; })
     .catch(async (e) => {
+      mv.err = e; if (gameOver && online && online.id === id) return;      // партия этим ходом закончилась — доставкой займётся deliverLastMove
       onlineError('отправить ваш ход', e);
       // ход не дошёл до сервера (нет связи или правила отклонили): позиция у нас и на сервере разошлась — берём серверную
       try {
@@ -2207,8 +2231,9 @@ function syncMoves(data) {
   return online.syncP;
 }
 async function applyServerMoves(data) {
-  const arr = data.moves || [];
+  const arr = data.moves || [], net0 = online;
   for (;;) {
+    if (online !== net0) return;      // пока показывали ход, партию закрыли или началась другая
     const have = hubMoves.length; if (arr.length <= have || gameOver) break;
     const mv = findMoveForNotation(getLegalMoves(lastBoard(), turn), arr[have]);
     if (!mv) { console.warn('Ход с сервера не лёг на позицию — перестраиваем партию целиком', arr[have]); replayAll(arr); break; }

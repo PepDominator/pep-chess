@@ -5,10 +5,14 @@
   const KEY = 'pgAch';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // u — полученные достижения; c — счётчики; d — «дни активности»: { 'ГГГГ-ММ-ДД': { g: игры (битовая маска), t: время суток, n: сколько завершено, q: задания дня, w: победы } }; p — коллекция увиденных картинок и их категорий
-  const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && typeof o === 'object' ? { u: o.u || {}, c: o.c || {}, d: o.d || {}, p: Array.isArray(o.p) ? o.p : [] } : { u: {}, c: {}, d: {}, p: [] }; } catch (e) { return { u: {}, c: {}, d: {}, p: [] }; } };
+  const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && typeof o === 'object' ? Object.assign(o, { u: o.u || {}, c: o.c || {}, d: o.d || {}, p: Array.isArray(o.p) ? o.p : [] }) : { u: {}, c: {}, d: {}, p: [] }; } catch (e) { return { u: {}, c: {}, d: {}, p: [] }; } };
   const write = (s) => { try { const keys = Object.keys(s.d || {}).sort(); if (keys.length > 420) keys.slice(0, keys.length - 420).forEach((k) => delete s.d[k]); if ((s.p || []).length > 700) s.p = s.p.slice(-700); localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} try { window.dispatchEvent(new Event('pga-changed')); } catch (e) {} };
   const C = (c, k) => c[k] || 0;
   const keyOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  // биты заданий дня в d[день].q (8 — «сыграли хоть во что-то»)
+  const DAY_BIT = { sudoku: 1, crossword: 2, nonogram: 4, words: 16, code: 32, five: 64, klondike: 128, spider: 256 }, DAY_ANY = 503;
+  // самая длинная череда дней, в каждый из которых решено хоть одно задание дня — неважно, в какой игре
+  function dayRun(s) { let best = 0, run = 0, prev = null; for (const k of Object.keys(s.d || {}).sort()) { if (!((s.d[k].q | 0) & DAY_ANY)) continue; const n = dnum(k); run = prev === n - 1 ? run + 1 : 1; prev = n; best = Math.max(best, run); } return best; }
   const dnum = (k) => { const a = k.split('-').map(Number); return Math.round(Date.UTC(a[0], a[1] - 1, a[2]) / 86400000); };
   const pop = (x) => { let n = 0; x = x | 0; while (x) { n += x & 1; x >>= 1; } return n; };
   // Что можно вывести из дней активности: серии, число дней, игры и время суток за день, выполненные задания дня и т. п.
@@ -227,7 +231,8 @@
   function seed() {
     const s = read(), c = s.c; const max = (k, v) => { if (v > (c[k] || 0)) c[k] = v; };
     const J = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-    const sd = J('sudokuStats'), cw = J('crosswordStats'), ch = J('chessGameHistory'), dr = J('draughtsHistory'), jp = J('nonogramStats');
+    const sd = J('sudokuStats'), cw = J('crosswordStats'), ch = J('chessGameHistory'), dr = J('draughtsHistory'), jp = J('nonogramStats'), fv = J('fiveStats');
+    if (fv) { max('fv', fv.played); max('fvwin', fv.wins); if (Array.isArray(fv.dist)) max('fv2', (fv.dist[0] || 0) + (fv.dist[1] || 0)); }
     if (jp && jp.solved) { max('jp', Object.values(jp.solved).reduce((a, b) => a + (b || 0), 0)); if (jp.daily) max('streak', jp.daily.streak || 0); }
     if (sd && sd.solved) { max('sd', Object.values(sd.solved).reduce((a, b) => a + (b || 0), 0)); max('sdx', sd.solved.expert || 0); if (sd.daily) max('streak', sd.daily.streak || 0); }
     if (cw && cw.solved) { max('cw', Object.values(cw.solved).reduce((a, b) => a + (b || 0), 0)); max('cwbig', (cw.solved.super || 0) + (cw.solved.mega || 0)); if (cw.weekly && cw.weekly.results) max('cwweek', Object.keys(cw.weekly.results).length); if (cw.daily) max('streak', cw.daily.streak || 0); }
@@ -236,9 +241,11 @@
     try { if (window.PGS && PGS.get().theme === 'dark') max('dark', 1); } catch (e) {} try { if (window.PGS && PGS.install && PGS.install.installed()) max('install', 1); } catch (e) {}
     max('done', (c.sd || 0) + (c.cw || 0) + (c.chP || 0) + (c.drP || 0) + (c.jp || 0) ? 1 : 0);
     // прошлые решённые задания дня уже были днями в игре: серия «дней подряд» не начинается с нуля
-    [[sd, 4, 1], [cw, 8, 2], [jp, 16, 4]].forEach(([st, gbit, qbit]) => { const res = st && st.daily && st.daily.results; if (res) Object.keys(res).forEach((k) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) { const day = s.d[k] = s.d[k] || { g: 0, t: 0, n: 0, q: 0, w: 0 }; day.g |= gbit; day.q |= qbit | 8; day.n = Math.max(day.n | 0, 1); } }); });
-    write(s); return check();
+    [[sd, 4, 1], [cw, 8, 2], [jp, 16, 4], [J('wordsStats'), 64, 16], [J('codeStats'), 128, 32], [fv, 256, 64], [J('klondikeStats'), 512, 128], [J('spiderStats'), 1024, 256]].forEach(([st, gbit, qbit]) => { const res = st && st.daily && st.daily.results; if (res) Object.keys(res).forEach((k) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && (st !== fv || res[k] > 0)) { const day = s.d[k] = s.d[k] || { g: 0, t: 0, n: 0, q: 0, w: 0 }; day.g |= gbit; day.q |= qbit | 8; } }); });
+    max('streak', dayRun(s)); write(s); return check();
   }
+  // статистика или история пришла с другого устройства — пересчитываем то, что по ней считается
+  let seedT = null; window.addEventListener('pgsync-applied', (e) => { if (/(Stats|History)$/.test((e.detail && e.detail.key) || '')) { clearTimeout(seedT); seedT = setTimeout(seed, 1500); } });
   const dayNum = () => { const t = new Date(); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
   function dailySet(c) {          // судоку, кроссворд и картинка дня решены в один день
     const J = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, d = new Date(), tk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -250,14 +257,14 @@
     const gbit = { chess: 1, draughts: 2, sudoku: 4, crossword: 8, nonogram: 16, sto: 32, words: 64, code: 128, five: 256, klondike: 512, spider: 1024 }[game]; if (!gbit) return;
     const now = new Date(), k = keyOf(now), h = now.getHours(), tb = h < 5 ? 8 : h < 12 ? 1 : h < 18 ? 2 : 4;
     if (!s.d[k]) { const prev = Object.keys(s.d).sort().pop(); if (prev && dnum(k) - dnum(prev) >= 14) s.c.comeback = (s.c.comeback || 0) + 1; s.d[k] = { g: 0, t: 0, n: 0, q: 0, w: 0 }; }
-    const day = s.d[k]; day.g |= gbit; day.t |= tb; day.n = (day.n | 0) + 1; day.q |= 8; if (d.daily) day.q |= ({ sudoku: 1, crossword: 2, nonogram: 4, words: 16, code: 32 }[game] || 0); if (d.result === 'win') day.w |= gbit;
+    const day = s.d[k]; day.g |= gbit; day.t |= tb; day.n = (day.n | 0) + 1; day.q |= 8; if (d.daily && d.result !== 'loss') day.q |= DAY_BIT[game] || 0; if (d.result === 'win') day.w |= gbit;
   }
   function event(game, d) {
     d = d || {}; if (window.PGFx && (game === 'sto' ? d.bigWin : game === 'sudoku' || game === 'crossword' || game === 'nonogram' || d.result === 'win')) setTimeout(window.PGFx, 150); const s = read(), c = s.c; const inc = (k, n) => { c[k] = (c[k] || 0) + (n || 1); }, max = (k, v) => { c[k] = Math.max(c[k] || 0, v || 0); };
     if (game === 'sudoku') { inc('sd'); if (d.diff === 'expert') inc('sdx'); if (!d.hints && !d.mistakes && (d.diff === 'hard' || d.diff === 'expert')) inc('sdclean'); if (d.diff === 'easy' && d.time < 180000) inc('sdfast'); if (d.diff === 'expert' && d.time < 900000) inc('sdfx'); if (!d.mistakes && d.diff !== 'easy') inc('sdnm'); }
     if (game === 'crossword') { inc('cw'); if (d.words >= 49) inc('cwbig'); if (d.words >= 100) inc('cwmega'); if (d.week) inc('cwweek'); if (d.level >= 5) inc('cwexp'); if (d.words >= 22 && !d.hints) inc('cwclean'); if (d.words >= 15 && d.time < 240000) inc('cwquick'); }
     if (game === 'nonogram') { inc('jp'); if (d.rows >= 50 && d.cols >= 50) inc('jpbig'); if (d.rows >= 100 && d.cols >= 100) inc('jphuge'); if (d.rows >= 20 && d.cols >= 20 && !d.hints) inc('jpclean'); if (d.rows <= 10 && d.cols <= 10 && d.time < 90000) inc('jpfast'); if (d.rows >= 30 && d.cols >= 30) inc('jpmid'); if (d.rows !== d.cols) inc('jprect'); if (d.level >= 1 && d.level <= 5) { inc('jpl' + d.level); if (d.level === 5 && d.rows >= 15 && d.cols >= 15) inc('jpx'); } }
-    if (d.daily) { max('streak', d.streak); dailySet(c); }      // задание дня в любой игре
+    if (d.daily) dailySet(c);      // задание дня в любой игре
     if (game === 'chess' || game === 'draughts') {
       const p = game === 'chess' ? 'ch' : 'dr'; inc(p + 'P'); if (d.result === 'draw') inc(p + 'D');
       if (d.result === 'win') { inc(p + 'W'); if (d.online) inc(p + 'On'); else if (d.level) max(p + 'Bot', d.level); if (d.color === 'b') inc(p + 'Blk'); if (!d.online && d.level >= 3 && d.moves && d.moves <= (game === 'chess' ? 30 : 40)) inc(p + 'Mini'); }
@@ -267,7 +274,7 @@
     const completion = game === 'sudoku' || game === 'crossword' || game === 'nonogram' || game === 'chess' || game === 'draughts' || game === 'sto' || game === 'words' || game === 'code' || game === 'five' || game === 'klondike' || game === 'spider';
     if (completion) {
       inc('done');      // общий счётчик законченных игр — одинаково для всех одиннадцати игр
-      touchDay(s, game, d); const now = new Date(), H = now.getHours(), M = now.getMinutes(), dd = now.getDate(), mm = now.getMonth() + 1, hhmm = String(H).padStart(2, '0') + String(M).padStart(2, '0');
+      touchDay(s, game, d); if (d.daily) { max('streak', d.streak); max('streak', dayRun(s)); } const now = new Date(), H = now.getHours(), M = now.getMinutes(), dd = now.getDate(), mm = now.getMonth() + 1, hhmm = String(H).padStart(2, '0') + String(M).padStart(2, '0');
       if (dd === 13 && now.getDay() === 5) inc('fri13'); if ((mm === 12 && dd === 31) || (mm === 1 && dd === 1)) inc('ny'); if (mm === 2 && dd === 29) inc('leap'); if (mm === 4 && dd === 1) inc('apr1'); if (dd === mm) inc('round');
       if (hhmm === hhmm.split('').reverse().join('')) inc('mirror'); if (hhmm === '1234' || hhmm === '0123' || hhmm === '2345') inc('seq'); if (hhmm === '0314' || hhmm === '1514') inc('pi'); if (H === 0 && M < 5) inc('midnight');
       if (game === 'chess') { if (d.result === 'win' && H < 5) inc('snightwin'); if (d.result && d.result !== 'win' && d.result !== 'draw' && d.moves && d.moves <= 4) inc('sresign'); }
@@ -276,7 +283,7 @@
       if (game === 'nonogram') { const nm = String(d.name || '').split(' · ')[0]; if (nm && nm !== 'Картина' && s.p.indexOf(nm) < 0) s.p.push(nm); if (d.cat && s.p.indexOf('cat:' + d.cat) < 0) s.p.push('cat:' + d.cat); }
     }
     if (game === 'secret' && d.id === 'logo') inc('slogo');
-    if (game === 'five') { inc('fv'); if (d.result === 'win') { inc('fvwin'); if (d.tries <= 2) inc('fv2'); if (d.daily) max('fvstreak', d.streak || 1); } }      // «Пять букв»
+    if (game === 'five') { if (d.daily && d.date) { c['fvd_' + d.date] = 1; const l = Object.keys(c).filter((k) => /^fvd_/.test(k)).sort(); l.slice(0, Math.max(0, l.length - 60)).forEach((k) => delete c[k]); } inc('fv'); if (d.result === 'win') { inc('fvwin'); if (d.tries <= 2) inc('fv2'); if (d.daily) max('fvstreak', d.streak || 1); } }      // «Пять букв»
     if (game === 'klondike') { inc('kl'); if (d.v === 3) inc('kl3'); if (d.time < 180000) inc('klfast'); if (!d.hints && !d.undo) inc('klclean'); if (d.daily) max('klstreak', d.streak || 1); }
     if (game === 'spider') { inc('sp'); if (d.v === 2) inc('sp2'); if (d.v === 4) inc('sp4'); if (d.moves <= 100) inc('spshort'); if (d.daily) max('spstreak', d.streak || 1); }
     if (game === 'code') { inc('kw'); if (d.level >= 3) inc('kwhard'); if (d.level >= 2 && !d.hints && !d.checks) inc('kwclean'); if (d.daily) max('kwstreak', d.streak || 1); }

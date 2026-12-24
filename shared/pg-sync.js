@@ -113,22 +113,29 @@
     if (k !== 'fiveSave' || !c || c.del) return c; const q = splitFive(c.v); if (!q) return c; const m = getMeta().fiveDailySave || {};
     if (q.daily) { const r = reconcile('fiveDailySave', { v: q.daily, t: c.t }); if (r.apply && (getL('fiveDailySave') != null || !m.t || c.t > m.t)) { applyLocal('fiveDailySave', r.val, r.t); pushKey('fiveDailySave', true); } } return Object.assign({}, c, { v: q.rest });
   }
-  // чем дальше продвинулись в слове дня, тем важнее запись
-  const fiveRank = (g) => (g && Array.isArray(g.guesses) ? (g.done ? 10 : 0) + g.guesses.length : -1);
+  // Какую из двух игр в одно слово дня оставить: победа важнее поражения, меньше попыток — лучше (так же считает и статистика); из неоконченных — та, где продвинулись дальше
+  const fiveRank = (g) => (!g || !Array.isArray(g.guesses) ? -1 : g.done ? (g.win ? 100 - g.guesses.length : 50) : g.guesses.length);
   // Счётчики достижений складываются так же, как статистика. Исключения: рекорды и отметки (берём большее) и счётчики, которые игра сама пересчитывает по статистике и истории партий
-  const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
+  const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek|fv|fvwin|fv2|fvd_.*)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
   function mergeAch(a, b, base) {
     const A = parse(a) || {}, B = parse(b) || {}, Z = base == null ? undefined : parse(base) || {}, u = {}, c = {};
+    // одно и то же слово дня, решённое на двух устройствах без связи, — одна законченная игра (отметки fvd_дата)
+    const twice = Z === undefined ? [] : Object.keys(A.c || {}).filter((k) => /^fvd_/.test(k) && (B.c || {})[k] && !(Z.c || {})[k]);
+    if (twice.length) { A.c.done = Math.max(0, (+A.c.done || 0) - twice.length); for (const k of twice) { const day = (A.d || {})[k.slice(4)]; if (day && day.n > 0) day.n--; } }
     for (const k of new Set(Object.keys(A.u || {}).concat(Object.keys(B.u || {})))) { const x = (A.u || {})[k], y = (B.u || {})[k]; u[k] = !x ? y : !y ? x : Math.min(x, y); }
     for (const k of new Set(Object.keys(A.c || {}).concat(Object.keys(B.c || {})))) { const x = +(A.c || {})[k] || 0, y = +(B.c || {})[k] || 0; c[k] = Z === undefined || ACH_MAX.test(k) || (ACH_HIST.test(k) && Math.max(x, y) < 100) ? Math.max(x, y) : SUM(x, y, (Z.c || {})[k] || 0); }
     // дни активности: игры, время суток, задания и победы объединяются, число завершённых игр складывается; хранятся последние 420 дней
     const d = {}; for (const k of new Set(Object.keys(A.d || {}).concat(Object.keys(B.d || {})))) { const x = (A.d || {})[k] || {}, y = (B.d || {})[k] || {}; d[k] = { g: (x.g | 0) | (y.g | 0), t: (x.t | 0) | (y.t | 0), q: (x.q | 0) | (y.q | 0), w: (x.w | 0) | (y.w | 0), n: Z === undefined ? Math.max(x.n | 0, y.n | 0) : SUM(x.n | 0, y.n | 0, ((Z.d || {})[k] || {}).n | 0) }; }
+    Object.keys(c).filter((k) => /^fvd_/.test(k)).sort().reverse().slice(60).forEach((k) => delete c[k]);
     const dk = Object.keys(d).sort(); if (dk.length > 420) dk.slice(0, dk.length - 420).forEach((k) => delete d[k]);
     // коллекция картинок: объединение без повторов
     const p = []; for (const e of (A.p || []).concat(B.p || [])) if (p.indexOf(e) < 0) p.push(e);
     return JSON.stringify(canon(mergeW({ u, c, d, p: p.slice(-700) }, A, B)));
   }
   const baseOf = (k, c) => { const b = getBase()[k], cv = c.del ? null : c.v; return !b ? null : reached(b, cv) ? b.l : b.p != null && b.p === cv && (!c.dev || c.dev === devId()) ? (b.l != null ? b.l : b.p) : b.v == null ? null : b.v; };      // запись дошла, а ответ — нет: считаем, что она в облаке. Такая же запись другого устройства — не наша: его партии ещё предстоит сложить с нашими
+  // Автосохранение раз в несколько секунд меняет только время игры. Это не ход: из-за него открытая и забытая игра не должна считаться свежее той, в которую играют на другом устройстве
+  const noClock = (v) => (v == null ? null : v.replace(/"(time|left|at)":[\d.]+/g, '').replace(/"timers":\{[^}]*\}/, ''));
+  const clock = (v) => { const m = /"time":([\d.]+)/.exec(v); return m ? +m[1] : 0; };
   // Решает, что делать с ключом при сравнении локальных данных с облачными
   function reconcile(k, cloud) {
     const spec = REG[k], local = getL(k), m = getMeta()[k] || {}, lt = m.t || (local != null ? 1 : 0);
@@ -140,6 +147,8 @@
     if (spec.m === 'lww') {
       if (cv === local) return { t: Math.max(ct, lt) };
       if (k === 'fiveDailySave' && cv && local) { const x = parse(local), y = parse(cv); if (x && y && x.date === y.date && fiveRank(x) !== fiveRank(y)) return fiveRank(y) > fiveRank(x) ? { apply: true, val: cv, t: ct } : { push: true, val: local }; }      // одно и то же слово дня на двух устройствах: начатое не затирает доведённое дальше
+      // позиция одна и та же, отличается только время игры: берём большее, иначе два устройства без конца пересылали бы её друг другу
+      if (cv != null && local != null && (ct === lt || noClock(cv) === noClock(local))) { const a = clock(local), b = clock(cv); return (a !== b ? b > a : cv > local) ? { apply: true, val: cv, t: Math.max(ct, lt) } : { push: true, val: local }; }
       if (ct > lt) return { apply: true, val: cv, t: ct };
       return { push: true, val: local };
     }
@@ -149,63 +158,73 @@
     return { apply: merged !== local, val: merged, push: merged !== cv && !extra, tidy: extra, t: Math.max(ct, lt) };
   }
   function applyLocal(k, val, t) {
-    applying = true; try { if (val == null) rawRem.call(ls, k); else rawSet.call(ls, k, val); } catch (e) {} applying = false;
-    const m = getMeta(); m[k] = { t: t || Date.now(), c: t || 0 }; putMeta(m);
-    if (/Cleared$/.test(k)) { const h = k.slice(0, -7), l = getL(h), f = l && mergeHistory(l, null, 100, val); if (l && f !== l) { applyLocal(h, f, (m[h] || {}).t); schedule(h); } }      // историю очистили на другом устройстве
-    window.dispatchEvent(new CustomEvent('pgsync-applied', { detail: { key: k } }));
+    const prev = getL(k); applying = true; try { if (val == null) rawRem.call(ls, k); else rawSet.call(ls, k, val); } catch (e) {} applying = false;
+    const m = getMeta(), was = m[k] || {}; m[k] = { t: t || Date.now(), c: Math.max(was.c || 0, t || 0) }; if (was.d) m[k].d = 1; putMeta(m);      // «не отправлено» здесь не снимаем: это решает сверка с облаком
+    if (/Cleared$/.test(k)) { const h = k.slice(0, -7), l = getL(h), f = l && mergeHistory(l, null, 100, val); if (l && f !== l) { applyLocal(h, f, (m[h] || {}).t); const q = getMeta(); q[h].d = 1; putMeta(q); schedule(h); } }      // историю очистили на другом устройстве
+    window.dispatchEvent(new CustomEvent('pgsync-applied', { detail: { key: k, clock: noClock(prev) === noClock(val) } }));
   }
+  // Игра открыта, а в неё уже сыграли на другом устройстве: показываем свежее, а не продолжаем (и не сохраняем) старое. slot — ключ открытой игры или null
+  function follow(slot, reload, gone) { window.addEventListener('pgsync-applied', (e) => { const d = e.detail || {}; if (!d.key || d.clock || d.key !== slot()) return; if (getL(d.key) == null) gone(); else reload(d.key); }); }
+  const FOLLOW = { more: 'Вы продолжили эту игру на другом устройстве — показываем, что получилось там', gone: 'Эту игру закончили или убрали на другом устройстве' };
 
   // ---------- облако ----------
   // Запись идёт одной неделимой операцией «прочитать — сравнить — записать»: если другое устройство успело записать своё, сравнение повторяется.
   // Поэтому две партии, законченные одновременно на двух устройствах, не затирают друг друга, а без связи ничего не «застревает» в очереди.
-  const same = (k, m, t) => { m[k] = { t, c: t }; };
+  // Отметка о ключе: t — когда его меняли, c — время записи облака, которую мы видели последней, d — у нас есть то, чего в облаке ещё нет.
+  // d снимается только тогда, когда облако подтвердило запись и она совпала с нашей; пока отметка стоит, мы пробуем снова и не говорим, что всё синхронизировано
+  function mark(k, t, c, cloudVal, tidy) { const m = getMeta(), l = getL(k); m[k] = { t, c }; if (!tidy && l !== cloudVal) m[k].d = 1; putMeta(m); }
+  const unsent = () => { const m = getMeta(); return Object.keys(REG).filter((k) => (m[k] ? m[k].d || (m[k].c == null && getL(k) != null) : getL(k) != null)); };
+  function settle() {
+    const l = unsent(); if (!l.length) { late = 0; setSt({ status: 'ok', last: Date.now(), error: '' }); return; }
+    setSt({ status: st.status === 'error' ? 'error' : 'syncing' }); if (l.some((k) => !timers[k] && !flight[k])) later();
+  }
   const recent = {};      // защита от «пинг-понга» со старой версией игры на другом устройстве: не больше восьми записей одного ключа в минуту
   function busyKey(k) { const n = Date.now(), l = recent[k] = (recent[k] || []).filter((t) => n - t < 60000); if (l.length >= 8) return true; l.push(n); return false; }
   const update = async (u, k, fn) => { if (backend.update) return backend.update(u, k, fn); const d = fn(await backend.get(u, k)); if (d) await backend.set(u, k, d); return d; };
   // Записи одного ключа идут строго по очереди, а известия о нём, пришедшие посреди нашей записи, ждут её конца: иначе одну и ту же игру можно было бы посчитать дважды
   const flight = {}, held = {};
-  function pushKey(k, forced, fast) {
-    if (fast) return sendKey(k, forced, true);
-    const p = (flight[k] || Promise.resolve()).then(() => sendKey(k, forced)).then(() => { if (flight[k] !== p) return; delete flight[k]; const h = held[k]; delete held[k]; if (h) handleChanges([h.ch], false, h.me); }); return (flight[k] = p);
+  function pushKey(k, forced) {
+    const p = (flight[k] || Promise.resolve()).then(() => sendKey(k, forced)).then(() => { if (flight[k] !== p) return; delete flight[k]; const h = held[k]; delete held[k]; if (h) handleChanges([h.ch], false, h.me); else if (uid && st.status !== 'error') settle(); }); return (flight[k] = p);
   }
-  async function sendKey(k, forced, fast) {
-    if (!backend || !uid) return; const me = uid, spec = REG[k]; if (forced && busyKey(k)) return; let nt = 0;
+  async function sendKey(k, forced) {
+    if (!backend || !uid) return; const me = uid, spec = REG[k]; if (forced && busyKey(k)) return later(); let nt = 0;
     const pack = (v, t) => { nt = t; return { k, v: v == null ? '' : v, del: v == null, t, dev: devId() }; };
     try {
-      if (fast && spec.m === 'lww' && live && navigator.onLine !== false) { await withTimeout(backend.set(me, k, pack(getL(k), (getMeta()[k] || {}).t || Date.now()))); }      // страницу закрывают: на вопросы и ответы времени нет
+      // внутри операции только считаем: она может повториться. Свои данные меняем, когда запись подтверждена
+      let q = null; await withTimeout(update(me, k, (raw) => {
+        if (uid !== me) throw new Error('user changed'); const cloud = adoptFive(k, raw), r = reconcile(k, cloud), local = getL(k), go = r.push || (r.tidy && !forced); let val = r.val !== undefined ? r.val : local;
+        if (go) val = planBase(k, val, local, cloud && !cloud.del ? cloud.v : null); q = { cloud, r, local, val, go, at: atOf(raw) }; return go ? pack(val, (getMeta()[k] || {}).t || Date.now()) : null;
+      }), 12000);
+      if (uid !== me) return; const now = q.go ? { v: q.val == null ? '' : q.val, del: q.val == null, t: nt, dev: devId() } : q.cloud, b = getBase()[k] || {}, t0 = (getMeta()[k] || {}).t || 0;
+      if (st.status === 'error') setSt({ status: 'syncing', error: '' });
+      if (!now) { if (getL(k) == null) { const m = getMeta(); if (m[k]) { delete m[k]; putMeta(m); } } return; }      // ключа нет ни здесь, ни в облаке
+      const nv = now.del ? null : now.v;
+      if (spec.m === 'lww') { if (q.r.apply && getL(k) === q.local) applyLocal(k, q.r.val, q.r.t); mark(k, getL(k) === nv ? Math.max(now.t || 0, t0 && getL(k) === q.local ? t0 : 0) : (getMeta()[k] || {}).t || t0, now.t || 0, nv); }
       else {
-        // внутри операции только считаем: она может повториться. Свои данные меняем, когда запись подтверждена
-        let q = null; await withTimeout(update(me, k, (raw) => {
-          if (uid !== me) throw new Error('user changed'); const cloud = adoptFive(k, raw), r = reconcile(k, cloud), local = getL(k), go = r.push || (r.tidy && !forced); let val = r.val !== undefined ? r.val : local;
-          if (go) val = planBase(k, val, local, cloud && !cloud.del ? cloud.v : null); q = { cloud, r, local, val, go, at: atOf(raw) }; return go ? pack(val, (getMeta()[k] || {}).t || Date.now()) : null;
-        }), 12000);
-        if (uid !== me) return; const now = q.go ? { v: q.val == null ? '' : q.val, del: q.val == null, t: nt, dev: devId() } : q.cloud, b = getBase()[k] || {};
-        if (spec.m === 'lww') { if (q.r.apply && getL(k) === q.local) applyLocal(k, q.r.val, q.r.t); }
-        else if (now && !(summed(k) && (q.go ? b.p !== q.val : b.a && q.at < b.a))) { const r2 = reconcile(k, now); if (r2.apply) applyLocal(k, r2.val, r2.t); putBase(k, now.del ? '{}' : now.v, q.at); }      // пока писали, могли сыграть ещё — прибавляем и это. Если ответ сервера уже пришёл подпиской, всё учтено
-        if (!q.go) { nt = q.cloud ? Math.max((getMeta()[k] || {}).t || 0, q.cloud.t || 0) : 0; if (nt && !waiting[k] && getL(k) === (q.r.apply ? q.r.val : q.local)) { const m = getMeta(); same(k, m, nt); putMeta(m); } setSt({ status: 'ok', last: Date.now(), error: '' }); return; }
+        // пока писали, могли сыграть ещё — прибавляем и это. Если ответ сервера уже пришёл подпиской, всё учтено
+        if (!(summed(k) && (q.go ? b.p !== q.val : b.a && q.at < b.a))) { const r2 = reconcile(k, now); if (r2.apply) applyLocal(k, r2.val, r2.t); putBase(k, now.del ? '{}' : now.v, q.at); mark(k, Math.max(now.t || 0, t0), now.t || 0, nv, !r2.push); }
       }
-      if (uid !== me) return; const m = getMeta(); if (waiting[k]) m[k] = Object.assign({}, m[k], { c: nt }); else same(k, m, nt); putMeta(m); setSt({ status: 'ok', last: Date.now(), error: '' });
     } catch (e) { if (uid === me) { setSt({ status: 'error', error: String(e && e.message || e) }); later(); } }
   }
   // не записалось — пробуем снова сами, всё реже (от 15 секунд до 5 минут), пока не получится
-  let lateT = null, late = 0; function later() { if (lateT) return; lateT = setTimeout(() => { lateT = null; if (uid) syncNow(true).then(() => { if (st.status === 'ok') late = 0; }); }, Math.min(300000, 15000 * Math.pow(2, late++))); }
-  // Частые сохранения (раз в несколько секунд) отправляем, когда наступит пауза, но не реже раза в минуту: иначе при непрерывной игре отправка всё время откладывалась бы
+  let lateT = null, late = 0; function later() { if (lateT) return; lateT = setTimeout(() => { lateT = null; if (uid) syncNow(true); }, Math.min(300000, 15000 * Math.pow(2, late++))); }
+  // Частые сохранения (раз в несколько секунд) отправляем, когда наступит пауза, но не реже раза в полминуты: иначе при непрерывной игре отправка всё время откладывалась бы
   const waiting = {};
   function schedule(k) {
     if (!uid || !backend) return; clearTimeout(timers[k]); const slow = REG[k].slow && getL(k) != null, now = Date.now(), first = waiting[k] = waiting[k] || now;      // удаление (партию закончили) отправляем сразу
-    const pause = slow ? (window.__pgSyncSlowMs || 15000) : (REG[k].delay ? (window.__pgSyncGameMs || REG[k].delay) : 1200), max = (window.__pgSyncMaxMs || 60000) - (now - first);
+    const pause = slow ? (window.__pgSyncSlowMs || 15000) : (REG[k].delay ? (window.__pgSyncGameMs || REG[k].delay) : 1200), max = (window.__pgSyncMaxMs || 30000) - (now - first);
     timers[k] = setTimeout(() => { delete timers[k]; delete waiting[k]; setSt({ status: 'syncing' }); pushKey(k); }, Math.max(0, Math.min(pause, max)));
   }
-  function flush() { Object.keys(timers).forEach((k) => { clearTimeout(timers[k]); delete timers[k]; delete waiting[k]; if (uid && backend) pushKey(k, false, true); }); }
+  function flush() { Object.keys(timers).forEach((k) => { clearTimeout(timers[k]); delete timers[k]; delete waiting[k]; if (uid && backend) pushKey(k); }); }      // страницу скрывают или закрывают: отправляем сразу, но тоже со сверкой. Не успеем — отметка останется, и запись уйдёт при следующем открытии
   const drop = () => { Object.keys(timers).forEach((k) => { clearTimeout(timers[k]); delete timers[k]; delete waiting[k]; }); };
-  function onLocalChange(k) { const m = getMeta(); m[k] = { t: Math.max(Date.now(), ((m[k] || {}).c || 0) + 1), c: (m[k] || {}).c }; putMeta(m); schedule(k); }
+  function onLocalChange(k, prev) { const m = getMeta(), o = m[k] || {}, tick = (REG[k].slow || REG[k].own) && o.t && prev != null && getL(k) != null && noClock(prev) === noClock(getL(k)); m[k] = { t: tick ? o.t : Math.max(Date.now(), (o.c || 0) + 1), c: o.c, d: 1 }; putMeta(m); schedule(k); }
 
   { const q = splitFive(getL('fiveSave')); if (q) { const m = getMeta(), t = (m.fiveSave || {}).t || 1; try { if (q.daily && getL('fiveDailySave') == null) { rawSet.call(ls, 'fiveDailySave', q.daily); m.fiveDailySave = { t }; } rawSet.call(ls, 'fiveSave', q.rest); m.fiveSave = { t }; if (q.mode && getL('fiveMode') == null) rawSet.call(ls, 'fiveMode', JSON.stringify(q.mode)); putMeta(m); } catch (e) {} } }
   // Любая запись в наши ключи localStorage в этой вкладке отправляется в облако
-  Storage.prototype.setItem = function (k, v) { const prev = this === ls && REG[k] ? getL(k) : undefined; rawSet.apply(this, arguments); if (this === ls && REG[k] && !applying && prev !== String(v)) onLocalChange(k); };
+  Storage.prototype.setItem = function (k, v) { const prev = this === ls && REG[k] ? getL(k) : undefined; rawSet.apply(this, arguments); if (this === ls && REG[k] && !applying && prev !== String(v)) onLocalChange(k, prev); };
   Storage.prototype.removeItem = function (k) { const had = this === ls && REG[k] ? getL(k) !== null : false; rawRem.apply(this, arguments); if (this === ls && REG[k] && !applying && had) onLocalChange(k); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); window.addEventListener('pagehide', flush);
-  window.addEventListener('online', () => { if (uid) setTimeout(() => syncNow(true), 1500); else retry(1500); });
+  window.addEventListener('online', () => { late = 0; clearTimeout(lateT); lateT = null; if (uid) setTimeout(() => syncNow(true), 1500); else retry(1500); });
 
   async function handleChanges(changes, isFirst, me) {
     if (uid !== me) return; const seen = new Set();      // ответ для прежнего аккаунта
@@ -213,11 +232,11 @@
     for (const ch of changes) {
       const k = ch.key; if (!REG[k]) continue; seen.add(k); if (flight[k] && summed(k)) { held[k] = { ch, me }; continue; } const at = atOf(ch.data), b = getBase()[k] || {}; if (summed(k) && at && b.a && at <= b.a) continue;      // запоздалое известие о записи, которую мы уже учли
       ch.data = adoptFive(k, ch.data); const r = reconcile(k, ch.data); if (ch.data) putBase(k, ch.data.del ? '{}' : ch.data.v, at);
-      if (r.apply) applyLocal(k, r.val, r.t); else if (r.t) { const m = getMeta(); m[k] = { t: r.t, c: Math.max((ch.data && ch.data.t) || 0, (m[k] || {}).c || 0) }; putMeta(m); }
+      const t0 = (getMeta()[k] || {}).t || 0; if (r.apply) applyLocal(k, r.val, r.t); if (ch.data) mark(k, r.apply || r.t ? r.t : t0 || Date.now(), ch.data.t || 0, ch.data.del ? null : ch.data.v, !r.push);
       if (r.push) pushKey(k, true);
     }
     if (isFirst) { for (const k of Object.keys(REG)) if (!seen.has(k) && getL(k) != null) pushKey(k, true); }
-    setSt({ status: 'ok', last: Date.now(), error: '' });
+    settle();
   }
   async function connect(user) {
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
@@ -237,10 +256,10 @@
   function listen(me) { try { unsub = backend.listen(me, (changes, isFirst) => handleChanges(changes, isFirst, me)); } catch (e) { setSt({ status: 'error', error: String(e) }); } }
   // onlyMine — отправить только то, что изменилось здесь с последней сверки (чужие изменения приносит подписка); иначе сверяем всё
   async function syncNow(onlyMine) {
-    if (!uid || !backend) return; setSt({ status: 'syncing' }); const me = uid, m = getMeta(); let refused = '';
-    const keys = Object.keys(REG).filter((k) => !(onlyMine === true && live) || (m[k] && m[k].t !== m[k].c) || (getL(k) != null && !m[k]));
+    if (!uid || !backend) return; setSt({ status: 'syncing' }); const me = uid; let refused = '';
+    const mine = onlyMine === true && live ? new Set(unsent()) : null, keys = Object.keys(REG).filter((k) => !mine || mine.has(k));
     for (const k of keys) { if (uid !== me) return; setSt({ status: 'syncing', error: '' }); await pushKey(k); if (st.status === 'error') { if (/permission|denied/i.test(st.error)) { refused = st.error; continue; } return; } }      // одну запись не приняли — остальные всё равно отправляем
-    if (refused) setSt({ status: 'error', error: refused }); else setSt({ status: 'ok', last: Date.now(), error: '' });
+    if (refused) setSt({ status: 'error', error: refused }); else settle();
     if (!live) { if (unsub) { try { unsub(); } catch (e) {} } listen(me); }
   }
 
@@ -293,6 +312,6 @@
     const h = () => { if (!wrap.isConnected) { window.removeEventListener('pgsync-state', h); return; } paint(); }; window.addEventListener('pgsync-state', h); paint();
   }
 
-  window.PGSync = { get state() { return Object.assign({}, st); }, signIn, signOut: signOutNow, syncNow, mountRow, start, REG, five: { read: freeRun, put: putRun }, _merge: { history: mergeHistory, stats: mergeStats, ach: mergeAch, set: mergeSet }, _reconcile: reconcile };
+  window.PGSync = { get state() { return Object.assign({}, st); }, signIn, signOut: signOutNow, syncNow, mountRow, start, REG, follow, FOLLOW, five: { read: freeRun, put: putRun }, _merge: { history: mergeHistory, stats: mergeStats, ach: mergeAch, set: mergeSet }, _reconcile: reconcile };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 0)); else setTimeout(start, 0);
 })();

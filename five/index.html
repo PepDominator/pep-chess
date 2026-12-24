@@ -20,11 +20,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
-<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-daily.js?v=2834538ae5"></script>
-<script src="../shared/pg-records.js?v=1b666c66dd"></script>
-<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
-<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
+<script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
+<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
@@ -154,7 +154,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <div class="free-bar hidden" id="free-bar"><button data-l="easy" type="button">Знакомые</button><button data-l="hard" type="button">Редкие</button><span id="free-run"></span><button id="free-next" type="button" class="hidden">Следующее слово</button></div>
 <main><div id="grid" aria-label="Поле: шесть попыток по пять букв"></div></main>
 <div id="kb" aria-label="Клавиатура"></div>
-<footer>Версия 2.23.3 · 24 декабря 2026</footer>
+<footer>Версия 2.23.4 · 24 декабря 2026</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="ov hidden" id="end-ov"><div class="card" id="end-card"></div></div>
 <script>
@@ -283,7 +283,7 @@ function finish() {
     else { const f = stats.free = Object.assign({ p: 0, w: 0, run: 0, top: 0 }, stats.free); const r = PGSync.five.read(f), t = Math.max(Date.now(), r.loss + 1, (r.wins[r.wins.length - 1] || 0) + 1); f.p++;
       if (G.win) { f.w++; r.wins.push(t); } else { r.loss = t; r.old = 0; r.op = f.p; r.wins = []; } PGSync.five.put(f, r); }      // серия хранится вместе со временем побед и последнего поражения: так она верно складывается с другими устройствами
     store('fiveStats', stats); persist();
-    if (window.PGA) PGA.event('five', { result: G.win ? 'win' : 'loss', tries: n, daily, streak: daily ? stats.daily.streak : 0 });
+    if (window.PGA) PGA.event('five', { result: G.win ? 'win' : 'loss', tries: n, daily, date: daily ? G.date : null, streak: daily ? stats.daily.streak : 0 });
   }
   render();
   if (first) sfx(G.win ? 'win' : 'bad');

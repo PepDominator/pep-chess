@@ -1,6 +1,6 @@
 // Общее меню. Обрабатывает только собственные файлы; страницы игр живут в своих подпапках
 // со своими service worker'ами и сюда не попадают. Чистит только свои кэши (префикс pep-hub-).
-const CACHE = 'pep-hub-v19';
+const CACHE = 'pep-hub-v20';
 const OWN = ['index.html', 'profile/', 'profile/index.html', 'og.png', 'manifest.json', 'favicon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const base = self.registration.scope;
 const isOwn = (url) => { const u = new URL(url); if (!url.startsWith(base)) return false; const rest = u.pathname.slice(new URL(base).pathname.length); return rest === '' || OWN.includes(rest) || rest.startsWith('shared/'); };      // общие модули (с версии 2.9) — тоже свои: без них главная офлайн не работает

@@ -69,10 +69,10 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-turn.js?v=611d1cdc34"></script>
-<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-friends.js?v=1119fd9aea"></script>
-<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
-<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
+<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
@@ -4804,7 +4804,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.23.3 · 24 декабря 2026';
+        const BUILD = '2.23.4 · 24 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; } });
@@ -4833,13 +4833,31 @@ function createLive(cfg) {
             window.OnlineChess.sendResult(onlineGameId, { winner: onlineMyColor, reason: 'abandon' }).catch((e) => showOnlineSyncError('засчитать победу', e));
         }
 
-        let onlineMoveSent = Promise.resolve();      // последний отправленный ход: итог партии уходит только после него
+        // Последний отправленный ход. Итог, который следует из самого хода (мат, пат, повторение…), уходит на сервер только после того, как сервер этот ход принял
+        let onlineMoveSent = null;
+        // Дожидаемся, пока ход дойдёт: нет связи — ждём и пробуем снова. true — ход на сервере, 'finished' — партия там уже завершена, false — не получилось
+        async function deliverLastMove(id) {
+            const mv = onlineMoveSent, left = () => onlineGameId !== id || gameMode !== 'online', sleep = (ms) => new Promise((r) => setTimeout(r, ms)); if (!mv || mv.id !== id) return true; let denied = 0;
+            for (let k = 0; k < 60; k++) {
+                await Promise.race([mv.p, sleep(8000)]); if (mv.ok) return true; if (left()) return false;
+                showOnlineSyncError('передать последний ход: итог партии запишем, как только он дойдёт до сервера', mv.err || new Error('ждём связь'));
+                if (!mv.err) continue;
+                try {
+                    const d = await window.OnlineChess.peekGame(id); if (left()) return false;
+                    if (d && (d.moveNumber || 0) >= mv.n) { mv.ok = true; return true; }
+                    if (d && d.status === 'finished') { onlineLastData = d; return 'finished'; }
+                    if (d) { if (/denied/.test(String(mv.err.code || mv.err.message || '')) && ++denied >= 3) return false; mv.err = null; mv.p = window.OnlineChess.sendMove(id, mv.data).then(() => { mv.ok = true; }, (e) => { mv.err = e; }); await Promise.race([mv.p, sleep(8000)]); if (mv.ok) return true; }
+                } catch (e) {}
+                await sleep(Math.min(15000, 2000 * (k + 1))); if (left()) return false;
+            }
+            return false;
+        }
         function sendOnlineMove(move) {
             if (!onlineGameId) return;
             onlineMoveNumber += 1;
             const myMoveNumber = onlineMoveNumber;
             const promotion = move.flags && move.flags.includes('p') ? (move.promotion || 'q') : null;
-            onlineMoveSent = window.OnlineChess.sendMove(onlineGameId, {
+            const mvRec = onlineMoveSent = { id: onlineGameId, n: myMoveNumber, ok: false, err: null, data: {
                 fen: game.fen(),
                 from: move.from, to: move.to, promotion,
                 turn: game.turn(),
@@ -4847,7 +4865,9 @@ function createLive(cfg) {
                 blackTimeMs: Math.round(timers.b * 1000),
                 moveNumber: myMoveNumber,
                 moves: historySAN.slice()
-            }).catch(async (err) => {
+            } };
+            mvRec.p = window.OnlineChess.sendMove(onlineGameId, mvRec.data).then(() => { mvRec.ok = true; }).catch(async (err) => {
+                mvRec.err = err; if (gameOver && onlineGameId === mvRec.id) return;      // партия этим ходом закончилась — доставкой займётся deliverLastMove
                 showOnlineSyncError('отправить ваш ход сопернику', err);
                 // ход не дошёл до сервера (нет связи или правила отклонили): берём партию с сервера, чтобы не «зависнуть»
                 try {
@@ -4893,7 +4913,8 @@ function createLive(cfg) {
         // Запись результата с подтверждением: true — партия на сервере завершена (нашей записью или раньше соперником,
         // тогда наша запись отклоняется правилами — это не ошибка); false — не удалось после трёх попыток (нет связи).
         async function confirmOnlineResult(id, result) {
-            let err = null; await Promise.race([onlineMoveSent, new Promise((r) => setTimeout(r, 8000))]);
+            let err = null; const mv = onlineMoveSent, byMove = (result.reason === 'checkmate' || result.reason === 'draw') && mv && mv.id === id && mv.n === onlineMoveNumber && game.turn() !== onlineMyColor;
+            if (byMove) { const ok = await deliverLastMove(id); if (ok === 'finished') return true; if (!ok) return false; } else if (mv && !mv.ok) await Promise.race([mv.p, new Promise((r) => setTimeout(r, 8000))]);
             for (let k = 0; k < 3; k++) {
                 try { await window.OnlineChess.sendResult(id, result); return true; } catch (e) { err = e; }
                 try { const d = await window.OnlineChess.peekGame(id); if (d && d.status === 'finished') { if (id === onlineGameId) onlineLastData = d; return true; } } catch (e) {}

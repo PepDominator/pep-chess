@@ -11,7 +11,8 @@
   }
   // страница-заглушка провайдера или оборванный файл заданиями не считаются
   const good = async (r) => { if (!r || !r.ok) return false; try { const o = await r.clone().json(); return !!(o && (o.cd || o.fw)); } catch (e) { return false; } };
-  async function save(url, r) { if (!(await good(r))) return false; try { await (await caches.open(STORE)).put(url, r.clone()); return true; } catch (e) { return false; } }
+  const keep = async (url, r) => { try { await (await caches.open(STORE)).put(url, r.clone()); return true; } catch (e) { return false; } };      // места может не быть
+  const save = async (url, r) => (await good(r)) && keep(url, r);
   const plain = (u) => u.split(/[?#]/)[0];
   // задания, скачанные прежними версиями, лежат в кэшах игр — забираем их до того, как старые кэши удалят
   async function adopt() {
@@ -28,8 +29,9 @@
   // сначала сеть, а без неё — сохранённая копия
   async function answer(req) {
     const u = plain(req.url); let bad = null;
-    try { const r = await fetch(req, { cache: 'no-cache' }); if (await save(u, r)) return r; bad = r; } catch (e) {}
-    const hit = await (await caches.open(STORE)).match(u) || await caches.match(u, { ignoreSearch: true }); return hit || (bad && !bad.ok ? bad : Response.error());
+    try { const r = await fetch(req, { cache: 'no-cache' }); if (await good(r)) { await keep(u, r); return r; } bad = r; }      // не удалось сохранить — задание всё равно отдаём
+    catch (e) {}
+    let hit = null; try { hit = await (await caches.open(STORE)).match(u) || await caches.match(u, { ignoreSearch: true }); } catch (e) {} return hit || (bad && !bad.ok ? bad : Response.error());
   }
   self.PGDailySW = { STORE, need, adopt, ensure, answer, mine: (url) => new URL(url).pathname.includes(DIR) };
 })();

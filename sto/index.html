@@ -20,10 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
-<script src="../shared/pg-sync.js?v=273142cbb8"></script>
-<script src="../shared/pg-records.js?v=1b666c66dd"></script>
-<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
-<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
+<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
+<script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
+<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
 // Движок «Сто к одному»: понимание ответа игрока.
@@ -505,11 +505,11 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.23.3 · 24 декабря 2026';
+  const VERSION = 'Версия 2.23.4 · 24 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); };
+  const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 1800); };
   let Q = null, stats = load(LS.stats, { games: 0, best: 0, bigWins: 0, answers: 0, fullBoards: 0, practice: 0 });
   const ROUNDS = [null, { name: 'Простая игра', mult: 1, pool: 1 }, { name: 'Двойная игра', mult: 2, pool: 2 }, { name: 'Тройная игра', mult: 3, pool: 3 }, { name: 'Игра наоборот', mult: 1, pool: 4, rev: true }, { name: 'Большая игра', big: true }];
   let G = null;
@@ -521,7 +521,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     if (!G || G.mode !== 'full' || G.counted) return; const c = G.cur, B = G.big;
     store(LS.save, { v: 1, round: G.round, total: G.total, scores: G.scores, used: [...G.used], full: G.full, answers: G.answers,
       cur: c && !B ? { item: ref(c.item), open: [...c.open], strikes: c.strikes, pts: c.pts, done: c.done, full: !!c.full, said: [...(c.said || [])] } : null,
-      big: B ? { qs: B.qs.map(ref), pass: B.pass, k: B.k, ans: B.ans, sum: B.sum, passed: B.passed, left: B.timer ? Math.max(0, B.end - Date.now()) : B.left || 0 } : null });
+      big: B ? { qs: B.qs.map(ref), pass: B.pass, k: B.k, ans: B.ans, sum: B.sum, passed: B.passed, run: !!B.timer, left: B.timer ? Math.max(0, B.end - Date.now()) : B.left || 0 } : null });
   }
   function readSave() {
     const s = load(LS.save, null), num = (x) => Number.isFinite(x) && x >= 0; if (!s || s.v !== 1 || !num(s.total) || !num(s.full) || !num(s.answers) || !Array.isArray(s.scores) || !Array.isArray(s.used)) return null;
@@ -613,7 +613,10 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     $('round-view').classList.add('hidden'); $('big-view').classList.remove('hidden');
     $('rname').innerHTML = 'Большая игра<small>наберите 200 очков</small>';
     G.cur = null; if (old) {
-      G.big = Object.assign({ passed: 0, left: 0 }, old, { timer: null }); const B = G.big, mid = B.left > 0 && B.k < 5; $('big-hint').textContent = BIG[B.pass].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = B.passed ? `После первого круга: <b>${B.sum}</b>` : '';
+      G.big = Object.assign({ passed: 0, left: 0 }, old, { timer: null }); const B = G.big; renderBig(); renderScore();
+      // круг шёл, и время вышло, пока игра была закрыта: заново его не начинаем, а подводим итог. Без отметки run (запись прежней версии) судим по начатым ответам
+      if (!(B.left > 0 && B.k < 5) && (B.run || B.pass === 1 || (!B.passed && B.k > 0))) { toast('Время круга вышло.', 3000); return endPass(); }
+      const mid = B.left > 0 && B.k < 5; $('big-hint').textContent = BIG[B.pass].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = B.passed ? `После первого круга: <b>${B.sum}</b>` : '';
       const p = mid ? B.pass : B.passed, sec = Math.ceil(B.left / 1000); $('bacts').innerHTML = `<button class="main" id="b-go">${mid ? `Продолжить круг: ${sec} ${PGPl(sec, 'секунда', 'секунды', 'секунд')}` : p ? 'Второй круг' : 'Начать первый круг'}</button>`; $('b-go').onclick = () => bigPass(p, mid); renderBig(); renderScore(); return;
     }
     G.big = { qs: Array.from({ length: 5 }, () => pick(0, G.used)), pass: 0, k: 0, ans: [[], []], sum: 0, timer: null, passed: 0, left: 0 }; save();
@@ -695,7 +698,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('stoTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   window.addEventListener('storage', (e) => { if (e.key === LS.stats && $('game').classList.contains('hidden')) renderMenu(); });
   window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if ((k === LS.save || k === LS.stats) && !G) renderMenu(); });
-  if (window.PGSync) PGSync.mountRow($('sync-row'), true);
+  if (window.PGSync) { PGSync.mountRow($('sync-row'), true); const quit = () => { if (G.big && G.big.timer) clearInterval(G.big.timer); G = null; }; PGSync.follow(() => (G && G.mode === 'full' && !G.counted ? LS.save : null), () => { quit(); resume(); toast(PGSync.FOLLOW.more, 4000); }, () => { quit(); toMenu(); toast(PGSync.FOLLOW.gone, 4000); }); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
   window.__sto = { BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
   renderMenu(); loadQ().catch(() => {});

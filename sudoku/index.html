@@ -20,11 +20,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
-<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-daily.js?v=2834538ae5"></script>
-<script src="../shared/pg-records.js?v=1b666c66dd"></script>
-<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
-<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
+<script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
+<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
@@ -360,7 +360,7 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12 } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12 };')();      // 9×9 и 12×12
-const BUILD = '2.23.3 · 24 декабря 2026';
+const BUILD = '2.23.4 · 24 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const LS = { save: 'sudokuSave', daily: 'sudokuDailySave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };
@@ -587,7 +587,7 @@ window.addEventListener('pgsync-applied', (e) => {
   if (k === 'sudokuStats') stats = readStats(); else if (k === 'sudokuPrefs') { prefs = readPrefs(); if (S) render(); } else if (k === 'sudokuLevel') { try { const l = localStorage.getItem('sudokuLevel'); if (DIFF[l]) level = l; } catch (err) {} }
   if ($('game').classList.contains('hidden')) renderMenu();
 });
-if (window.PGSync) PGSync.mountRow($('sync-row'), true);
+if (window.PGSync) { PGSync.mountRow($('sync-row'), true); PGSync.follow(() => (S && !S.done && !S.tutorial && !$('game').classList.contains('hidden') ? slot(S) : null), (k) => { if (resume(k)) toast(PGSync.FOLLOW.more, 4000); }, () => { S.done = true; showMenu(); toast(PGSync.FOLLOW.gone, 4000); }); }
 
 /* ---------- настройки ---------- */
 $('open-prefs').onclick = () => {

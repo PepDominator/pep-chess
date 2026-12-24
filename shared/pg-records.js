@@ -80,24 +80,27 @@
   const avatar = (n, p) => `<span class="pgr-av">${p ? `<img src="${esc(p)}" alt="" referrerpolicy="no-referrer">` : esc((n || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
   async function open() {
     if (document.getElementById('pgr-ov')) return; const ov = document.createElement('div'); ov.className = 'pgr-ov'; ov.id = 'pgr-ov';
-    const boards = cfg.boards(); let cur = 0, clean = false, turn = 0; const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('pgr-user', refresh); }; const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const boards = cfg.boards(); let cur = 0, clean = false, turn = 0; const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('pgr-user', refresh); clearInterval(every); }; const onKey = (e) => { if (e.key === 'Escape') close(); };
     async function draw() {
       const tabs = boards.map((b, i) => `<button type="button" data-i="${i}" class="${i === cur ? 'on' : ''}">${esc(b.title)}</button>`).join('');
       ov.innerHTML = `<div class="pgr-panel" role="dialog"><button class="pgr-x" aria-label="Закрыть">✕</button><h3>Рекорды</h3><div class="pgr-tabs">${tabs}</div><div class="pgr-opt"><span>${esc(boards[cur].sub || '')} <button type="button" class="pgr-re" title="Обновить" aria-label="Обновить таблицу">↻</button></span><label><input type="checkbox" id="pgr-clean" ${clean ? 'checked' : ''}>Без подсказок</label></div><div id="pgr-list"><div class="pgr-empty">Загрузка…</div></div><div class="pgr-note">В таблицу попадает первое решение задания. «Без подсказок» — игра сама ничего не открывала; проверка ошибок подсказкой не считается. Результаты отправляют сами игроки, поэтому таблица на доверии.</div></div>`;
       ov.querySelector('.pgr-x').onclick = close; ov.querySelector('.pgr-re').onclick = () => { cache = {}; paintList(); }; ov.querySelectorAll('.pgr-tabs button').forEach((b) => { b.onclick = () => { cur = +b.dataset.i; draw(); }; }); ov.querySelector('#pgr-clean').onchange = (e) => { clean = e.target.checked; paintList(); };
       await paintList();
     }
-    async function paintList() {
+    // quiet — фоновое обновление: без надписи «Загрузка» и без повторной отправки своего результата
+    async function paintList(quiet) {
       const host = ov.querySelector('#pgr-list'); if (!host) return; const bd = boards[cur], my = ++turn, only = clean; let list;      // пока грузилось, могли переключить вкладку или галочку — старый ответ не показываем
-      if (user) { const loc = cfg.local(bd.id); if (loc) { try { await submit(bd.id, loc); } catch (e) {} } }
-      if (my !== turn) return; if (only) host.innerHTML = '<div class="pgr-empty">Загрузка…</div>';
-      try { list = await (only ? topClean : top)(bd.id, 50); } catch (e) { if (my !== turn) return; host.innerHTML = '<div class="pgr-empty">Не удалось загрузить таблицу. Проверьте интернет.</div>'; return; }
+      if (user && !quiet) { const loc = cfg.local(bd.id); if (loc) { try { await submit(bd.id, loc); } catch (e) {} } }
+      if (my !== turn) return; if (only && !quiet) host.innerHTML = '<div class="pgr-empty">Загрузка…</div>';
+      try { list = await (only ? topClean : top)(bd.id, 50); } catch (e) { if (my !== turn || quiet) return; host.innerHTML = '<div class="pgr-empty">Не удалось загрузить таблицу. Проверьте интернет.</div>'; return; }
       if (my !== turn) return;
       if (!list.length) { host.innerHTML = `<div class="pgr-empty">${only ? 'Нет результатов без подсказок.' : 'Пока никто не решил это задание. Станьте первым!'}${user ? '' : '<br><button class="pgr-b" id="pgr-in" type="button">Войти через Google</button>'}</div>`; const bi = host.querySelector('#pgr-in'); if (bi) bi.onclick = () => { if (window.PGSync && PGSync.signIn) PGSync.signIn().catch(() => {}); }; return; }
       host.innerHTML = list.map((x, i) => `<div class="pgr-row${user && x.uid === user.uid ? ' me' : ''}" data-uid="${esc(x.uid)}"><span class="pgr-pos">${i + 1}</span>${avatar(x.name, x.photo)}<span class="pgr-name">${esc(x.name)}</span><span class="pgr-t">${fmt(x.time)}</span><span class="pgr-h">${x.hints ? '💡' + x.hints : ''}</span></div>`).join('') + (user ? '' : '<div class="pgr-empty"><button class="pgr-b" id="pgr-in" type="button">Войти через Google, чтобы попасть в таблицу</button></div>');
       const bi = host.querySelector('#pgr-in'); if (bi) bi.onclick = () => { if (window.PGSync && PGSync.signIn) PGSync.signIn().catch(() => {}); };
     }
+    const every = setInterval(() => { if (!document.hidden && navigator.onLine !== false && document.body.contains(ov)) { cache = {}; paintList(true); } }, 60000);      // пока таблица открыта, раз в минуту подтягиваем новые результаты
     const refresh = () => { if (document.body.contains(ov)) draw(); };
+   
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); }); document.addEventListener('keydown', onKey); window.addEventListener('pgr-user', refresh); document.body.appendChild(ov); draw();
   }
   window.addEventListener('online', () => setTimeout(() => { start(); syncPending(); }, 1500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { if (navigator.onLine !== false) start(); syncPending(); }, 500); });

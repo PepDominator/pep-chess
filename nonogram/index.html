@@ -20,11 +20,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=887041e2c7"></script>
 <script src="../shared/pg-music.js?v=b38a633bc6"></script>
-<script src="../shared/pg-sync.js?v=273142cbb8"></script>
+<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-daily.js?v=2834538ae5"></script>
-<script src="../shared/pg-records.js?v=1b666c66dd"></script>
-<script src="../shared/pg-ach.js?v=e0c6ece0bd"></script>
-<script src="../shared/pg-rules.js?v=50c63db8d0"></script>
+<script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
+<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
@@ -2378,7 +2378,7 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.23.3 · 24 декабря 2026';
+const BUILD = '2.23.4 · 24 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
 const LS = { save: 'nonogramSave', daily: 'nonogramDailySave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };
@@ -2606,7 +2606,7 @@ $('t-zin').onclick = () => zoomAt(VW / 2, VH / 2, 1.25); $('t-zout').onclick = (
 /* ---------- подсказки, проверка, победа ---------- */
 function hint() { if (!S || S.paused || S.done) return; const pl = new Int8Array(S.cells.length); for (let i = 0; i < pl.length; i++) pl[i] = S.cells[i] === 1 ? 1 : 0; const i = NG.hint(S.sol, pl, S.R, S.C); if (i < 0) { toast('Все закрашенные клетки верны'); return; }
   const ch = [], to = S.sol[i] ? 1 : 2; S.given[i] = 0; setCell(i, to, ch); S.hinted[i] = 1; S.given[i] = 0; S.hints++; commit(ch, [(i / S.C) | 0, S.R + i % S.C]); const r = (i / S.C) | 0, c = i % S.C; view.x += 0; hover = { r, c }; toast(S.sol[i] ? 'Эту клетку нужно закрасить' : 'Тут должна быть пустая клетка'); persist(); }
-function check() { if (!S || S.paused || S.done) return; const w = new Uint8Array(S.cells.length); let n = 0; for (let i = 0; i < w.length; i++) if (S.cells[i] === 1 && !S.sol[i]) { w[i] = 1; n++; } if (!n) { toast('Ошибок нет — всё закрашенное верно'); return; } S.wrong = w; S.checks++; S.hints++; draw(); toast('Неверно закрашено клеток: ' + n); persist(); }
+function check() { if (!S || S.paused || S.done) return; const w = new Uint8Array(S.cells.length); let n = 0; for (let i = 0; i < w.length; i++) if (S.cells[i] === 1 && !S.sol[i]) { w[i] = 1; n++; } if (!n) { toast('Ошибок нет — всё закрашенное верно'); return; } S.wrong = w; S.checks++; draw(); toast('Неверно закрашено клеток: ' + n); persist(); }
 $('t-hint').onclick = hint; $('t-check').onclick = check;
 function resetField() { if (!S || S.paused || S.done) return; const ch = []; for (let i = 0; i < S.cells.length; i++) if (!S.given[i] && S.cells[i] !== 0) setCell(i, 0, ch); if (!ch.length) { toast('Поле уже чистое'); return; } if (!confirm('Стереть все отметки на поле? Открытые заранее клетки останутся. Действие можно отменить.')) { for (let k = ch.length - 1; k >= 0; k--) S.cells[ch[k][0]] = ch[k][1]; countFill(); draw(); return; } commit(ch); toast('Поле очищено: кнопка «Отмена» вернёт всё как было'); persist(); }
 $('t-reset').onclick = resetField;
@@ -2681,7 +2681,7 @@ const newDaily = () => { const dk = todayKey(); startNew({ rows: 15, cols: 15, s
 $('daily-btn').onclick = () => { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'nonogram', sv ? 'Картинка дня за ' + PGDaily.human(sv.dateKey) : '', 'f', () => resume(LS.daily), newDaily); };
 $('resume-btn').onclick = () => { if (!resume()) renderMenu(); };
 window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if (k === 'nonogramStats') stats = readStats(); else if (k === 'nonogramPrefs') { prefs = readPrefs(); if (S) draw(); } if ($('game').classList.contains('hidden')) renderMenu(); });
-if (window.PGSync) PGSync.mountRow($('sync-row'), true);
+if (window.PGSync) { PGSync.mountRow($('sync-row'), true); PGSync.follow(() => (S && !S.done && !S.tutorial && !$('game').classList.contains('hidden') ? slot(S) : null), (k) => { if (resume(k)) toast(PGSync.FOLLOW.more, 4000); }, () => { S.done = true; showMenu(); toast(PGSync.FOLLOW.gone, 4000); }); }
 
 /* ---------- настройки ---------- */
 $('open-prefs').onclick = () => {
