@@ -74,7 +74,8 @@ html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <script>window.PG_DRAUGHTS = true;</script>
-<script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-settings.js?v=e79560dcb9"></script>
+<script src="../shared/pg-music.js?v=153b2a5d29"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-friends.js?v=9c615cd5dc"></script>
@@ -1017,7 +1018,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.22.0 · 24 декабря 2026';
+const BUILD = '2.23.0 · 24 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.

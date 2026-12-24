@@ -18,7 +18,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=8e709ebb04"></script>
+<script src="../shared/pg-settings.js?v=e79560dcb9"></script>
+<script src="../shared/pg-music.js?v=153b2a5d29"></script>
 <script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-daily.js?v=369cbe2a69"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
@@ -443,7 +444,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.22.0 · 24 декабря 2026';
+  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.23.0 · 24 декабря 2026';
   const LS = { stats: 'codeStats', save: 'codeSave', daily: 'codeDailySave', prefs: 'codePrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };

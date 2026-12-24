@@ -112,6 +112,7 @@
 #pgi-banner { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:410; width:min(460px, calc(100vw - 24px)); background:var(--k-panel); border:1px solid var(--k-line); box-shadow:0 16px 44px rgba(42,46,36,.28); padding:12px 14px; display:flex; gap:12px; align-items:center; font-family:Geologica,system-ui,sans-serif; color:var(--k-tx); animation:pgiIn .4s ease; } #pgi-banner img { width:46px; height:46px; border-radius:11px; flex-shrink:0; } #pgi-banner .t { flex:1; min-width:0; font-size:13px; line-height:1.4; color:var(--k-mu); } #pgi-banner .t b { display:block; font-size:14px; color:var(--k-tx); } #pgi-banner .a { display:flex; flex-direction:column; gap:5px; } #pgi-banner .x { background:none; border:none; font-size:12px; color:var(--k-mu2); cursor:pointer; padding:2px; }
 @keyframes pgiIn { from { transform:translate(-50%,20px); opacity:0; } to { transform:translate(-50%,0); opacity:1; } }
 .pg-palrow { padding-top:4px; } .pg-palrow > div { width:100%; } .pg-pals { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .pg-pals button { display:flex; align-items:center; gap:6px; border:1px solid var(--k-line); background:var(--k-surf); padding:6px 9px; font:600 12.5px Geologica,system-ui,sans-serif; color:var(--k-tx); cursor:pointer; } .pg-pals button.on { border-color:var(--k-acc); box-shadow:inset 0 0 0 1px var(--k-acc); background:var(--k-panel); } .pg-pals button > i { width:18px; height:18px; border:2px solid; display:inline-flex; align-items:center; justify-content:center; } .pg-pals button > i > i { width:8px; height:8px; display:block; }
+.pg-vol { padding-top:10px; padding-bottom:10px; } .pg-vol span { font-size:13px; color:var(--k-mu); white-space:nowrap; } .pg-vol input { flex:1 1 auto; min-width:0; max-width:220px; height:24px; accent-color:var(--k-acc); cursor:pointer; }
 .pg-seg { display:flex; width:100%; border:1px solid var(--k-line); } .pg-seg button { flex:1; background:var(--k-surf); border:none; border-right:1px solid var(--k-line); padding:8px 6px; font:600 12.5px Geologica,system-ui,sans-serif; color:var(--k-mu); cursor:pointer; } .pg-seg button:last-child { border-right:none; } .pg-seg button.on { background:var(--k-acc); color:#fff; }
 .pg-small { background:var(--k-surf); border:1px solid var(--k-line); padding:7px 12px; font:700 12.5px Geologica,system-ui,sans-serif; color:var(--k-tx); cursor:pointer; flex-shrink:0; } .pg-small:hover { background:var(--k-hover); }
 .pg-close { display:block; width:calc(100% - 48px); margin:18px 24px 22px; padding:12px; background:var(--k-acc); color:#fff; border:none; font:700 14px inherit; cursor:pointer; }
@@ -143,7 +144,8 @@
         <div class="pg-row"><div><b>Звук</b><span class="d">Звуки ходов, взятий и окончания партии</span></div>${sw('sound')}</div>
         <div class="pg-row"><div><b>Вибрация</b><span class="d">Лёгкий отклик телефона на верный ответ, промах и победу</span></div>${sw('vibro')}</div>
         <div class="pg-row"><div><b>Сезонное оформление</b><span class="d">Гирлянда и ёлка на Новый год, снежинки зимой, листья осенью, лепестки весной</span></div>${sw('seasonal')}</div>
-        <div class="pg-row"><div><b>Фоновая музыка</b><span class="d">Спокойная мелодия, которая сочиняется прямо в браузере; в каждой игре — своё настроение</span></div>${sw('music')}</div>
+        <div class="pg-row"><div><b>Музыка</b><span class="d">${s.music && window.PGMusic && window.PGMusic.track ? 'Сейчас играет «' + window.PGMusic.track + '». В каждой игре — своя мелодия' : 'Джаз-фанк, босса-нова, свинг: в каждой игре — своя мелодия'}</span></div>${sw('music')}</div>
+        ${s.music ? `<label class="pg-row pg-vol"><span>Громкость музыки</span><input type="range" min="5" max="100" value="${Math.round(s.musicVol * 100)}"></label>` : ''}
         <div class="pg-row"><div><b>Подтверждать ход</b><span class="d">После хода появляется кнопка «Подтвердить» — удобно на телефоне, чтобы не ходить случайно</span></div>${sw('confirm')}</div>
         <div class="pg-row"><div><b>Чат в партии</b><span class="d">Кнопка чата и сообщения соперника в онлайн-партиях. Выключите, если не хотите видеть сообщения</span></div>${sw('chat')}</div>
         <div id="pg-sync-row"></div>
@@ -156,6 +158,7 @@
       window.PGS.mountThemeRow(ov.querySelector('#pg-theme-row')); window.PGS.install.mountRow(ov.querySelector('#pg-install-row'));
       if (window.PGSync) window.PGSync.mountRow(ov.querySelector('#pg-sync-row'));
       ov.querySelectorAll('.pg-sw').forEach((b) => { b.onclick = () => { const k = b.dataset.k; set({ [k]: !get()[k] }); paint(); }; });
+      const mv = ov.querySelector('.pg-vol input'); if (mv) mv.oninput = () => set({ musicVol: mv.value / 100 });
       ov.querySelectorAll('.pg-th').forEach((b) => { b.onclick = () => { set({ board: b.dataset.b }); paint(); }; });
       const hideRow = ov.querySelector('#pg-hide-row'); if (hideRow && typeof window.pgHideMine === 'function') { hideRow.style.display = 'flex'; ov.querySelector('#pg-hide-btn').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = '…'; try { const n = await window.pgHideMine(); b.textContent = n ? 'Скрыто: ' + n : 'Нечего скрывать'; } catch (err) { console.error(err); b.textContent = 'Не удалось'; } }; }
       ov.querySelector('.pg-close').onclick = close;
@@ -178,71 +181,6 @@
     hide() { if (bar) bar.style.display = 'none'; },
     get visible() { return !!bar && bar.style.display !== 'none'; }
   };
-})();
-// ============ Фоновая музыка Pep Games: сочиняется прямо в браузере (Web Audio), без файлов ============
-(function () {
-  if (window.PGMusic || !window.PGS) return;
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { window.PGMusic = { supported: false }; return; }
-  // настроение по странице: головоломки — спокойно, игры за доской — задумчиво, «Сто к одному» — задорно
-  const page = (location.pathname.match(/\/(chess|draughts|sudoku|crossword|nonogram|sto|words|code)\//) || [, 'hub'])[1];
-  const STYLES = {
-    calm: { bpm: 64, prog: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 60], [55, 59, 62, 67]], scale: [69, 72, 74, 76, 79, 81, 84], notes: 0.45, wave: 'triangle', bell: 0.5 },
-    think: { bpm: 56, prog: [[50, 57, 62, 65], [46, 53, 58, 62], [43, 50, 55, 58], [45, 52, 57, 61]], scale: [62, 65, 67, 69, 72, 74, 77], notes: 0.35, wave: 'sine', bell: 0.6 },
-    show: { bpm: 104, prog: [[48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59]], scale: [72, 74, 76, 79, 81, 84, 86], notes: 0.7, wave: 'triangle', bell: 0.35, bass: true }
-  };
-  const style = STYLES[{ chess: 'think', draughts: 'think', sto: 'show' }[page] || 'calm'];
-  let ctx = null, master = null, echo = null, timer = null, beat = 0, nextT = 0, playing = false;
-  const f = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  function setup() {
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(master); master.lp = lp;
-    echo = ctx.createDelay(1); echo.delayTime.value = 60 / style.bpm * 0.75; const fb = ctx.createGain(); fb.gain.value = 0.32; const wet = ctx.createGain(); wet.gain.value = 0.28;
-    echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(lp);
-  }
-  function voice(freq, t, dur, vol, type, toEcho) {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.6, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    o.connect(g); g.connect(master.lp); if (toEcho) g.connect(echo); o.start(t); o.stop(t + dur + 0.05);
-  }
-  function pluck(freq, t, vol) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 1.4 * style.bell + 0.3); o.connect(g); g.connect(master.lp); g.connect(echo); o.start(t); o.stop(t + 2); }
-  let lastNote = 3;
-  function schedule() {
-    const spb = 60 / style.bpm;
-    while (nextT < ctx.currentTime + 0.4) {
-      const bar = Math.floor(beat / 4) % style.prog.length, inBar = beat % 4, chord = style.prog[bar];
-      if (inBar === 0) chord.forEach((m, k) => { voice(f(m), nextT, spb * 4.2, k ? 0.035 : 0.05, style.wave, false); voice(f(m) * 1.003, nextT, spb * 4.2, 0.02, 'sine', false); });
-      if (style.bass && (inBar === 0 || inBar === 2)) voice(f(chord[0] - 12), nextT, spb * 0.9, 0.09, 'triangle', false);
-      if (style.bass && inBar % 2 === 1) pluck(f(chord[2] + 12), nextT, 0.035);
-      for (const half of [0, 0.5]) if (Math.random() < style.notes * (half ? 0.5 : 1)) {        // мелодия: шаг на соседнюю ноту лада, изредка — скачок
-        lastNote = Math.max(0, Math.min(style.scale.length - 1, lastNote + [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]));
-        pluck(f(style.scale[lastNote]), nextT + half * spb, 0.05 + Math.random() * 0.03);
-      }
-      beat++; nextT += spb;
-    }
-  }
-  const vol = () => 0.55 * (window.PGS.get().musicVol || 0.5);
-  function start() {
-    if (playing) return; if (!ctx) setup(); if (ctx.state === 'suspended') ctx.resume();
-    playing = true; nextT = ctx.currentTime + 0.1; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(vol(), ctx.currentTime, 1.2);
-    schedule(); timer = setInterval(schedule, 120);
-  }
-  function stop() { if (!playing) return; playing = false; clearInterval(timer); timer = null; if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0, ctx.currentTime, 0.4); setTimeout(() => { if (!playing && ctx) ctx.suspend(); }, 1600); } }
-  const want = () => !!window.PGS.get().music && !document.hidden;
-  function sync() { if (want()) { if (armed) start(); } else stop(); paint(); }
-  // браузеры разрешают звук только после действия пользователя — ждём первого касания или клавиши
-  let armed = false; const arm = () => { armed = true; if (want()) start(); };
-  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, arm, { once: false, passive: true }));
-  document.addEventListener('visibilitychange', sync); window.addEventListener('pgs-change', sync); window.addEventListener('storage', (e) => { if (e.key === 'pgSettings') sync(); });
-  function toggle() { const on = !window.PGS.get().music; window.PGS.set({ music: on }); armed = true; sync(); }
-  // строка «Фоновая музыка» в меню игры (вставляется над строкой синхронизации) и кнопка в общих настройках
-  function rowHtml() { const on = !!window.PGS.get().music; return `<div class="pgm-row"><div><b>🎵 Фоновая музыка</b><span>${on ? 'Играет спокойная мелодия' : 'Выключена'}</span></div><button type="button" class="pgm-btn${on ? ' on' : ''}" aria-pressed="${on}">${on ? 'Выключить' : 'Включить'}</button></div>`; }
-  function paint() { document.querySelectorAll('.pgm-host').forEach((h) => { h.innerHTML = rowHtml(); h.querySelector('.pgm-btn').onclick = toggle; }); }
-  function mount(host) { if (!host) return; host.classList.add('pgm-host'); paint(); }
-  const css = '.pgm-row { display:flex; justify-content:space-between; align-items:center; gap:10px; border:1px solid var(--k-line); background:var(--k-surf); padding:10px 12px; margin:12px 0 0; font-size:13.5px; } .pgm-row b { display:block; } .pgm-row span { color:var(--k-mu); font-size:12.5px; } .pgm-btn { border:1px solid var(--k-line); background:var(--k-panel); padding:7px 12px; font:700 13px inherit; font-family:inherit; cursor:pointer; color:var(--k-tx); white-space:nowrap; } .pgm-btn.on { background:var(--k-acc); color:#fff; border-color:var(--k-acc); }';
-  const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
-  const auto = () => { const s = document.getElementById('sync-row'); if (s && !document.getElementById('pgm-auto')) { const h = document.createElement('div'); h.id = 'pgm-auto'; s.parentNode.insertBefore(h, s); mount(h); } document.querySelectorAll('[data-pgm]').forEach(mount); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
-  window.PGMusic = { supported: true, start, stop, toggle, mount, get playing() { return playing; }, style: page };
 })();
 // ============ Звуки Pep Games для словесных игр: короткие сигналы прямо в браузере, слушаются переключателя «Звук» ============
 (function () {
