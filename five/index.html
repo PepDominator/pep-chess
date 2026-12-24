@@ -18,8 +18,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=e79560dcb9"></script>
-<script src="../shared/pg-music.js?v=153b2a5d29"></script>
+<script src="../shared/pg-settings.js?v=1951e92989"></script>
+<script src="../shared/pg-music.js?v=9884d807cd"></script>
 <script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-daily.js?v=369cbe2a69"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
@@ -27,7 +27,7 @@
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <style>
 :root { --bg:#EEF0E7; --panel:#FDFDFA; --border:#D9DBCC; --text:#2A2E24; --muted:#6E7568; --green:#3B5D4A; --navy:#2F3A56;
@@ -85,6 +85,7 @@ main { flex:1; display:flex; flex-direction:column; align-items:center; justify-
 .big.light { background:var(--panel); color:var(--text); border:1px solid var(--border); }
 .next { font-size:13px; color:var(--muted); margin-top:10px; }
 footer { font-size:11px; color:var(--k-mu2); padding-bottom:4px; }
+header .ibtn { flex:none; } @media (max-width:460px) { header { gap:6px; } header .back { font-size:20px !important; padding:4px 8px; } header .back span { display:none; } header h1 { font-size:22px; white-space:nowrap; } }
 @media (max-width:360px) { header h1 { font-size:19px !important; white-space:nowrap; } }
 @media (max-height:640px) { header h1 { font-size:21px; } .modes button small { display:none; } }
 /*PGDARK-VARS*/
@@ -139,10 +140,12 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 </head>
 <body>
 <header>
-  <a class="back" href="../">← Все игры</a>
+  <a class="back" href="../" aria-label="Все игры">←<span> Все игры</span></a>
   <h1>Пять букв</h1>
   <button class="ibtn" id="rules-btn" title="Правила" aria-label="Правила">?</button>
   <button class="ibtn" id="stats-btn" title="Статистика" aria-label="Статистика">📊</button>
+  <button class="ibtn snd-btn" type="button"></button>
+  <button class="ibtn" id="set-btn" title="Настройки: звук, музыка, оформление" aria-label="Настройки">⚙</button>
 </header>
 <div class="modes" role="tablist">
   <button id="m-daily" class="on" role="tab">Слово дня<small id="daily-sub">одно для всех</small></button>
@@ -151,7 +154,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <div class="free-bar hidden" id="free-bar"><button data-l="easy" type="button">Знакомые</button><button data-l="hard" type="button">Редкие</button><span id="free-run"></span><button id="free-next" type="button" class="hidden">Следующее слово</button></div>
 <main><div id="grid" aria-label="Поле: шесть попыток по пять букв"></div></main>
 <div id="kb" aria-label="Клавиатура"></div>
-<footer>Версия 2.23.0 · 24 декабря 2026</footer>
+<footer>Версия 2.23.1 · 24 декабря 2026</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="ov hidden" id="end-ov"><div class="card" id="end-card"></div></div>
 <script>
@@ -241,7 +244,7 @@ function press(k) {
 function keep() { G.cur = cur; persist(); }      // недописанное слово тоже сохраняется
 function nextFree() { save.free = null; G = null; setMode('free'); }
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || document.getElementById('pg-ov')) return;      // пока открыты настройки, клавиши не печатают в поле
   if (e.key === 'Escape' && !$('end-ov').classList.contains('hidden')) { closeEnd(); return; }
   if (e.target.closest && e.target.closest('button, a') && (e.key === 'Enter' || e.key === ' ') && !$('end-ov').classList.contains('hidden')) return;
   let k = e.key; if (k === 'Enter' || k === 'Backspace') { e.preventDefault(); return press(k); }
@@ -308,7 +311,7 @@ function setMode(m) { if (G && !busy) persist(); mode = m; G = m === 'daily' ? f
 document.querySelectorAll('#free-bar [data-l]').forEach((b) => { b.onclick = () => { b.blur(); if (busy || (save.lv === 'hard' ? 'hard' : 'easy') === b.dataset.l) return; save.lv = b.dataset.l; if (!G.guesses.length) nextFree(); else { persist(); render(); toast(save.lv === 'hard' ? 'Следующее слово будет редким' : 'Следующее слово будет знакомым', 2200); } }; });
 $('free-next').onclick = () => { $('free-next').blur(); nextFree(); };
 $('m-daily').onclick = () => setMode('daily'); $('m-free').onclick = () => setMode('free');
-$('stats-btn').onclick = showStats; $('rules-btn').onclick = () => { if (window.PGRules) PGRules.open('five'); };
+$('stats-btn').onclick = showStats; $('set-btn').onclick = () => { $('set-btn').blur(); if (window.openPgSettings) openPgSettings(); }; $('rules-btn').onclick = () => { if (window.PGRules) PGRules.open('five'); };
 // данные пришли с другого устройства
 window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if (k === 'fiveStats') { stats = load('fiveStats', stats); render(); }
   if (k === 'fiveSave' && !busy && !cur && $('end-ov').classList.contains('hidden')) { const s = load('fiveSave', {}); for (const q of ['daily', 'free']) if (s[q] && !okGame(s[q])) s[q] = null; save = s; G = mode === 'daily' ? freshDaily() : freshFree(); cur = G.done ? '' : (G.cur || ''); render(); } });

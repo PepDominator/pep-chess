@@ -18,8 +18,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=e79560dcb9"></script>
-<script src="../shared/pg-music.js?v=153b2a5d29"></script>
+<script src="../shared/pg-settings.js?v=1951e92989"></script>
+<script src="../shared/pg-music.js?v=9884d807cd"></script>
 <script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-daily.js?v=369cbe2a69"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
@@ -27,7 +27,7 @@
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=5">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
 <link rel="apple-touch-icon" href="icon-192.png?v=5">
 <style>
 :root { --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; }
@@ -2378,7 +2378,7 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.23.0 · 24 декабря 2026';
+const BUILD = '2.23.1 · 24 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
 const LS = { save: 'nonogramSave', daily: 'nonogramDailySave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };

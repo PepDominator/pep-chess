@@ -18,8 +18,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=e79560dcb9"></script>
-<script src="../shared/pg-music.js?v=153b2a5d29"></script>
+<script src="../shared/pg-settings.js?v=1951e92989"></script>
+<script src="../shared/pg-music.js?v=9884d807cd"></script>
 <script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-daily.js?v=369cbe2a69"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
@@ -27,7 +27,7 @@
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=5">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
 <link rel="apple-touch-icon" href="icon-192.png?v=5">
 <style>
 :root { --bg:#EEF0E7; --panel:#FBFBF8; --green:#3B5D4A; --navy:#2F3A56; --text:#2A2E24; --muted:#6E7568; --border:#D9DBCC; --sq-light:#F6F4EB; --sq-dark:#C7CAB4; --cell:52px; }
@@ -360,7 +360,7 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12 } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12 };')();      // 9×9 и 12×12
-const BUILD = '2.23.0 · 24 декабря 2026';
+const BUILD = '2.23.1 · 24 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const LS = { save: 'sudokuSave', daily: 'sudokuDailySave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };

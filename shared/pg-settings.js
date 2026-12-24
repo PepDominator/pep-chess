@@ -11,7 +11,7 @@
     coral: { n: 'Коралл', l: '#F4E1D2', d: '#C97C63' },
     night: { n: 'Синяя ночь', l: '#C9D3E6', d: '#51628A' }
   };
-  const DEFAULTS = { sound: true, music: false, musicVol: 0.5, confirm: false, board: 'classic', nums: true, chat: true, showGames: true, theme: 'auto', palLight: 'paper', palDark: 'night', vibro: true, seasonal: true };
+  const DEFAULTS = { sound: true, music: false, musicVol: 0.5, confirm: false, board: 'classic', nums: true, chat: true, showGames: true, theme: 'auto', palLight: 'paper', palDark: 'night', vibro: true, seasonal: true, notify: false };
   function get() { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } }
   // Тема оформления: светлая, тёмная или как в системе
   const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -119,41 +119,46 @@
 #pg-confirm { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:350; display:none; align-items:center; gap:10px; background:#2F3A56; color:#fff; padding:10px 12px 10px 16px; box-shadow:0 10px 30px rgba(0,0,0,.35); font:600 14px Geologica,system-ui,sans-serif; max-width:calc(100vw - 20px); }
 #pg-confirm button { border:none; padding:9px 14px; font:700 13px inherit; cursor:pointer; }
 #pg-confirm .ok { background:var(--k-acc); color:#fff; } #pg-confirm .no { background:var(--k-hover); color:var(--k-tx); }
-.snd-btn { background:none; border:none; font-size:15px; line-height:1; color:var(--k-mu); cursor:pointer; width:28px; height:28px; padding:0; border-radius:2px; } .snd-btn:hover { background:var(--k-hover); color:var(--k-tx); }
+.snd-btn, .clock .snd-btn { background:none; border:none; color:var(--k-tx); cursor:pointer; width:36px; height:36px; padding:0; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; flex:none; } .snd-btn:hover { background:var(--k-hover); } .snd-btn.off, .clock .snd-btn.off { color:var(--k-rt); } .snd-wrap { display:inline-flex; align-items:center; gap:4px; flex:none; } button.snd-btn { padding:0 !important; } .snd-btn svg { width:20px; height:20px; flex:none; display:block; } @media (max-width:380px) { #game .topbar { gap:5px !important; } .topbar .snd-wrap { gap:0; } .topbar .snd-btn { width:30px; } .topbar .tb { padding-left:8px !important; padding-right:8px !important; font-size:12.5px !important; } .topbar .lv { font-size:12.5px !important; min-width:0; } } @media (max-width:340px) { #game .topbar { gap:3px !important; } .topbar .tb { padding-left:6px !important; padding-right:6px !important; font-size:12px !important; } .topbar .snd-btn { width:26px; } .topbar #timer { font-size:14px !important; } .topbar > div:last-child { gap:4px !important; } }
 .pg-pending { box-shadow:inset 0 0 0 1000px rgba(47,58,86,.38) !important; }
 .no-nums .sq .num { display:none !important; }`;
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
-  // ---- кнопка звука внутри партии: любая кнопка с классом snd-btn включает и выключает звук ----
-  function paintSnd() { const on = get().sound; document.querySelectorAll('.snd-btn').forEach((b) => { b.textContent = on ? '🔊' : '🔇'; b.title = on ? 'Звук включён. Нажмите, чтобы выключить' : 'Звук выключен. Нажмите, чтобы включить'; b.setAttribute('aria-pressed', String(on)); }); }
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.snd-btn'); if (b) set({ sound: !get().sound }); });
+  // ---- кнопка звука внутри партии: одно нажатие выключает всё — и звуки игры, и музыку; второе возвращает то, что играло ----
+  const SPK = (on) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/>' + (on ? '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.300a8 8 0 0 1 0 11.400"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>') + '</svg>';
+  const audible = () => { const s = get(); return !!(s.sound || s.music); };
+  function paintSnd() { const on = audible(); document.querySelectorAll('.snd-btn').forEach((b) => { if (b.dataset.on !== String(on)) { b.dataset.on = on; b.innerHTML = SPK(on); } b.title = on ? 'Выключить весь звук' : 'Включить звук'; b.setAttribute('aria-label', b.title); b.classList.toggle('off', !on); }); }
+  function muteAll() { const s = get(); if (audible()) set({ sound: false, music: false, unmute: { sound: !!s.sound, music: !!s.music } }); else { const u = s.unmute && (s.unmute.sound || s.unmute.music) ? s.unmute : { sound: true, music: false }; set({ sound: !!u.sound, music: !!u.music, unmute: null }); } }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.snd-btn'); if (b) muteAll(); });
+  // в играх с верхней полоской кнопка встаёт рядом с «Меню»
+  function placeSnd() { const m = document.querySelector('#game .topbar > #menu-btn'); if (m && !document.querySelector('.snd-btn')) { const w = document.createElement('span'), b = document.createElement('button'); w.className = 'snd-wrap'; b.type = 'button'; b.className = 'snd-btn'; m.parentNode.insertBefore(w, m); w.append(m, b); } paintSnd(); }
   window.addEventListener('pgs-change', paintSnd); window.addEventListener('storage', (e) => { if (e.key === KEY) paintSnd(); });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintSnd); else paintSnd();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', placeSnd); else placeSnd();
 
   // ---- панель «Настройки» ----
   window.openPgSettings = function () {
     if (document.getElementById('pg-ov')) return;
     const ov = document.createElement('div'); ov.className = 'pg-ov'; ov.id = 'pg-ov';
-    const isDr = !!window.PG_DRAUGHTS;
+    const isDr = !!window.PG_DRAUGHTS, noBoard = document.documentElement.dataset.game === 'five';      // в «Пяти буквах» нет доски и соперника — лишние строки не показываем
     function paint() {
       const s = get();
       const sw = (k) => `<button class="pg-sw ${s[k] ? 'on' : ''}" data-k="${k}" role="switch" aria-checked="${s[k]}"></button>`;
       ov.innerHTML = `<div class="pg-panel" role="dialog" aria-modal="true"><h3>Настройки</h3>
         <div id="pg-theme-row"></div>
         <div id="pg-install-row"></div>
-        <div class="pg-row"><div><b>Звук</b><span class="d">Звуки ходов, взятий и окончания партии</span></div>${sw('sound')}</div>
+        <div class="pg-row"><div><b>Звук</b><span class="d">${noBoard ? 'Звуки букв, промахов и победы' : 'Звуки ходов, взятий и окончания партии'}</span></div>${sw('sound')}</div>
         <div class="pg-row"><div><b>Вибрация</b><span class="d">Лёгкий отклик телефона на верный ответ, промах и победу</span></div>${sw('vibro')}</div>
         <div class="pg-row"><div><b>Сезонное оформление</b><span class="d">Гирлянда и ёлка на Новый год, снежинки зимой, листья осенью, лепестки весной</span></div>${sw('seasonal')}</div>
         <div class="pg-row"><div><b>Музыка</b><span class="d">${s.music && window.PGMusic && window.PGMusic.track ? 'Сейчас играет «' + window.PGMusic.track + '». В каждой игре — своя мелодия' : 'Джаз-фанк, босса-нова, свинг: в каждой игре — своя мелодия'}</span></div>${sw('music')}</div>
         ${s.music ? `<label class="pg-row pg-vol"><span>Громкость музыки</span><input type="range" min="5" max="100" value="${Math.round(s.musicVol * 100)}"></label>` : ''}
-        <div class="pg-row"><div><b>Подтверждать ход</b><span class="d">После хода появляется кнопка «Подтвердить» — удобно на телефоне, чтобы не ходить случайно</span></div>${sw('confirm')}</div>
-        <div class="pg-row"><div><b>Чат в партии</b><span class="d">Кнопка чата и сообщения соперника в онлайн-партиях. Выключите, если не хотите видеть сообщения</span></div>${sw('chat')}</div>
+        ${noBoard ? '' : `<div class="pg-row"><div><b>Подтверждать ход</b><span class="d">После хода появляется кнопка «Подтвердить» — удобно на телефоне, чтобы не ходить случайно</span></div>${sw('confirm')}</div>
+        <div class="pg-row"><div><b>Чат в партии</b><span class="d">Кнопка чата и сообщения соперника в онлайн-партиях. Выключите, если не хотите видеть сообщения</span></div>${sw('chat')}</div>`}
         <div id="pg-sync-row"></div>
-        <div class="pg-row"><div><b>Показывать мои партии другим</b><span class="d">Ваши онлайн-партии (когда оба игрока вошли через Google и согласны) видны в профиле и в списке «Идущие партии». Действует на новые партии</span></div>${sw('showGames')}</div>
+        ${noBoard ? '' : `<div class="pg-row"><div><b>Показывать мои партии другим</b><span class="d">Ваши онлайн-партии (когда оба игрока вошли через Google и согласны) видны в профиле и в списке «Идущие партии». Действует на новые партии</span></div>${sw('showGames')}</div>`}
                 ${isDr ? `<div class="pg-row"><div><b>Номера клеток</b><span class="d">Стандартная нумерация 1–50 на тёмных клетках</span></div>${sw('nums')}</div>` : ''}
         <div class="pg-row" id="pg-hide-row" style="display:none"><div><b>Скрыть прошлые партии</b><span class="d">Удалить публичные копии ваших прошлых партий (в профиле и по ссылкам)</span></div><button class="pg-small" id="pg-hide-btn">Скрыть</button></div>
-        <div class="pg-title2">Оформление доски</div>
-        <div class="pg-themes">${Object.entries(THEMES).map(([k, t]) => `<button class="pg-th ${s.board === k ? 'on' : ''}" data-b="${k}"><i style="background:linear-gradient(135deg,${t.l} 50%,${t.d} 50%)"></i>${t.n}</button>`).join('')}</div>
+        ${noBoard ? '' : `<div class="pg-title2">Оформление доски</div>
+        <div class="pg-themes">${Object.entries(THEMES).map(([k, t]) => `<button class="pg-th ${s.board === k ? 'on' : ''}" data-b="${k}"><i style="background:linear-gradient(135deg,${t.l} 50%,${t.d} 50%)"></i>${t.n}</button>`).join('')}</div>`}
         <button class="pg-close">Готово</button></div>`;
       window.PGS.mountThemeRow(ov.querySelector('#pg-theme-row')); window.PGS.install.mountRow(ov.querySelector('#pg-install-row'));
       if (window.PGSync) window.PGSync.mountRow(ov.querySelector('#pg-sync-row'));
@@ -163,7 +168,10 @@
       const hideRow = ov.querySelector('#pg-hide-row'); if (hideRow && typeof window.pgHideMine === 'function') { hideRow.style.display = 'flex'; ov.querySelector('#pg-hide-btn').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = '…'; try { const n = await window.pgHideMine(); b.textContent = n ? 'Скрыто: ' + n : 'Нечего скрывать'; } catch (err) { console.error(err); b.textContent = 'Не удалось'; } }; }
       ov.querySelector('.pg-close').onclick = close;
     }
-    function close() { ov.remove(); document.removeEventListener('keydown', onKey); }
+    // громкость или переключатель изменили в другом месте (меню игры, другая вкладка, синхронизация) — показываем как есть
+    function follow(e) { if (e.type === 'storage' && e.key !== KEY) return; const s = get(), mv = ov.querySelector('.pg-vol input'); if (!!mv !== !!s.music) { paint(); return; } if (mv && mv !== document.activeElement) mv.value = Math.round(s.musicVol * 100); ov.querySelectorAll('.pg-sw').forEach((b) => { b.classList.toggle('on', !!s[b.dataset.k]); b.setAttribute('aria-checked', String(!!s[b.dataset.k])); }); }
+    window.addEventListener('pgs-change', follow); window.addEventListener('storage', follow);
+    function close() { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('pgs-change', follow); window.removeEventListener('storage', follow); }
     function onKey(e) { if (e.key === 'Escape') close(); }
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); }); document.addEventListener('keydown', onKey);
     paint(); document.body.appendChild(ov);
@@ -195,6 +203,7 @@
     ok: (t) => { tone(76, t, 0.16, 0.16, 'triangle'); tone(83, t + 0.09, 0.26, 0.14, 'triangle'); },             // верно: два восходящих звоночка
     bad: (t) => { tone(45, t, 0.32, 0.12, 'sawtooth', -2); tone(44, t, 0.32, 0.08, 'square', -2); },              // промах: низкое «бзз»
     tap: (t) => { tone(88, t, 0.05, 0.05, 'sine'); },                                                           // касание: тихий щелчок
+    turn: (t) => { tone(79, t, 0.22, 0.2, 'triangle'); tone(74, t + 0.14, 0.22, 0.18, 'triangle'); tone(83, t + 0.28, 0.5, 0.2, 'triangle'); },      // ваш ход, пока вы на другой вкладке
     flip: (t) => { tone(67, t, 0.12, 0.09, 'triangle', 7); },                                                   // открылась строка
     win: (t) => { [72, 76, 79, 84].forEach((m, k) => tone(m, t + k * 0.11, 0.42, 0.13, 'triangle')); }          // победа: арпеджио
   };

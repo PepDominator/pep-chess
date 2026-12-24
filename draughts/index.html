@@ -74,16 +74,17 @@ html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <script>window.PG_DRAUGHTS = true;</script>
-<script src="../shared/pg-settings.js?v=e79560dcb9"></script>
-<script src="../shared/pg-music.js?v=153b2a5d29"></script>
+<script src="../shared/pg-settings.js?v=1951e92989"></script>
+<script src="../shared/pg-music.js?v=9884d807cd"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
+<script src="../shared/pg-turn.js?v=3c7aecd22a"></script>
 <script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-friends.js?v=9c615cd5dc"></script>
 <script src="../shared/pg-ach.js?v=dfe013f332"></script>
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=5">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
 <link rel="apple-touch-icon" href="icon-192.png?v=5">
 <style>
 :root {
@@ -314,6 +315,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
       <div class="hint hidden" id="cat-hint"></div>
       <button class="start" id="start-btn">Сыграть с компьютером</button>
       <button class="start alt hidden" id="quick-btn">Найти соперника</button>
+      <div class="hidden" id="turn-row"><div data-pgturn></div></div>
       <div id="lobby" class="hidden"><div class="or"><span>открытые игры</span></div><div id="lobby-list"></div><div class="or"><span>идущие партии</span></div><div id="live-list"></div></div>
       <div id="join-row" class="hidden">
         <div class="or"><span>или</span></div>
@@ -331,6 +333,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
       <div class="big-icon">⛀</div><div class="wt serif" id="wait-title">Ждём соперника…</div>
       <div class="ws" id="wait-sub">Отправьте эту ссылку другу — партия начнётся, как только он её откроет</div>
       <div class="join-f"><input type="text" id="link-box" readonly><button id="copy-btn">Копировать</button></div>
+      <div data-pgturn></div>
       <button class="link" id="wait-cancel">Отменить</button>
     </div>
 
@@ -990,7 +993,7 @@ function paintMenu() {
   show('level-box', uiMode === 'bot'); show('join-row', uiMode === 'online');
   $('side-title').textContent = uiMode === 'online' ? 'Ваш цвет' : 'Сторона';
   $('start-btn').textContent = uiMode === 'online' ? 'Создать игру по ссылке' : 'Сыграть с компьютером';
-  show('quick-btn', uiMode === 'online'); show('lobby', uiMode === 'online'); show('cat-hint', uiMode === 'online');
+  show('quick-btn', uiMode === 'online'); show('lobby', uiMode === 'online'); show('cat-hint', uiMode === 'online'); show('turn-row', uiMode === 'online');
   paintHint();
   if (window.__lobby) { if (uiMode === 'online') { window.__lobby.start(); window.__live.start(); } else { window.__lobby.stop(); window.__live.stop(); } }
   show('err', false); if (typeof paintResume === 'function') paintResume();
@@ -1018,7 +1021,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.23.0 · 24 декабря 2026';
+const BUILD = '2.23.1 · 24 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1317,7 +1320,7 @@ function playSnd(n) { try { const a = sounds[n]; if (a) { a.currentTime = 0; a.p
 async function playMove(move, byUser, opts = {}) {
   clearPending(); busy = true; paintMarks();
   const before = lastBoard(), mover = turn;
-  if (!opts.instant) await animateMove(move);
+  if (!opts.instant && !document.hidden) await animateMove(move);      // на скрытой вкладке таймеры медленные — ход ставим сразу
   const after = applyMove(before, move).board;
   positions.push(after); hubMoves.push(moveToHubNotation(move)); shownMoves.push(displayNotation(move));
   lastMoveSq.push([[move.fromRow, move.fromCol], [move.finalRow, move.finalCol]]);
@@ -1404,6 +1407,7 @@ function endGame(code, reason) {
   if (gameOver) return; clearPending(); curDrop();
   gameOver = true; stopClock(); resetSel(); premove = null; pmSel = null; drag = null;
   const text = resultText(code, reason);
+  if (window.PGTurn && mode === 'online' && online) PGTurn.ping(online.id + ':end', 'Партия окончена', text);
   playSnd('end'); setStatus(text, '#a23b33'); show('banner', false); show('actions', false);
   const score = code === 'win' ? (userColor === 'w' ? '1–0' : '0–1') : code === 'loss' ? (userColor === 'w' ? '0–1' : '1–0') : '½–½';
   const post = $('post'); show('post', true);
@@ -2137,6 +2141,7 @@ function beginMatch(data) {
   const beat = () => { if (online && online.started && !gameOver) OD().touch(online.id, online.role).catch(() => {}); };
   beat(); online.beat = setInterval(beat, CFG.beat); saveActive();
   if (window.PGChat) PGChat.attach({ id: online.id, api: OD(), myUid: () => (OD() && OD().authUid) || null, myName: () => myNick(), listEl: () => $('moves') });
+  if (window.PGTurn) PGTurn.ping(online.id + ':start', 'Партия началась', 'Соперник: ' + (online.oppName || 'Игрок'));
   handleRemote(data);
 }
 // Перестроить партию с начальной позиции по списку ходов (с сервера): позиция, история, счётчики ничьих — как при продолжении партии.
@@ -2208,6 +2213,10 @@ function afterRemote(data) {
   }
   if (data.rematch && data.rematch.id && data.rematch.by !== userColor && gameOver && online.rematchSeen !== data.rematch.id) { online.rematchSeen = data.rematch.id; showRematchInvite(data.rematch.id); }
   if (gameOver) return;
+  if (window.PGTurn) {      // мы на другой вкладке — сообщаем о ходе и о предложении ничьей
+    if (hubMoves.length && turn === userColor) PGTurn.ping(online.id + ':' + hubMoves.length, 'Ваш ход', 'Соперник: ' + (online.oppName || 'Игрок'));
+    if (data.drawOfferBy && data.drawOfferBy !== userColor) PGTurn.ping(online.id + ':draw' + hubMoves.length, 'Вам предлагают ничью', 'Соперник: ' + (online.oppName || 'Игрок'));
+  }
   if (identityChanged()) { showBanner('<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'); return; }
   if (data.drawOfferBy && data.drawOfferBy !== userColor) {
     showBanner('<span>Соперник предлагает ничью</span><span><button class="ok" id="b-ok">Принять</button> <button class="no" id="b-no">Отклонить</button></span>',
@@ -2248,6 +2257,7 @@ async function requestRematch() {
   } catch (e) { onlineError('предложить реванш', e); }
 }
 function showRematchInvite(newId) {
+  if (window.PGTurn) PGTurn.ping(newId + ':rematch', 'Вам предлагают реванш', 'Соперник: ' + ((online && online.oppName) || 'Игрок'));
   const box = document.createElement('div'); box.id = 'rematch-invite';
   box.innerHTML = '<div class="rt" style="margin:0 0 8px">Соперник предлагает реванш</div><button class="p" id="p-accept">Принять реванш</button>';
   $('post').insertBefore(box, $('post').firstChild); const old = $('p-rematch'); if (old) old.remove();

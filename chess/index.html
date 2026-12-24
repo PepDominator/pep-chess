@@ -65,16 +65,17 @@ html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;-
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
-    <script src="../shared/pg-settings.js?v=e79560dcb9"></script>
-<script src="../shared/pg-music.js?v=153b2a5d29"></script>
+    <script src="../shared/pg-settings.js?v=1951e92989"></script>
+<script src="../shared/pg-music.js?v=9884d807cd"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
+<script src="../shared/pg-turn.js?v=3c7aecd22a"></script>
 <script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-friends.js?v=9c615cd5dc"></script>
 <script src="../shared/pg-ach.js?v=dfe013f332"></script>
 <script src="../shared/pg-rules.js?v=50c63db8d0"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" href="icon-512.png?v=5">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
     <link rel="apple-touch-icon" href="icon-192.png?v=5">
     <title>Pep Chess</title>
     <meta name="description" content="Шахматы с другом по ссылке или против компьютера любой силы. Без регистрации и рекламы — Pep Games.">
@@ -2063,7 +2064,7 @@ if (typeof define !== 'undefined')
         .online-join-field { display: flex; gap: 8px; margin-top: 6px; }
         .online-join-field .nickname-input { margin-top: 0; }
         .online-join-btn {
-            background: var(--green); border: none; color: #fff; padding: 0 18px; border-radius: 2px; cursor: pointer;
+            background: var(--green); border: none; color: #fff; padding: 0 18px; border-radius: 12px; cursor: pointer;
             font-size: 14px; font-weight: 700; font-family: Geologica,system-ui,sans-serif; flex-shrink: 0;
             transition: background 120ms;
         }
@@ -2534,6 +2535,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
                 <div id="online-extra" style="display:none;">
                     <div class="cat-hint" id="cat-hint"></div>
                     <button class="start-btn quick-btn" id="quick-btn" onclick="quickOnlineMatch()"><span>Найти соперника</span></button>
+                    <div data-pgturn></div>
                     <div class="online-divider"><span>открытые игры</span></div>
                     <div id="lobby-list"></div>
                     <div class="online-divider"><span>идущие партии</span></div>
@@ -2551,8 +2553,8 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 
                 <button class="history-link-btn" data-rules="chess" type="button">Правила игры</button>
                 <button class="history-link-btn" onclick="openHistoryScreen()">История партий</button>
-                <div class="ver" id="ver"></div>
                 <button class="history-link-btn" id="my-games-link" style="display:none;" onclick="openMyGamesScreen()">Мои онлайн-партии</button>
+                <div class="ver" id="ver"></div>
             </div>
 
             <!-- ЭКРАН ОЖИДАНИЯ: игра создана, ждём пока соперник перейдёт по ссылке -->
@@ -2564,6 +2566,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
                     <input type="text" id="online-link-box" class="nickname-input" readonly onclick="this.select()">
                     <button class="online-join-btn" onclick="copyOnlineLink()" id="copy-link-btn">Копировать</button>
                 </div>
+                <div data-pgturn></div>
                 <button class="history-link-btn" onclick="cancelOnlineWaiting()">Отменить</button>
             </div>
 
@@ -4547,6 +4550,7 @@ function createLive(cfg) {
             }
 
             onlineTc = timeControl; startOnlinePresence(); saveActiveGame();
+            if (window.PGTurn) PGTurn.ping(gameId + ':start', 'Партия началась', 'Соперник: ' + (opponentName || 'Игрок'));
             if (window.PGChat) PGChat.attach({ id: gameId, api: window.OnlineChess, myUid: () => (window.OnlineChess && window.OnlineChess.authUid) || null, myName: () => (document.getElementById('nickname-input').value || '').trim() || 'Игрок', listEl: () => document.getElementById('move-history') });
 
             // Подстраховка: раз в 3 секунды дополнительно напрямую запрашиваем состояние партии.
@@ -4634,6 +4638,10 @@ function createLive(cfg) {
             checkOnlinePresence(data);
             updateOnlineBanner(data);
             updateBotStatus();
+            if (window.PGTurn && !gameOver) {      // мы на другой вкладке — сообщаем о ходе и о предложении ничьей
+                if (historySAN.length && game.turn() === userCol) PGTurn.ping(onlineGameId + ':' + historySAN.length, 'Ваш ход', 'Соперник: ' + (onlineOpponentName || 'Игрок'));
+                if (data.drawOfferBy && data.drawOfferBy !== onlineMyColor) PGTurn.ping(onlineGameId + ':draw' + historySAN.length, 'Вам предлагают ничью', 'Соперник: ' + (onlineOpponentName || 'Игрок'));
+            }
 
             if (data.status === 'finished' && gameOver && onlineAfter && !onlineAfter.done) finishOnlineRated(onlineGameId);      // завершение пришло позже — дописываем рейтинг
             if (data.status === 'finished' && gameOver && ratePending.list().some((x) => x.id === onlineGameId)) retryPendingRatings();      // рейтинг не записался — пробуем снова
@@ -4710,6 +4718,7 @@ function createLive(cfg) {
             } catch (e) { showOnlineSyncError('предложить реванш', e); }
         }
         function showOnlineRematchInvite(newId) {
+            if (window.PGTurn) PGTurn.ping(newId + ':rematch', 'Вам предлагают реванш', 'Соперник: ' + (onlineOpponentName || 'Игрок'));
             const block = document.getElementById('post-game-buttons'); if (!block) return;
             const box = document.createElement('div'); box.style.cssText = 'margin-bottom:10px;text-align:center;';
             box.innerHTML = '<div style="font-size:13px;margin-bottom:8px;color:var(--text)">Соперник предлагает реванш</div>';
@@ -4790,7 +4799,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.23.0 · 24 декабря 2026';
+        const BUILD = '2.23.1 · 24 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; } });
@@ -5928,6 +5937,7 @@ function createLive(cfg) {
             gameOver = true; curDrop(); closePromotion();
             lastEndedGameMessage = message;
             lastEndedGameResultCode = resultCode;
+            if (window.PGTurn && gameMode === 'online') PGTurn.ping(onlineGameId + ':end', 'Партия окончена', message);
             if (gameTickInterval) clearInterval(gameTickInterval);
             document.getElementById('t-top').classList.remove('active');
             document.getElementById('t-bottom').classList.remove('active');

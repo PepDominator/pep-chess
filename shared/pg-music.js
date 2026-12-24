@@ -209,7 +209,7 @@
 
   // ---------- включение, громкость, строка в меню ----------
   const T = TRACKS[page]; let ctx = null, band = null, timer = null, nextT = 0, playing = false;
-  const vol = () => 1.15 * Math.pow(Math.max(0, Math.min(1, window.PGS.get().musicVol == null ? 0.5 : window.PGS.get().musicVol)), 1.6);
+  const volSet = () => { const v = Number(window.PGS.get().musicVol); return v >= 0 && v <= 1 ? v : 0.5; }, vol = () => 1.15 * Math.pow(volSet(), 1.6);
   function tick() { if (!playing) return; if (nextT < ctx.currentTime - 0.2) nextT = ctx.currentTime + 0.08; while (nextT < ctx.currentTime + 0.9) nextT += band.playBar(nextT); }
   function warm(list, done) { const go = () => { if (!playing) return; const t = Date.now(); while (list.length && Date.now() - t < 9) list.shift()(); if (list.length) setTimeout(go, 12); else done(); }; go(); }
   function start() {
@@ -225,10 +225,10 @@
   ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.addEventListener(ev, arm, { passive: true }));
   document.addEventListener('visibilitychange', sync); window.addEventListener('pgs-change', sync); window.addEventListener('storage', (e) => { if (e.key === 'pgSettings') sync(); });
   function toggle() { armed = true; window.PGS.set({ music: !window.PGS.get().music }); sync(); }
-  function rowHtml(on) { return `<div class="pgm-row"><div class="pgm-tx"><b>🎵 Музыка</b><span>${on ? 'Играет «' + T.name + '»' : 'Своя мелодия в каждой игре'}</span></div>${on ? `<input class="pgm-vol" type="range" min="5" max="100" value="${Math.round((window.PGS.get().musicVol == null ? 0.5 : window.PGS.get().musicVol) * 100)}" aria-label="Громкость музыки">` : ''}<button type="button" class="pgm-btn${on ? ' on' : ''}" aria-pressed="${on}">${on ? 'Выключить' : 'Включить'}</button></div>`; }
+  function rowHtml(on) { return `<div class="pgm-row"><div class="pgm-tx"><b>🎵 Музыка</b><span>${on ? 'Играет «' + T.name + '»' : 'Своя мелодия в каждой игре'}</span></div>${on ? `<input class="pgm-vol" type="range" min="5" max="100" value="${Math.round(volSet() * 100)}" aria-label="Громкость музыки">` : ''}<button type="button" class="pgm-btn${on ? ' on' : ''}" aria-pressed="${on}">${on ? 'Выключить' : 'Включить'}</button></div>`; }
   function paint() {
     const on = !!window.PGS.get().music;
-    document.querySelectorAll('.pgm-host').forEach((h) => { if (h.dataset.on === String(on)) return; h.dataset.on = on; h.innerHTML = rowHtml(on); h.querySelector('.pgm-btn').onclick = toggle; const r = h.querySelector('.pgm-vol'); if (r) r.oninput = () => window.PGS.set({ musicVol: r.value / 100 }); });
+    document.querySelectorAll('.pgm-host').forEach((h) => { if (h.dataset.on === String(on)) { const v = h.querySelector('.pgm-vol'); if (v && v !== document.activeElement) v.value = Math.round(volSet() * 100); return; } h.dataset.on = on; h.innerHTML = rowHtml(on); h.querySelector('.pgm-btn').onclick = toggle; const r = h.querySelector('.pgm-vol'); if (r) r.oninput = () => window.PGS.set({ musicVol: r.value / 100 }); });
   }
   function mount(host) { if (!host) return; host.classList.add('pgm-host'); paint(); }
   const st = document.createElement('style'); st.textContent = '.pgm-row { display:flex; align-items:center; gap:10px; border:1px solid var(--k-line); background:var(--k-surf); padding:10px 12px; margin:12px 0 0; font-size:13.5px; } .pgm-tx { flex:1 1 auto; min-width:0; } .pgm-row b { display:block; } .pgm-row span { color:var(--k-mu); font-size:12.5px; } .pgm-vol { flex:0 1 96px; min-width:54px; height:24px; accent-color:var(--k-acc); cursor:pointer; } .pgm-btn { border:1px solid var(--k-line); background:var(--k-panel); padding:7px 12px; font:700 13px inherit; font-family:inherit; cursor:pointer; color:var(--k-tx); white-space:nowrap; } .pgm-btn.on { background:var(--k-acc); color:#fff; border-color:var(--k-acc); }'; (document.head || document.documentElement).appendChild(st);
