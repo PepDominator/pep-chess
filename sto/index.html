@@ -18,8 +18,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=1951e92989"></script>
-<script src="../shared/pg-music.js?v=9884d807cd"></script>
+<script src="../shared/pg-settings.js?v=af3b619bcd"></script>
+<script src="../shared/pg-music.js?v=b38a633bc6"></script>
 <script src="../shared/pg-sync.js?v=5929d7dcc0"></script>
 <script src="../shared/pg-records.js?v=2aaf0f47b0"></script>
 <script src="../shared/pg-ach.js?v=dfe013f332"></script>
@@ -504,7 +504,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.23.1 · 24 декабря 2026';
+  const VERSION = 'Версия 2.23.2 · 24 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };

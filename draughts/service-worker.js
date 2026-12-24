@@ -1,7 +1,7 @@
 // Офлайн-кэш: тяжёлые файлы движка (8 МБ) НЕ скачиваются при установке — кэшируются при первом использовании
 // (первая партия с компьютером или фоновая докачка не на мобильном интернете) и дальше берутся из кэша сразу; остальное — сеть в приоритете,
 // чтобы обновления index.html подхватывались без ручной очистки кэша.
-const CACHE = 'pep-draughts-v16';
+const CACHE = 'pep-draughts-v17';
 const ASSETS = ['./index.html', './manifest.json',
   './favicon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 // общие модули страницы (site/shared/) — сохраняем сразу при установке, иначе после первого открытия без интернета их может не оказаться
@@ -16,8 +16,8 @@ self.addEventListener('activate', (e) => {
     await self.clients.claim();
   })());
 });
-// нажали на уведомление о ходе — открываем вкладку с партией
-self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const c = l.find((x) => x.url.startsWith(self.registration.scope)) || l[0]; return c ? c.focus() : self.clients.openWindow(self.registration.scope); })); });
+// нажали на уведомление о ходе — переходим на вкладку именно этой игры, а если она закрыта, открываем игру заново
+self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const c = l.find((x) => x.url.startsWith(self.registration.scope)) ; return c ? c.focus() : self.clients.openWindow(self.registration.scope); })); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   if (/scan_normal\.(js|data)$/.test(e.request.url)) {

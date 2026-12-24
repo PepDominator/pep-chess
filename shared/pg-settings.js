@@ -169,7 +169,7 @@
       ov.querySelector('.pg-close').onclick = close;
     }
     // громкость или переключатель изменили в другом месте (меню игры, другая вкладка, синхронизация) — показываем как есть
-    function follow(e) { if (e.type === 'storage' && e.key !== KEY) return; const s = get(), mv = ov.querySelector('.pg-vol input'); if (!!mv !== !!s.music) { paint(); return; } if (mv && mv !== document.activeElement) mv.value = Math.round(s.musicVol * 100); ov.querySelectorAll('.pg-sw').forEach((b) => { b.classList.toggle('on', !!s[b.dataset.k]); b.setAttribute('aria-checked', String(!!s[b.dataset.k])); }); }
+    function follow(e) { if (e.type === 'storage' && e.key !== KEY) return; const s = get(), mv = ov.querySelector('.pg-vol input'); if (!!mv !== !!s.music) { paint(); return; } const n = String(Math.round(s.musicVol * 100)); if (mv && mv.value !== n) mv.value = n; ov.querySelectorAll('.pg-sw').forEach((b) => { b.classList.toggle('on', !!s[b.dataset.k]); b.setAttribute('aria-checked', String(!!s[b.dataset.k])); }); }
     window.addEventListener('pgs-change', follow); window.addEventListener('storage', follow);
     function close() { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('pgs-change', follow); window.removeEventListener('storage', follow); }
     function onKey(e) { if (e.key === 'Escape') close(); }

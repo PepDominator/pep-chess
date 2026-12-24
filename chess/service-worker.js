@@ -1,6 +1,6 @@
 // Офлайн-кэш шахмат. Сеть в приоритете — обновления index.html подхватываются сами.
 // Чистим только СВОИ старые кэши (префикс pep-chess-), чтобы не задеть шашки и общее меню.
-const CACHE = 'pep-chess-v17';
+const CACHE = 'pep-chess-v18';
 const ASSETS = ['./index.html', './manifest.json', './favicon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 // общие модули страницы (site/shared/) — сохраняем сразу при установке, иначе после первого открытия без интернета их может не оказаться
 const SHARED = ['../shared/pg-theme.css', '../shared/pg-art.js', '../shared/fonts/geologica-cyrillic.woff2', '../shared/fonts/geologica-latin.woff2', '../shared/pg-settings.js', '../shared/pg-music.js', '../shared/pg-chat.js', '../shared/pg-turn.js', '../shared/pg-sync.js', '../shared/pg-friends.js', '../shared/pg-ach.js', '../shared/pg-rules.js', '../shared/pg-tutor.js'];
@@ -12,8 +12,8 @@ self.addEventListener('activate', (e) => {
     await self.clients.claim();
   })());
 });
-// нажали на уведомление о ходе — открываем вкладку с партией
-self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const c = l.find((x) => x.url.startsWith(self.registration.scope)) || l[0]; return c ? c.focus() : self.clients.openWindow(self.registration.scope); })); });
+// нажали на уведомление о ходе — переходим на вкладку именно этой игры, а если она закрыта, открываем игру заново
+self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const c = l.find((x) => x.url.startsWith(self.registration.scope)) ; return c ? c.focus() : self.clients.openWindow(self.registration.scope); })); });
 self.addEventListener('fetch', (e) => {
   // движок Stockfish (stockfish-19.0.2.wasm, ~1,8 МБ; номер версии в имени — чтобы новая сборка не бралась из старого кэша): из кэша сразу, в сеть — только если его ещё нет
   if (e.request.method === 'GET' && /\/stockfish[\d.-]*\.wasm$/.test(new URL(e.request.url).pathname)) {
