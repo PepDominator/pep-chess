@@ -359,7 +359,7 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12 } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12 };')();      // 9×9 и 12×12
-const BUILD = '2.21.1 · 24 декабря 2026';
+const BUILD = '2.22.0 · 24 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const LS = { save: 'sudokuSave', daily: 'sudokuDailySave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };

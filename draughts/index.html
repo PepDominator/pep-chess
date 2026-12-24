@@ -1017,7 +1017,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.21.1 · 24 декабря 2026';
+const BUILD = '2.22.0 · 24 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1400,7 +1400,7 @@ function egStep(after) {
   egDiag = egKind === '16' && kind === '16' && loneKingOnLongDiagonal(after) ? egDiag + 1 : 0;   // дамка на большой диагонали: не больше 5 ходов
 }
 function endGame(code, reason) {
-  if (gameOver) return; clearPending(); curClear();
+  if (gameOver) return; clearPending(); curDrop();
   gameOver = true; stopClock(); resetSel(); premove = null; pmSel = null; drag = null;
   const text = resultText(code, reason);
   playSnd('end'); setStatus(text, '#a23b33'); show('banner', false); show('actions', false);
@@ -1883,9 +1883,11 @@ const CUR_KEY = 'draughtsCurrent';
 const curDev = () => { let d = null; try { d = localStorage.getItem('pgDevId'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('pgDevId', d); } } catch (e) {} return d || 'x'; };
 function curLoad() { try { const r = JSON.parse(localStorage.getItem(CUR_KEY) || 'null'); return r && r.hub && r.hub.length && r.timers ? r : null; } catch (e) { return null; } }
 function curClear() { try { if (localStorage.getItem(CUR_KEY) !== null) localStorage.removeItem(CUR_KEY); } catch (e) {} }
+// партия закончилась или ходы отменены: убираем только своё сохранение. Сетевая партия, обучение и просмотр чужую партию с компьютером не удаляют
+function curDrop() { if (mode !== 'bot' || !curGameId) return; const r = curLoad(); if (!r || r.id === curGameId) curClear(); }
 function curSave() {
   if (curTakenOver || mode !== 'bot' || gameOver || replayMode || !curGameId) return;
-  if (hubMoves.length < 1) { curClear(); return; }
+  if (hubMoves.length < 1) { curDrop(); return; }
   curLastSavedAt = Date.now();
   try { localStorage.setItem(CUR_KEY, JSON.stringify({ v: 1, variant, id: curGameId, dev: curDev(), at: curLastSavedAt, userColor, level, timed, incSec, timers: { w: Math.round(timers.w * 10) / 10, b: Math.round(timers.b * 10) / 10 }, hub: hubMoves.slice() })); } catch (e) {}
 }

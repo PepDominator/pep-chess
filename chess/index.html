@@ -4150,7 +4150,7 @@ function createLive(cfg) {
             if (resumeRec) {          // восстанавливаем позицию повторением записанных ходов
                 for (const san of resumeRec.san) { const mv = typeof san === 'string' && game.move(san); if (!mv) break; historyFens.push(game.fen()); historySAN.push(mv.san); lastMoveSquares = { from: mv.from, to: mv.to }; }
                 updateHistory();
-            } else { curGameId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); curClear(); }
+            } else { curGameId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (overrideSettings && overrideSettings.tutor) curGameId = null; else curClear(); }      // обучение сохранённую партию не трогает
 
             updateWelcomeInfo();
             render();
@@ -4182,9 +4182,11 @@ function createLive(cfg) {
         const curDev = () => { let d = null; try { d = localStorage.getItem('pgDevId'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('pgDevId', d); } } catch (e) {} return d || 'x'; };
         function curLoad() { try { const r = JSON.parse(localStorage.getItem(CUR_KEY) || 'null'); return r && r.san && r.san.length && r.timers ? r : null; } catch (e) { return null; } }
         function curClear() { try { if (localStorage.getItem(CUR_KEY) !== null) localStorage.removeItem(CUR_KEY); } catch (e) {} }
+        // партия закончилась или ходы отменены: убираем только своё сохранение. Сетевая партия, обучение и просмотр чужую партию с компьютером не удаляют
+        function curDrop() { if (gameMode !== 'bot' || !curGameId) return; const r = curLoad(); if (!r || r.id === curGameId) curClear(); }
         function curSave() {
             if (curTakenOver || gameMode !== 'bot' || gameOver || viewingPastGame || analysisFreePlay || !curGameId) return;
-            if (historySAN.length < 1) { curClear(); return; }          // ходы отменены до начала — сохранять нечего
+            if (historySAN.length < 1) { curDrop(); return; }          // ходы отменены до начала — сохранять нечего
             curLastSavedAt = Date.now();
             try { localStorage.setItem(CUR_KEY, JSON.stringify({ v: 1, id: curGameId, dev: curDev(), at: curLastSavedAt, userCol, level, inc, timers: { w: Math.round(timers.w * 10) / 10, b: Math.round(timers.b * 10) / 10 }, san: historySAN.slice() })); } catch (e) {}
         }
@@ -4258,7 +4260,7 @@ function createLive(cfg) {
         async function tDemo(hand, from, to) { const c = (sq) => { const b = tSq(sq); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }; draggedPos = null; await hand.path([c(from), c(to)], (k) => pieceClickOrSelect(k === 0 ? from : to)); }
         function startChessTutor() {
             if (window.PGTutor && PGTutor.active()) PGTutor.stop();
-            initGame({ userCol: 'w', level: 1, inc: 0, minutes: 60 }); gameMode = 'tutor'; tutorMode = true; tutorMoves = 0; tutorLast = null; if (gameTickInterval) clearInterval(gameTickInterval);
+            initGame({ userCol: 'w', level: 1, inc: 0, minutes: 60, tutor: true }); gameMode = 'tutor'; tutorMode = true; tutorMoves = 0; tutorLast = null; if (gameTickInterval) clearInterval(gameTickInterval);
             let base = 0; const pos = (fen) => () => { tSet(fen); base = tutorMoves; const sb = document.querySelector('.status-bar'); if (sb) sb.innerHTML = '<span>Обучение: ходите за белых</span>'; };
             const moved = () => tutorMoves > base, took = (sq) => moved() && tutorLast && tutorLast.to === sq && !!tutorLast.captured;
             // разрешённый, но не тот ход: говорим об этом и возвращаем позицию шага
@@ -4787,7 +4789,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.21.1 · 24 декабря 2026';
+        const BUILD = '2.22.0 · 24 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; } });
@@ -5922,7 +5924,7 @@ function createLive(cfg) {
         let suppressOnlineReport = false; // true, когда результат уже пришёл ОТ соперника — не отправляем его обратно
 
         function endGame(message, resultCode) {
-            gameOver = true; curClear(); closePromotion();
+            gameOver = true; curDrop(); closePromotion();
             lastEndedGameMessage = message;
             lastEndedGameResultCode = resultCode;
             if (gameTickInterval) clearInterval(gameTickInterval);
