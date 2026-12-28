@@ -337,13 +337,20 @@ window.pgInitAppCheck = function (app) {
     e.preventDefault(); e.stopPropagation(); window.PGFresh(g, () => { pass = true; b.click(); pass = false; });
   }, true);
   // страница открыта со вчера: меню обновляем, чтобы задание дня было сегодняшним
-  // приложение могло днями висеть открытым: вернулись в меню — проверяем, не вышла ли новая версия, чтобы устройства не работали на разных
-  const ver = (t) => (/(\d+\.\d+\.\d+) · \d+ [а-я]+ 20\d\d/.exec(t) || [])[1]; let asked = Date.now();
-  document.addEventListener('visibilitychange', async () => {
-    if (document.hidden || navigator.onLine === false || Date.now() - asked < 600000) return; asked = Date.now();
-    try { const mine = ver(document.documentElement.innerHTML), r = await fetch(location.pathname, { cache: 'no-cache' }), now = r.ok && ver(await r.text()), m = document.getElementById('menu') || document.getElementById('setup'), idle = /^(home|five)$/.test(document.documentElement.dataset.game) || (m && getComputedStyle(m).display !== 'none' && !document.querySelector('.finding, .waiting'));
-      if (mine && now && now !== mine && idle && !document.hidden && ![...document.querySelectorAll('.ov, .pg-ask, .pg-ov, .pga-ov, [role=dialog]')].some((e) => e.getClientRects().length)) location.reload(); } catch (e) {}
-  });
+  // приложение могло днями висеть открытым: вернулись на вкладку или в меню игры — проверяем, не вышла ли новая версия, чтобы устройства не работали на разных.
+  // Обновляемся, только когда прерывать нечего: не идёт партия или слово, не ждём соперника, не открыто окно, ничего не печатают
+  const ver = (t) => (/(\d+\.\d+\.\d+) · \d+ [а-я]+ 20\d\d/.exec(t) || [])[1], seen = (e) => !!e && e.getClientRects().length > 0; let asked = Date.now(), menuWas = true;
+  const menuEl = () => document.getElementById('menu') || document.getElementById('setup');
+  function idle() {
+    const g = document.documentElement.dataset.game, f = window.__five, a = document.activeElement; if (g === 'five') { if (!f || !f.G || (f.G.guesses.length && !f.G.done) || f.G.cur) return false; } else if (g !== 'home' && !seen(menuEl())) return false;
+    return !document.hidden && !seen(document.getElementById('wait-title')) && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range' && a.type !== 'checkbox' && a.value) && ![...document.querySelectorAll('.ov, .pg-ask, .pg-ov, .pga-ov, [role=dialog]')].some(seen);
+  }
+  async function renew() {
+    if (document.hidden || navigator.onLine === false || Date.now() - asked < 600000 || !idle()) return; asked = Date.now();
+    try { const mine = ver(document.documentElement.innerHTML), r = await fetch(location.pathname, { cache: 'no-cache' }), now = r.ok && ver(await r.text()); if (mine && now && now !== mine && idle()) location.reload(); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', renew);
+  document.addEventListener('DOMContentLoaded', () => { const m = menuEl(); if (!m || !window.MutationObserver) return; menuWas = seen(m); new MutationObserver(() => { const now = seen(m); if (now && !menuWas) setTimeout(renew, 1500); menuWas = now; }).observe(m, { attributes: true, attributeFilter: ['class', 'style'] }); });
   const day = today(); document.addEventListener('visibilitychange', () => { const m = document.getElementById('menu'); if (!document.hidden && today() !== day && m && !m.classList.contains('hidden') && !document.querySelector('.ov, .pg-ask')) location.reload(); });
 })();
 

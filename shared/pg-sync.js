@@ -122,14 +122,17 @@
   }
   // Какую из двух игр в одно слово дня оставить: победа важнее поражения, меньше попыток — лучше (так же считает и статистика); из неоконченных — та, где продвинулись дальше
   const fiveRank = (g) => (!g || !Array.isArray(g.guesses) ? -1 : g.done ? (g.win ? 100 - g.guesses.length : 50) : g.guesses.length);
-  // «Большая игра» одна и та же на двух устройствах — складываем: первый круг берём там, где игрок успел ответить больше, второй — там, где ушёл дальше. Ничьи ответы не теряются.
-  // Прочерки, которые поставили часы, ответами не считаем. Результат не зависит от того, какое устройство складывает
-  const acts = (l) => (l || []).filter((r) => r && r.text && (r.text !== '—' || r.skip)).length;
-  function mergeBig(lv, cv) {      // null — это разные игры или обычный раунд: решает время
-    const x = parse(lv), y = parse(cv), a = (x || {}).big, b = (y || {}).big, okay = (g) => g && Array.isArray(g.qs) && Array.isArray(g.ans) && g.ans.length === 2; if (!okay(a) || !okay(b) || JSON.stringify(a.qs) !== JSON.stringify(b.qs)) return null;
-    const second = (g) => (g.pass === 1 ? 1 : 0), one = acts(a.ans[0]) - acts(b.ans[0]), two = second(a) - second(b) || acts(a.ans[1]) - acts(b.ans[1]); if (!one && !two) return null;
-    const [far, more] = two ? (two > 0 ? [lv, b] : [cv, a]) : one > 0 ? [lv, b] : [cv, a], o = parse(far), g = o.big; if (acts(more.ans[0]) <= acts(g.ans[0])) return far;
-    g.ans[0] = more.ans[0]; g.ans[1] = g.ans[1].map((r, n) => (r && r.i >= 0 && (g.ans[0][n] || {}).i === r.i ? Object.assign({}, r, { pts: 0 }) : r)); g.sum = g.ans[0].concat(g.ans[1]).reduce((n, r) => n + ((r && r.pts) || 0), 0); return JSON.stringify(o);      // повтор своего ответа во втором круге очков не даёт
+  // «Большая игра» одна и та же на двух устройствах — складываем по каждому вопросу: ответ важнее пропуска, пропуск — прочерка, который поставили часы, а из двух ответов на один вопрос остаётся лучший.
+  // Остальное (какой идёт круг, время) берём там, где ушли дальше. Результат не зависит от того, какое устройство складывает и сколько раз
+  const worth = (r) => (!r || !r.text ? 0 : r.text !== '—' ? 3 : r.skip ? 2 : 1), better = (p, q) => { const d = worth(p) - worth(q) || ((p && p.pts) || 0) - ((q && q.pts) || 0); return d ? d > 0 : JSON.stringify(canon(p || 0)) >= JSON.stringify(canon(q || 0)); };
+  const acts = (l) => (l || []).filter((r) => worth(r) > 1).length;
+  function mergeBig(lv, cv) {      // null — это разные игры или ответы одинаковы: решает время
+    const x = parse(lv), y = parse(cv), a = (x || {}).big, b = (y || {}).big, okay = (g) => g && Array.isArray(g.qs) && Array.isArray(g.ans) && g.ans.length === 2 && g.ans.every(Array.isArray); if (!okay(a) || !okay(b) || JSON.stringify(a.qs) !== JSON.stringify(b.qs)) return null;
+    const join = (p, q) => Array.from({ length: Math.max(p.length, q.length) }, (_, n) => (better(p[n], q[n]) ? p[n] : q[n])), first = join(a.ans[0], b.ans[0]);
+    const again = (l) => l.map((r, n) => (r && r.i >= 0 && (first[n] || {}).i === r.i && r.pts ? Object.assign({}, r, { pts: 0 }) : r)), ans = [first, join(again(a.ans[1]), again(b.ans[1]))];      // повтор своего ответа во втором круге очков не даёт
+    const key = (g) => [g.pass === 1 ? 1 : 0, g.passed ? 1 : 0, g.pass === 1 ? acts(g.ans[1]) : 0, +g.k || 0, acts(g.ans[0]), +g.sum || 0], ka = key(a), kb = key(b), n = ka.findIndex((v, m) => v !== kb[m]), same = (g) => JSON.stringify(canon(g.ans)) === JSON.stringify(canon(ans));
+    if (n < 0 && same(a) && same(b)) return null; const far = n < 0 ? (lv > cv ? lv : cv) : ka[n] > kb[n] ? lv : cv, o = parse(far), g = o.big; if (same(g)) return far;
+    g.ans = ans; g.sum = ans[0].concat(ans[1]).reduce((m, r) => m + ((r && r.pts) || 0), 0); return JSON.stringify(o);
   }
   // Счётчики достижений складываются так же, как статистика. Исключения: рекорды и отметки (берём большее) и счётчики, которые игра сама пересчитывает по статистике и истории партий
   const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek|fv|fvwin|fv2|fvd_.*)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
@@ -163,6 +166,7 @@
     if (spec.m === 'lww') {
       if (cv === local) return { t: Math.max(ct, lt) };
       if (tagged(k)) {
+        delete parked[k];      // отложенное — только из последнего известия облака
         const a = tagOf(k, local), b = cloud.del ? delTag(cloud) : tagOf(k, cv), dated = DATED.test(k), tg = getTags()[k] || (local != null ? { own: 1 } : {});      // отметок ещё нет (сохранение от прежней версии) — бережём, как начатое здесь
         if (local != null && cloud.del && a && b && a !== b) return dated && !tg.own && solvedOn(k, a) ? { apply: true, val: null, t: ct } : { push: true, val: local };      // там удалили другое задание — наше ни при чём
         // удаление от версии до 2.26.3 не говорит, что именно удалили: если наше задание не решено, оно ни при чём
@@ -251,8 +255,8 @@
   // Итог, который подвели часы, а не игрок (круг закончился, пока страница была закрыта), — не ход: он лишь чуть новее записи, из которой получился.
   // Поэтому всё, что успели сыграть на другом устройстве после неё, важнее
   let quiet = false; function byClock(fn) { quiet = true; try { return fn(); } finally { quiet = false; } }
-  // Начинаем задание дня, а в облаке уже лежит начатое на другом устройстве — берём его, а не начинаем с нуля
-  function take(k, tag) { const h = parked[k]; if (!h || tagOf(k, h.v) !== tag) return false; applyLocal(k, h.v, h.t); return getL(k) != null; }
+  // Начинаем задание дня, а в облаке уже лежит начатое на другом устройстве — берём его, а не начинаем с нуля. Если его тем временем решили, незаконченный вариант не возвращаем
+  function take(k, tag) { const h = parked[k]; if (!h || tagOf(k, h.v) !== tag) return false; if (alive(h.v) && solvedOn(k, tag)) { delete parked[k]; return false; } applyLocal(k, h.v, h.t); return getL(k) != null; }
   // Перед тем как подводить такой итог, спрашиваем облако (не дольше ms): вдруг игру уже продолжили на другом устройстве
   async function fresh(k, ms) {
     const till = Date.now() + ms; while (!uid && getL(UIDK) && navigator.onLine !== false && Date.now() < till) await new Promise((r) => setTimeout(r, 100));
