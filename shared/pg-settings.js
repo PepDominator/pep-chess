@@ -84,7 +84,11 @@
   };
   // Звук: одно место, через которое проходят все звуки приложения.
   const origPlay = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function () { if (!get().sound) return Promise.resolve(); return origPlay.apply(this, arguments); };
+  HTMLMediaElement.prototype.play = function (...args) {
+    const s = get(), isMusic = this.dataset.pgMusic === '1';      // у музыки свой выключатель: «Звук» относится только к звукам игры
+    if (!(isMusic ? s.music : s.sound)) return Promise.resolve();
+    return origPlay.apply(this, args);
+  };
   apply(); window.addEventListener('storage', (e) => { if (e.key === KEY) apply(); });
   window.addEventListener('pgsync-applied', (e) => { if (e.detail && e.detail.key === KEY) { apply(); window.dispatchEvent(new Event('pgs-change')); } });
 
