@@ -18,11 +18,11 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=7801d30502"></script>
-<script src="../shared/pg-music.js?v=26ff737e5c"></script>
-<script src="../shared/pg-sync.js?v=e59dbeae50"></script>
+<script src="../shared/pg-settings.js?v=e8456f4aa5"></script>
+<script src="../shared/pg-music.js?v=7db7c66128"></script>
+<script src="../shared/pg-sync.js?v=8e3bce9faf"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
-<script src="../shared/pg-ach.js?v=f4690a67f9"></script>
+<script src="../shared/pg-ach.js?v=009172c16a"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -453,7 +453,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 .card.main button { color:#2A2E24; } table.stats td, .flines div { border-bottom-color:var(--border); }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=ff8d950e01">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 <style>/* невысокое или узкое окно: все кнопки партии помещаются */
 @media (min-width:561px) and (max-height:760px) { .board { grid-template-columns:1fr 1fr; } html[data-game="sto"] .stage { padding:14px 16px; } .question { min-height:0; padding-bottom:10px; } .strikes { margin-top:10px; } }
@@ -512,7 +512,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.25.1 · 28 декабря 2026';
+  const VERSION = 'Версия 2.26.0 · 28 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -536,13 +536,13 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     return s.round >= 1 && s.round <= 4 && s.cur && Array.isArray(s.cur.item) && Array.isArray(s.cur.open) && num(s.cur.pts) && num(s.cur.strikes) ? s : null;
   }
   const dropSave = () => { try { localStorage.removeItem(LS.save); } catch (e) {} };
-  let asking = false;
+  let turn = 0;      // номер последнего действия в меню: если, пока мы ждали облако или вопросы, выбрали другое, старое действие отменяется
   async function resume() {
-    let s = readSave(); if (!s) return renderMenu(); if (asking) return;
+    let s = readSave(); if (!s) return renderMenu(); const my = ++turn;
     // круг истёк, пока страница была закрыта: сначала узнаём, не продолжили ли игру на другом устройстве
-    if (s.big && s.big.run && s.big.end > 0 && s.big.end <= Date.now() && window.PGSync && PGSync.fresh) { asking = true; $('resume-btn').disabled = true; try { await PGSync.fresh(LS.save, 4000); } catch (e) {} asking = false; $('resume-btn').disabled = false; s = readSave(); if (!s) return renderMenu(); }
+    if (s.big && s.big.run && s.big.end > 0 && s.big.end <= Date.now() && window.PGSync && PGSync.fresh) { const b = $('resume-btn'), was = b.textContent; if (!b.disabled) { b.disabled = true; b.textContent = 'Сверяем…'; try { await PGSync.fresh(LS.save, 4000); } catch (e) {} b.disabled = false; b.textContent = was; } if (my !== turn) return; s = readSave(); if (!s) return renderMenu(); }
     loadQ().then(() => {
-      const qs = s.big && s.big.qs.map(find), item = s.cur && find(s.cur.item); if (s.big ? qs.some((x) => !x) : !item || s.cur.open.some((i) => !item.board[i])) { dropSave(); renderMenu(); toast('Вопросы обновились — начните новую игру.'); return; }
+      if (my !== turn) return; const qs = s.big && s.big.qs.map(find), item = s.cur && find(s.cur.item); if (s.big ? qs.some((x) => !x) : !item || s.cur.open.some((i) => !item.board[i])) { dropSave(); renderMenu(); toast('Вопросы обновились — начните новую игру.'); return; }
       G = { mode: 'full', round: s.round, total: s.total, scores: s.scores, used: new Set(s.used), full: s.full, answers: s.answers }; $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden');
       if (s.big) startBig(Object.assign({}, s.big, { qs })); else beginBoard(item, ROUNDS[s.round], s.cur);
     }).catch(() => toast('Не удалось загрузить вопросы. Проверьте интернет и попробуйте ещё раз.'));
@@ -560,7 +560,8 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   }
   // ---------- раунды ----------
   function startGame(mode) {
-    loadQ().then(() => {
+    const my = ++turn; loadQ().then(() => {
+      if (my !== turn) return;
       G = { mode, round: 0, total: 0, scores: [], used: new Set(), full: 0, answers: 0 };
       $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden');
       if (mode === 'practice') nextPractice(); else nextRound();
@@ -680,7 +681,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     $('fscore').textContent = G.total; $('flines').innerHTML = G.scores.map(([n, p]) => `<div><span>${n}</span><b>${p}</b></div>`).join('');
     $('fnote').textContent = G.best ? 'Это ваш лучший результат!' : `Лучший результат: ${stats.best}`;
   }
-  function toMenu() { save(); if (G && G.big && G.big.timer) clearInterval(G.big.timer); G = null; $('game').classList.add('hidden'); $('final').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
+  function toMenu() { turn++; save(); if (G && G.big && G.big.timer) clearInterval(G.big.timer); G = null; $('game').classList.add('hidden'); $('final').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
   function renderMenu() {
     stats = load(LS.stats, stats);
     $('stats').innerHTML = [['Сыграно игр', stats.games], ['Лучший результат', stats.best], ['Побед в большой игре', stats.bigWins], ['Открыто ответов', stats.answers + (stats.practice || 0)], ['Полностью открытых табло', stats.fullBoards]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
@@ -690,7 +691,8 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   }
   // ---------- обучение ----------
   function startTutorial() {
-    loadQ().then(() => {
+    const my = ++turn; loadQ().then(() => {
+      if (my !== turn) return;
       G = { mode: 'practice', tutorial: true, round: 0, total: 0, scores: [], used: new Set(), full: 0, answers: 0 };
       $('menu').classList.add('hidden'); $('game').classList.remove('hidden');
       const item = Q.find((x) => x.r === 1 && /подар|жене/i.test(x.q)) || Q[0]; beginBoard(item, { name: 'Обучение', mult: 1, practice: true });

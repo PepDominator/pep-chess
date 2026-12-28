@@ -101,7 +101,7 @@ html[data-game] :is(.pg-seg, .pgr-tabs, .fb-kinds) button { border:none; border-
 html[data-game] :is(.pgr-b, .pgf-b, .pgf-btn, .pgl-btn, .pgi-btn, .pgt-btns button, .pgt-go, .pgt-ok, .pg-close, .fb-send, .pgs-share button, .pgm-btn, .pg-small) { border-radius:10px; font-family:inherit; font-weight:600; }
 html[data-game] :is(.pg-sw, .sw) { border-radius:20px; } html[data-game] :is(.pg-sw, .sw)::after { border-radius:50%; }
 html[data-game] .fb-box :is(textarea, input) { border-radius:12px; font-family:inherit; } html[data-game] .pga-toast { border-radius:14px; font-family:inherit; border-left:none; } html[data-game] .pgt-b { border-radius:18px; font-family:inherit; }
-html[data-game] :is(.pga-item, .pga-q, .pg-th, .pgm-row, .pgf-box, .pgf-link) { border-radius:12px; }
+html[data-game] :is(.pga-item, .pg-th, .pgm-row, .pgf-box, .pgf-link) { border-radius:12px; }
 
 @media (max-width:560px) {
   .pg-hero { padding:58px 16px 18px; gap:12px; margin-bottom:16px; } .pg-hero [data-art] { width:116px; } html[data-game="draughts"] .pg-hero [data-art] { width:104px; } .pg-hero p { font-size:13.5px; margin-top:8px; }
@@ -153,7 +153,7 @@ html[data-game="home"][data-theme="dark"] .game[data-g="five"] { --g:#343A42; }
 
 /* ---------- экраны игр в цвете игры ---------- */
 html[data-game]:not([data-game="home"])[data-theme="light"] body { background:color-mix(in srgb, var(--g) 9%, var(--k-bg)); } html[data-game="five"][data-theme="light"] body { background:var(--k-bg) !important; }
-html[data-game] .post-game-btn { font-size:15px; } html[data-game] .pga-q a { border-radius:8px; padding:7px 12px; font-weight:600; } html[data-game] :is(.pga-quests, .pga-chip) { border-radius:12px; } html[data-game] .pg-pals button { border-radius:10px; padding:8px 11px; font-weight:500; } html[data-game] .pg-pals button i { border-radius:4px; }
+html[data-game] .post-game-btn { font-size:15px; } html[data-game] .pg-pals button { border-radius:10px; padding:8px 11px; font-weight:500; } html[data-game] .pg-pals button i { border-radius:4px; }
 html[data-game] :is(.move-text, .mv) { border-radius:7px; } html[data-game] :is(.move-text.current, .mv.cur) { background:var(--a); color:#fff; }
 html[data-game="crossword"] #kb button { color:var(--k-tx); } html[data-game="words"] #board .c { color:var(--k-tx); font-weight:600; } html[data-game="words"] #board .c.own { color:#fff; }
 html[data-game="sudoku"] #board-wrap { border-radius:6px; overflow:hidden; box-shadow:none; } html[data-game="nonogram"] #stage { border-radius:14px; overflow:hidden; }

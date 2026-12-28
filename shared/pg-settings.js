@@ -152,7 +152,7 @@
         <div class="pg-row"><div><b>Вибрация</b><span class="d">Лёгкий отклик телефона на верный ответ, промах и победу</span></div>${sw('vibro')}</div>
         <div class="pg-row"><div><b>Сезонное оформление</b><span class="d">Гирлянда и ёлка на Новый год, снежинки зимой, листья осенью, лепестки весной</span></div>${sw('seasonal')}</div>
         <div class="pg-row"><div><b>Музыка</b><span class="d" id="pg-mus-st">${musText(s)}</span></div>${sw('music')}</div>
-        ${s.music ? `<label class="pg-row pg-vol"><span>Громкость музыки</span><input type="range" min="5" max="100" value="${Math.round(s.musicVol * 100)}"></label>` : ''}
+        ${s.music && !(window.PGMusic && window.PGMusic.soft === false) ? `<label class="pg-row pg-vol"><span>Громкость музыки</span><input type="range" min="5" max="100" value="${Math.round(s.musicVol * 100)}"></label>` : ''}
         ${noBoard ? '' : `<div class="pg-row"><div><b>Подтверждать ход</b><span class="d">После хода появляется кнопка «Подтвердить» — удобно на телефоне, чтобы не ходить случайно</span></div>${sw('confirm')}</div>
         <div class="pg-row"><div><b>Чат в партии</b><span class="d">Кнопка чата и сообщения соперника в онлайн-партиях. Выключите, если не хотите видеть сообщения</span></div>${sw('chat')}</div>`}
         <div id="pg-sync-row"></div>
@@ -171,7 +171,7 @@
       ov.querySelector('.pg-close').onclick = close;
     }
     // громкость или переключатель изменили в другом месте (меню игры, другая вкладка, синхронизация) — показываем как есть
-    function follow(e) { if (e.type === 'storage' && e.key !== KEY) return; const s = get(), mv = ov.querySelector('.pg-vol input'); if (!!mv !== !!s.music) { paint(); return; } const n = String(Math.round(s.musicVol * 100)); if (mv && mv.value !== n) mv.value = n; ov.querySelectorAll('.pg-sw').forEach((b) => { b.classList.toggle('on', !!s[b.dataset.k]); b.setAttribute('aria-checked', String(!!s[b.dataset.k])); }); musLive(); }
+    function follow(e) { if (e.type === 'storage' && e.key !== KEY) return; const s = get(), mv = ov.querySelector('.pg-vol input'); if (!!mv !== !!(s.music && !(window.PGMusic && window.PGMusic.soft === false))) { paint(); return; } const n = String(Math.round(s.musicVol * 100)); if (mv && mv.value !== n) mv.value = n; ov.querySelectorAll('.pg-sw').forEach((b) => { b.classList.toggle('on', !!s[b.dataset.k]); b.setAttribute('aria-checked', String(!!s[b.dataset.k])); }); musLive(); }
     window.addEventListener('pgm-change', musLive); window.addEventListener('pgs-change', follow); window.addEventListener('storage', follow);
     function close() { ov.remove(); window.removeEventListener('pgm-change', musLive); document.removeEventListener('keydown', onKey); window.removeEventListener('pgs-change', follow); window.removeEventListener('storage', follow); }
     function onKey(e) { if (e.key === 'Escape') close(); }

@@ -12,7 +12,7 @@
     sudokuSave: { m: 'lww', slow: true }, crosswordSave: { m: 'lww', slow: true }, crosswordWeekSave: { m: 'lww', slow: true },
     sudokuStats: { m: 'stats' }, crosswordStats: { m: 'stats' },
     nonogramPrefs: { m: 'lww' }, nonogramSave: { m: 'lww', slow: true }, nonogramStats: { m: 'stats' }, nonogramSeen: { m: 'set' },      // решённые рисунки: списки объединяются
-    stoStats: { m: 'stats' }, stoSave: { m: 'lww', slow: true },
+    stoStats: { m: 'stats' }, stoSave: { m: 'lww', slow: true, own: true },
     codeStats: { m: 'stats' }, codePrefs: { m: 'lww' }, codeSave: { m: 'lww', slow: true },
     fiveStats: { m: 'stats' }, fiveSave: { m: 'lww', slow: true }, fiveDailySave: { m: 'lww', slow: true },      // «Пять букв»: статистика, игра без ограничений и — отдельно — слово дня
     klondikeStats: { m: 'stats' }, klondikePrefs: { m: 'lww' }, klondikeSave: { m: 'lww', slow: true }, spiderStats: { m: 'stats' }, spiderPrefs: { m: 'lww' }, spiderSave: { m: 'lww', slow: true },      // пасьянсы
@@ -115,6 +115,8 @@
   }
   // Какую из двух игр в одно слово дня оставить: победа важнее поражения, меньше попыток — лучше (так же считает и статистика); из неоконченных — та, где продвинулись дальше
   const fiveRank = (g) => (!g || !Array.isArray(g.guesses) ? -1 : g.done ? (g.win ? 100 - g.guesses.length : 50) : g.guesses.length);
+  // «Большая игра» одна и та же на двух устройствах: в первом круге ответов со временем только прибавляется, поэтому запись, где их меньше, — заведомо устаревшая, какой бы «свежей» она ни была
+  const bigDone = (x, y) => { const a = (x || {}).big, b = (y || {}).big, same = a && b && Array.isArray(a.qs) && Array.isArray(a.ans) && Array.isArray(b.ans) && JSON.stringify(a.qs) === JSON.stringify(b.qs), n = (g) => (g.ans[0] || []).filter((r) => r && r.text && r.text !== '—').length; return same ? n(a) - n(b) : 0; };
   // Счётчики достижений складываются так же, как статистика. Исключения: рекорды и отметки (берём большее) и счётчики, которые игра сама пересчитывает по статистике и истории партий
   const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek|fv|fvwin|fv2|fvd_.*)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
   function mergeAch(a, b, base) {
@@ -147,6 +149,7 @@
     if (spec.m === 'lww') {
       if (cv === local) return { t: Math.max(ct, lt) };
       if (k === 'fiveDailySave' && cv && local) { const x = parse(local), y = parse(cv); if (x && y && x.date === y.date && fiveRank(x) !== fiveRank(y)) return fiveRank(y) > fiveRank(x) ? { apply: true, val: cv, t: ct } : { push: true, val: local }; }      // одно и то же слово дня на двух устройствах: начатое не затирает доведённое дальше
+      if (k === 'stoSave' && cv && local) { const d = bigDone(parse(local), parse(cv)); if (d) return d < 0 ? { apply: true, val: cv, t: Math.max(ct, lt) } : { push: true, val: local }; }
       // позиция одна и та же, отличается только время игры: берём большее, иначе два устройства без конца пересылали бы её друг другу
       if (cv != null && local != null && (ct === lt || noClock(cv) === noClock(local))) { const a = clock(local), b = clock(cv); return (a !== b ? b > a : cv > local) ? { apply: true, val: cv, t: Math.max(ct, lt) } : { push: true, val: local }; }
       if (ct > lt) return { apply: true, val: cv, t: ct };
