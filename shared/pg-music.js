@@ -247,9 +247,10 @@
   // запись попадает в хранилище только после проверки; испорченную удаляем и качаем заново
   async function obtain(a) {
     let c = null, b = null; try { c = await caches.open(STORE); const hit = await c.match(URL_); if (hit) b = await hit.blob(); } catch (e) {}
-    if (b) try { return await ready(b); } catch (e) { if (!e.bad) throw e; bad++; await drop(); }
+    const quit = () => { if (a.signal.aborted) throw oops('отмена'); }; quit();      // отменённая загрузка больше ничего не трогает: проигрыватель уже может работать с новой
+    if (b) try { return await ready(b); } catch (e) { quit(); if (!e.bad) throw e; bad++; await drop(); quit(); }
     if (saving()) throw oops('экономия трафика'); if (bad > 2) throw oops('запись не читается');
-    b = await download(a); if (a.signal.aborted) throw oops('отмена'); try { await ready(b); } catch (e) { if (e.bad) bad++; throw e; }
+    b = await download(a); quit(); try { await ready(b); } catch (e) { quit(); if (e.bad) bad++; throw e; }
     if (c) try { const own = new Set(Object.values(FILES).map((f) => DIR + f[0])); for (const q of await c.keys()) if (!own.has(q.url)) await c.delete(q); await c.put(URL_, new Response(b, { headers: { 'content-type': 'audio/mpeg' } })); } catch (e) {}      // нет места — просто играем
   }
   // два проигрывателя: пока один доигрывает конец, второй начинает сначала
@@ -263,11 +264,11 @@
   let turning = false, still = 0, seen = -1;
   function watch() {
     if (!playing || mode !== 'file') return; const d = deck[cur], left = d.el.duration - d.el.currentTime;
-    if (d.el.ended) { d.el.currentTime = 0; d.el.play().catch(fileErr); flat(d, 1); return; }      // второй проигрыватель не запустился — начинаем сначала этим же
+    if (d.el.ended) { d.el.currentTime = 0; d.el.play().catch(fileErr); flat(d, 1); bad = 0; return; }      // второй проигрыватель не запустился — начинаем сначала этим же
     if (d.el.paused) { idle(); return; }      // остановили снаружи (звонок, кнопка на наушниках) — продолжим со следующего нажатия
     if (d.el.currentTime !== seen) { seen = d.el.currentTime; still = 0; } else if (ctx.state === 'running' && ++still > 24) { failFile(false); return; }      // шесть секунд ни с места
     if (turning || !(left < FADE)) return; turning = true; const n = deck[1 - cur], len = Math.max(0.2, left - 0.05); n.el.currentTime = 0;
-    n.el.play().then(() => { if (!playing) { n.el.pause(); return; } const t = ctx.currentTime; flat(n, 0); n.g.gain.setValueCurveAtTime(curve(true), t + 0.01, len); flat(d, 1); d.g.gain.setValueCurveAtTime(curve(false), t + 0.01, len); cur = 1 - cur; }).catch(() => {}).then(() => setTimeout(() => { turning = false; }, FADE * 1000 + 500));
+    n.el.play().then(() => { if (!playing) { n.el.pause(); return; } const t = ctx.currentTime; flat(n, 0); n.g.gain.setValueCurveAtTime(curve(true), t + 0.01, len); flat(d, 1); d.g.gain.setValueCurveAtTime(curve(false), t + 0.01, len); cur = 1 - cur; bad = 0; }).catch(() => {}).then(() => setTimeout(() => { turning = false; }, FADE * 1000 + 500));
   }
   async function playFile() {
     const d = deck[cur], was = deck[1 - cur]; was.el.pause(); flat(was, 0); flat(d, 1); turning = false;
@@ -322,7 +323,7 @@
   // появился интернет — сразу пробуем запись ещё раз, даже если уже играет запасная мелодия
   window.addEventListener('online', () => { netBack = Date.now(); tries = 0; if (mode === 'synth') { if (playing) { clearTimeout(againT); againT = setTimeout(load, 1000); } else mode = null; } });
   // музыку выключили: загрузку прекращаем, а при следующем включении начинаем с записи
-  function forget() { clearTimeout(againT); if (loading) { loading.abort(); loading = null; } if (mode === 'synth') mode = null; }
+  function forget() { bad = 0; tries = 0; clearTimeout(againT); if (loading) { loading.abort(); loading = null; } if (mode === 'synth') mode = null; }
   const want = () => !!window.PGS.get().music && !document.hidden;
   function sync() { if (want()) { if (armed) { if (playing) level(vol(), 0.1); else start(); } } else { stop(); if (!window.PGS.get().music) forget(); } paint(); }
   // браузеры разрешают звук только после действия человека — ждём первого касания или клавиши

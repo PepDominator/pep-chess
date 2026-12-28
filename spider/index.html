@@ -19,8 +19,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=7801d30502"></script>
-<script src="../shared/pg-music.js?v=6e3aeb3d02"></script>
-<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
+<script src="../shared/pg-music.js?v=1e75f35792"></script>
+<script src="../shared/pg-sync.js?v=8402d004c2"></script>
 <script src="../shared/pg-daily.js?v=2834538ae5"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
 <script src="../shared/pg-ach.js?v=f4690a67f9"></script>
@@ -124,7 +124,7 @@ html[data-theme="dark"] #board .c.l.key b, html[data-theme="dark"] #codes button
 html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .c.l.cur i { color:#F3E6BE; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-cards.css?v=546894b1ca">
+<link rel="stylesheet" href="../shared/pg-cards.css?v=04476f7f0b">
 <link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
@@ -145,7 +145,9 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
     <div class="title">Карты</div>
     <label class="opt"><span>Только расклады, которые сходятся<small>Проверены программой: решение точно есть</small></span><input type="checkbox" id="sure"></label>
     <label class="opt"><span>Четыре цвета мастей<small>Бубны синие, трефы зелёные — легче различать</small></span><input type="checkbox" id="deck4"></label>
-    <div class="opt"><span>Рубашка</span><span class="backs" id="backs"><button type="button" data-b="blue" aria-label="Синяя" style="background:#1D4E89"></button><button type="button" data-b="red" aria-label="Красная" style="background:#A63A3A"></button><button type="button" data-b="green" aria-label="Зелёная" style="background:#24634A"></button><button type="button" data-b="gold" aria-label="Золотая" style="background:#9A6A14"></button></span></div>
+    <div class="title">Рубашка карт</div>
+    <div class="faces" id="faces" role="group" aria-label="Рисунок рубашки"></div>
+    <div class="backs" id="backs" role="group" aria-label="Цвет рубашки"></div>
     <div class="title">Ваша статистика</div>
     <table class="stats" id="stats"></table>
     <div id="sync-row" style="margin-top:16px"></div>
@@ -166,12 +168,12 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 </div>
 <div id="win" class="hidden"><div class="modal"><div class="brand" id="w-brand"></div><div class="big-num" id="w-time"></div><div class="lines" id="w-lines"></div><div class="lines" id="pgr-win" style="margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:16px"><button class="big" id="w-again" type="button" style="margin-top:0">Ещё один</button><button class="big light" id="w-menu" type="button" style="margin-top:0;color:var(--k-tx);border:1px solid var(--k-line)">В меню</button></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="../shared/pg-cards.js?v=2a515f10cd"></script>
+<script src="../shared/pg-cards.js?v=d400fe05a1"></script>
 <script>
 // Номера раскладов, у которых есть решение (проверены программой-решателем): по биту на расклад
 PGCards.start({ game: 'spider', board: 'sp_', icon: '🕷️', back: 'red', daily: 1, dailyText: 'Один для всех, одна масть. Точно сходится', names: { one: 'Паук', daily: 'Паук дня' },
   variants: [{ v: 1, name: '1 масть', short: '1 масть', sub: 'для знакомства' }, { v: 2, name: '2 масти', short: '2 масти', sub: 'в самый раз' }, { v: 4, name: '4 масти', short: '4 масти', sub: 'для мастеров' }],
-  version: 'Версия 2.24.1 · 28 декабря 2026', total: {"1": 1024, "2": 640, "4": 320}, solvable: {"1": "//f/u///////////3/////////////v///9///3////f/////////////+////+//v///////////////////////9////////////f////////v+7////////////////////////f//v///v///f/////+//////////+///8=", "2": "9f//////7////////+////a/v777/////++/39///////////r///+X++3////////3///////9/v//6///////////73//////73///+v8=", "4": "89Vf6BX5z/Rn193q7/+r3rb2d75+e6xfh5713fuO/a7u+7X+7eeb/w=="} });
+  version: 'Версия 2.25.0 · 28 декабря 2026', total: {"1": 1024, "2": 640, "4": 320}, solvable: {"1": "//f/u///////////3/////////////v///9///3////f/////////////+////+//v///////////////////////9////////////f////////v+7////////////////////////f//v///v///f/////+//////////+///8=", "2": "9f//////7////////+////a/v777/////++/39///////////r///+X++3////////3///////9/v//6///////////73//////73///+v8=", "4": "89Vf6BX5z/Rn193q7/+r3rb2d75+e6xfh5713fuO/a7u+7X+7eeb/w=="} });
 </script>
 </body>
 </html>

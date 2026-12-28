@@ -19,8 +19,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=7801d30502"></script>
-<script src="../shared/pg-music.js?v=6e3aeb3d02"></script>
-<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
+<script src="../shared/pg-music.js?v=1e75f35792"></script>
+<script src="../shared/pg-sync.js?v=8402d004c2"></script>
 <script src="../shared/pg-daily.js?v=2834538ae5"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
 <script src="../shared/pg-ach.js?v=f4690a67f9"></script>
@@ -451,7 +451,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.24.1 · 28 декабря 2026';
+  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.25.0 · 28 декабря 2026';
   const LS = { stats: 'codeStats', save: 'codeSave', daily: 'codeDailySave', prefs: 'codePrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };

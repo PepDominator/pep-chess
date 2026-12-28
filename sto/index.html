@@ -19,8 +19,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=7801d30502"></script>
-<script src="../shared/pg-music.js?v=6e3aeb3d02"></script>
-<script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
+<script src="../shared/pg-music.js?v=1e75f35792"></script>
+<script src="../shared/pg-sync.js?v=8402d004c2"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
 <script src="../shared/pg-ach.js?v=f4690a67f9"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
@@ -512,7 +512,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.24.1 · 28 декабря 2026';
+  const VERSION = 'Версия 2.25.0 · 28 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -624,7 +624,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
       // часы круга не останавливаются, даже когда страница закрыта: остаток считаем от времени окончания, а не от сохранённых секунд
       const live = B.run && B.end > 0; if (live) B.left = Math.max(0, Math.min(B.left, B.end - Date.now()));
       // круг шёл, и время вышло, пока игра была закрыта: заново его не начинаем, а подводим итог. Без отметки run (запись прежней версии) судим по начатым ответам
-      if (!(B.left > 0 && B.k < 5) && (B.run || B.pass === 1 || (!B.passed && B.k > 0))) { toast('Время круга вышло, пока игра была закрыта.', 3500); return endPass(); }
+      if (!(B.left > 0 && B.k < 5) && (B.run || B.pass === 1 || (!B.passed && B.k > 0))) { toast('Время круга вышло, пока игра была закрыта.', 3500); return live && window.PGSync && PGSync.asOf ? PGSync.asOf(B.end, endPass) : endPass(); }
       const mid = B.left > 0 && B.k < 5; if (live && mid) { $('bsay').textContent = ''; bigPass(B.pass, true); return; }
       $('big-hint').textContent = BIG[B.pass].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = B.passed ? `После первого круга: <b>${B.sum}</b>` : '';
       const p = mid ? B.pass : B.passed, sec = Math.ceil(B.left / 1000); $('bacts').innerHTML = `<button class="main" id="b-go">${mid ? `Продолжить круг: ${sec} ${PGPl(sec, 'секунда', 'секунды', 'секунд')}` : p ? 'Второй круг' : 'Начать первый круг'}</button>`; $('b-go').onclick = () => bigPass(p, mid); renderBig(); renderScore(); return;
@@ -643,7 +643,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   }
   // время считаем по часам, а не по числу срабатываний таймера: на скрытой вкладке и на слабом телефоне оно не «растягивается»
   function bigPass(p, more) {
-    const B = G.big; B.pass = p; if (!more) { B.k = 0; B.left = BIG[p].t * 1000; } B.end = Date.now() + B.left; $('big-hint').textContent = BIG[p].hint; $('bacts').innerHTML = '';
+    const B = G.big; B.pass = p; if (!more) { B.k = 0; B.left = BIG[p].t * 1000; } B.end = more && B.end > 0 ? Math.min(B.end, Date.now() + B.left) : Date.now() + B.left; $('big-hint').textContent = BIG[p].hint; $('bacts').innerHTML = '';
     $('banswer-box').classList.remove('hidden'); $('banswer').value = ''; setTimeout(() => $('banswer').focus(), 50);
     const tick = () => { const left = Math.max(0, Math.ceil((B.end - Date.now()) / 1000)); $('btimer').textContent = left + ' с'; $('btimer').classList.toggle('low', left <= 5); if (B.end <= Date.now()) endPass(); };
     B.timer = setInterval(tick, 250); tick(); renderBig(); save();
