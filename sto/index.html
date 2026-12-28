@@ -19,8 +19,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=7801d30502"></script>
-<script src="../shared/pg-music.js?v=1e75f35792"></script>
-<script src="../shared/pg-sync.js?v=8402d004c2"></script>
+<script src="../shared/pg-music.js?v=26ff737e5c"></script>
+<script src="../shared/pg-sync.js?v=e59dbeae50"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
 <script src="../shared/pg-ach.js?v=f4690a67f9"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
@@ -512,7 +512,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.25.0 · 28 декабря 2026';
+  const VERSION = 'Версия 2.25.1 · 28 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -536,8 +536,11 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     return s.round >= 1 && s.round <= 4 && s.cur && Array.isArray(s.cur.item) && Array.isArray(s.cur.open) && num(s.cur.pts) && num(s.cur.strikes) ? s : null;
   }
   const dropSave = () => { try { localStorage.removeItem(LS.save); } catch (e) {} };
-  function resume() {
-    const s = readSave(); if (!s) return renderMenu();
+  let asking = false;
+  async function resume() {
+    let s = readSave(); if (!s) return renderMenu(); if (asking) return;
+    // круг истёк, пока страница была закрыта: сначала узнаём, не продолжили ли игру на другом устройстве
+    if (s.big && s.big.run && s.big.end > 0 && s.big.end <= Date.now() && window.PGSync && PGSync.fresh) { asking = true; $('resume-btn').disabled = true; try { await PGSync.fresh(LS.save, 4000); } catch (e) {} asking = false; $('resume-btn').disabled = false; s = readSave(); if (!s) return renderMenu(); }
     loadQ().then(() => {
       const qs = s.big && s.big.qs.map(find), item = s.cur && find(s.cur.item); if (s.big ? qs.some((x) => !x) : !item || s.cur.open.some((i) => !item.board[i])) { dropSave(); renderMenu(); toast('Вопросы обновились — начните новую игру.'); return; }
       G = { mode: 'full', round: s.round, total: s.total, scores: s.scores, used: new Set(s.used), full: s.full, answers: s.answers }; $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden');
@@ -624,7 +627,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
       // часы круга не останавливаются, даже когда страница закрыта: остаток считаем от времени окончания, а не от сохранённых секунд
       const live = B.run && B.end > 0; if (live) B.left = Math.max(0, Math.min(B.left, B.end - Date.now()));
       // круг шёл, и время вышло, пока игра была закрыта: заново его не начинаем, а подводим итог. Без отметки run (запись прежней версии) судим по начатым ответам
-      if (!(B.left > 0 && B.k < 5) && (B.run || B.pass === 1 || (!B.passed && B.k > 0))) { toast('Время круга вышло, пока игра была закрыта.', 3500); return live && window.PGSync && PGSync.asOf ? PGSync.asOf(B.end, endPass) : endPass(); }
+      if (!(B.left > 0 && B.k < 5) && (B.run || B.pass === 1 || (!B.passed && B.k > 0))) { toast('Время круга вышло, пока игра была закрыта.', 3500); return window.PGSync && PGSync.byClock ? PGSync.byClock(endPass) : endPass(); }
       const mid = B.left > 0 && B.k < 5; if (live && mid) { $('bsay').textContent = ''; bigPass(B.pass, true); return; }
       $('big-hint').textContent = BIG[B.pass].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = B.passed ? `После первого круга: <b>${B.sum}</b>` : '';
       const p = mid ? B.pass : B.passed, sec = Math.ceil(B.left / 1000); $('bacts').innerHTML = `<button class="main" id="b-go">${mid ? `Продолжить круг: ${sec} ${PGPl(sec, 'секунда', 'секунды', 'секунд')}` : p ? 'Второй круг' : 'Начать первый круг'}</button>`; $('b-go').onclick = () => bigPass(p, mid); renderBig(); renderScore(); return;

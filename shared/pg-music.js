@@ -227,8 +227,23 @@
   };
   const T = TRACKS[page], FILE = FILES[page], STORE = 'pep-music', DIR = new URL('music/', document.currentScript ? document.currentScript.src : location.href).href, FADE = 3;      // FADE — секунды: конец трека плавно переходит в начало
   let ctx = null, band = null, timer = null, nextT = 0, playing = false, mode = null, loading = null, deck = null, cur = 0, bus = null, sounding = null;      // sounding — что слышно на самом деле; mode: 'file' — запись, 'synth' — браузер играет сам
-  const volSet = () => { const v = Number(window.PGS.get().musicVol); return v >= 0 && v <= 1 ? v : 0.5; }, vol = () => 1.15 * Math.pow(volSet(), mode === 'file' ? 0.85 : 1.6), out = () => (mode === 'file' ? bus : mode === 'synth' && band ? band.out : null);
-  function level(to, tau) { const o = out(); if (!o) return; o.gain.cancelScheduledValues(ctx.currentTime); o.gain.setTargetAtTime(to, ctx.currentTime, tau); }
+  const volSet = () => { const v = Number(window.PGS.get().musicVol); return v >= 0 && v <= 1 ? v : 0.5; }, vol = () => (mode === 'file' ? Math.min(1, 1.15 * Math.pow(volSet(), 0.85)) : 1.15 * Math.pow(volSet(), 1.6));
+  // Запись играет обычный проигрыватель браузера, громкость меняем у него самого. Через Web Audio — только на iPhone (там громкость проигрывателя менять нельзя) и для запасных мелодий:
+  // этот движок браузер иногда держит «спящим», и музыка молчала бы
+  const SOFT = (() => { try { const a = new Audio(); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch (e) { return false; } })();
+  let goal = 0, slow = 0.1, cross = null, fader = null, faded = 0;
+  function put() { deck.forEach((d) => { const v = Math.max(0, Math.min(1, bus.gain.value * d.g.gain.value)); if (d.node) d.node.gain.setTargetAtTime(v, ctx.currentTime, 0.012); else if (d.el.volume !== v) d.el.volume = v; }); }
+  function fade() {
+    const now = performance.now(), dt = (now - faded) / 1000; faded = now; bus.gain.value += (goal - bus.gain.value) * (1 - Math.exp(-dt / slow)); if (Math.abs(goal - bus.gain.value) < 0.004) bus.gain.value = goal;
+    if (cross) { const x = Math.min(1, (now - cross.t) / cross.len); cross.on.g.gain.value = Math.sin(x * Math.PI / 2); cross.off.g.gain.value = Math.cos(x * Math.PI / 2); if (x >= 1) { cross.off.g.gain.value = 0; cross = null; } }
+    put(); if (!cross && bus.gain.value === goal) { clearInterval(fader); fader = null; }
+  }
+  function glide() { if (!fader) { faded = performance.now(); fader = setInterval(fade, 25); } }
+  function level(to, tau) {
+    if (mode === 'file') { if (bus) { goal = to; slow = tau; glide(); } return; }
+    if (mode === 'synth' && band) { const g = band.out.gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(to, ctx.currentTime, tau); }
+  }
+  function engine() { if (!ctx) { ctx = new AC({ latencyHint: 'playback' }); ctx.onstatechange = () => paint(); } if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } }
   const saving = () => !!(navigator.connection && navigator.connection.saveData), POS = 'pgMus:' + page;
   const LIM = { spare: 8000, stall: 15000, again: [30000, 120000, 300000] };      // не скачалось за 8 с — пока играем сами; 15 с без новых данных — обрываем; потом пробуем ещё
   const oops = (text, bad) => Object.assign(new Error(text), { bad: !!bad }), URL_ = DIR + FILE[0];
@@ -246,55 +261,64 @@
   }
   // запись попадает в хранилище только после проверки; испорченную удаляем и качаем заново
   async function obtain(a) {
+    const quit = () => { if (a.signal.aborted) throw oops('отмена'); };      // после каждого шага: отменённая загрузка больше ничего не трогает — ни проигрыватель, ни хранилище
     let c = null, b = null; try { c = await caches.open(STORE); const hit = await c.match(URL_); if (hit) b = await hit.blob(); } catch (e) {}
-    const quit = () => { if (a.signal.aborted) throw oops('отмена'); }; quit();      // отменённая загрузка больше ничего не трогает: проигрыватель уже может работать с новой
+    quit();
     if (b) try { return await ready(b); } catch (e) { quit(); if (!e.bad) throw e; bad++; await drop(); quit(); }
     if (saving()) throw oops('экономия трафика'); if (bad > 2) throw oops('запись не читается');
     b = await download(a); quit(); try { await ready(b); } catch (e) { quit(); if (e.bad) bad++; throw e; }
-    if (c) try { const own = new Set(Object.values(FILES).map((f) => DIR + f[0])); for (const q of await c.keys()) if (!own.has(q.url)) await c.delete(q); await c.put(URL_, new Response(b, { headers: { 'content-type': 'audio/mpeg' } })); } catch (e) {}      // нет места — просто играем
+    quit(); if (c) try { const own = new Set(Object.values(FILES).map((f) => DIR + f[0])); for (const q of await c.keys()) if (!own.has(q.url)) await c.delete(q); quit(); await c.put(URL_, new Response(b, { headers: { 'content-type': 'audio/mpeg' } })); } catch (e) {}      // нет места — просто играем
   }
   // два проигрывателя: пока один доигрывает конец, второй начинает сначала
   const HUSH = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YZABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   function makeDeck() {      // создаём и «будим» прямо по нажатию: иначе iPhone не разрешит играть потом, когда файл скачается
-    bus = ctx.createGain(); bus.gain.value = 0; bus.connect(ctx.destination);
-    deck = [0, 1].map(() => { const el = new Audio(), g = ctx.createGain(); el.preload = 'auto'; g.gain.value = 0; ctx.createMediaElementSource(el).connect(g); g.connect(bus); el.src = HUSH; const p = el.play(); if (p && p.catch) p.catch(() => {}); el.addEventListener('error', () => failFile(true)); return { el, g }; });
+    bus = { gain: { value: 0 } }; if (!SOFT) engine();
+    deck = [0, 1].map(() => {
+      const el = new Audio(), d = { el, g: { gain: { value: 0 } }, node: null }; el.preload = 'auto';
+      if (!SOFT) { d.node = ctx.createGain(); d.node.gain.value = 0; ctx.createMediaElementSource(el).connect(d.node); d.node.connect(ctx.destination); } else el.volume = 0;
+      el.src = HUSH; el.addEventListener('error', () => failFile(true)); return d;
+    }); wake();
   }
-  const curve = (up) => Float32Array.from({ length: 33 }, (_, i) => Math.sin((up ? i : 32 - i) / 32 * Math.PI / 2));
-  const flat = (d, v) => { d.g.gain.cancelScheduledValues(0); d.g.gain.setValueAtTime(v, ctx.currentTime); };
-  let turning = false, still = 0, seen = -1;
+  function wake() { deck.forEach((d) => { if (d.woke || mode === 'file') return; const p = d.el.play(); if (p && p.then) p.then(() => { d.woke = true; }, () => {}); }); }
+  const flat = (d, v) => { if (cross && (cross.on === d || cross.off === d)) cross = null; d.g.gain.value = v; if (bus) put(); };
+  let turning = false, still = 0, seen = -1, begun = 0, again = 0;
   function watch() {
     if (!playing || mode !== 'file') return; const d = deck[cur], left = d.el.duration - d.el.currentTime;
     if (d.el.ended) { d.el.currentTime = 0; d.el.play().catch(fileErr); flat(d, 1); bad = 0; return; }      // второй проигрыватель не запустился — начинаем сначала этим же
-    if (d.el.paused) { idle(); return; }      // остановили снаружи (звонок, кнопка на наушниках) — продолжим со следующего нажатия
-    if (d.el.currentTime !== seen) { seen = d.el.currentTime; still = 0; } else if (ctx.state === 'running' && ++still > 24) { failFile(false); return; }      // шесть секунд ни с места
+    if (d.el.paused) { if (Date.now() - begun < 6000 && again++ < 3) { run(); return; } idle('pause'); return; }      // остановили снаружи (звонок, кнопка на наушниках) — продолжим со следующего нажатия
+    if (d.el.currentTime !== seen) { seen = d.el.currentTime; still = 0; } else if ((SOFT || ctx.state === 'running') && ++still > 24) { failFile(false); return; }      // шесть секунд ни с места
     if (turning || !(left < FADE)) return; turning = true; const n = deck[1 - cur], len = Math.max(0.2, left - 0.05); n.el.currentTime = 0;
-    n.el.play().then(() => { if (!playing) { n.el.pause(); return; } const t = ctx.currentTime; flat(n, 0); n.g.gain.setValueCurveAtTime(curve(true), t + 0.01, len); flat(d, 1); d.g.gain.setValueCurveAtTime(curve(false), t + 0.01, len); cur = 1 - cur; bad = 0; }).catch(() => {}).then(() => setTimeout(() => { turning = false; }, FADE * 1000 + 500));
+    n.el.play().then(() => { if (!playing) { n.el.pause(); return; } flat(n, 0); flat(d, 1); cross = { on: n, off: d, t: performance.now(), len: len * 1000 }; glide(); cur = 1 - cur; bad = 0; }).catch(() => {}).then(() => setTimeout(() => { turning = false; }, FADE * 1000 + 500));
   }
   async function playFile() {
     const d = deck[cur], was = deck[1 - cur]; was.el.pause(); flat(was, 0); flat(d, 1); turning = false;
     try { const at = +sessionStorage.getItem(POS); if (at > 0 && d.el.currentTime < 1 && d.el.duration > at + 10) d.el.currentTime = at; } catch (e) {}      // вернулись в раздел — продолжаем с того же места
-    still = 0; seen = -1; const go = d.el.play(); clearInterval(timer); timer = setInterval(watch, 250);
-    await go; if (!playing || mode !== 'file') { d.el.pause(); return; } level(vol(), 0.4); sounding = 'file'; aborts = 0; paint();
+    still = 0; seen = -1; begun = Date.now(); if (!SOFT) engine(); const go = d.el.play(); clearInterval(timer); timer = setInterval(watch, 250);
+    await go; if (!playing || mode !== 'file') { d.el.pause(); return; } level(vol(), 0.4); sounding = 'file'; aborts = 0; why = ''; refused = 0; paint();
   }
+  let check = 0;
   function ready(b) {
+    const my = ++check;
     const url = URL.createObjectURL(b), old = blobUrl; blobUrl = url;
     return Promise.all(deck.map(({ el }) => new Promise((ok, no) => {
       const end = (e) => { clearTimeout(t); el.removeEventListener('loadedmetadata', good); el.removeEventListener('error', fail); if (e) no(e); else ok(); }, t = setTimeout(() => end(oops('долго')), 15000);
-      const good = () => end(el.duration > 20 ? null : oops('запись обрывается', true)), fail = () => end(oops('не читается', true));
+      const good = () => end(my !== check ? oops('отмена') : el.duration > 20 ? null : oops('запись обрывается', true)), fail = () => end(my !== check ? oops('отмена') : oops('не читается', true));
       el.src = url; el.load(); el.addEventListener('loadedmetadata', good); el.addEventListener('error', fail);
     }))).then(() => { if (old) URL.revokeObjectURL(old); });
   }
   // запись не играет: переходим на запасную мелодию, испорченный файл убираем
   function failFile(broken) {
-    if (mode !== 'file') return; clearInterval(timer); timer = null; level(0, 0.05); mode = 'synth'; sounding = null; deck.forEach((d) => { d.el.pause(); flat(d, 0); });
+    if (mode !== 'file') return; clearInterval(timer); timer = null; level(0, 0.05); mode = 'synth'; sounding = null; bus.gain.value = goal = 0; deck.forEach((d) => { d.el.pause(); flat(d, 0); });
     if (broken) { bad++; drop(); } plan(); if (playing) run(); paint();
   }
-  let aborts = 0;
-  function fileErr(e) { if (!playing || mode !== 'file') return; const n = e && e.name; if (n === 'NotAllowedError') idle(); else if (n === 'AbortError' && aborts++ < 2) clearInterval(timer), timer = null, setTimeout(() => { if (playing && mode === 'file') run(); }, 300); else failFile(n === 'NotSupportedError'); }
-  function idle() { playing = false; sounding = null; clearInterval(timer); timer = null; paint(); }      // браузер ждёт нажатия — начнём со следующего касания
+  let aborts = 0, lateAt = 0;
+  function fileErr(e) { if (!playing || mode !== 'file') return; const n = e && e.name; if (n === 'NotAllowedError') { refused++; idle('no'); } else if (n === 'AbortError' && aborts++ < 2) clearInterval(timer), timer = null, setTimeout(() => { if (playing && mode === 'file') run(); }, 300); else failFile(n === 'NotSupportedError'); }
+  let why = '', refused = 0;
+  function idle(w) { why = w || ''; again = 0; playing = false; sounding = null; clearInterval(timer); timer = null; paint(); }      // браузер ждёт нажатия — начнём со следующего касания
   function tick() { if (!playing || mode !== 'synth') return; if (nextT < ctx.currentTime - 0.2) nextT = ctx.currentTime + 0.08; while (nextT < ctx.currentTime + 0.9) nextT += band.playBar(nextT); }
   function warm(list, done) { const go = () => { if (!playing) return; const t = Date.now(); while (list.length && Date.now() - t < 9) list.shift()(); if (list.length) setTimeout(go, 12); else done(); }; go(); }
   function playSynth() {
+    engine(); lateAt = Date.now(); setTimeout(paint, 3200);
     if (!band) { band = makeBand(ctx, T); band.out.gain.value = 0; band.out.connect(ctx.destination); }
     warm(band.must, () => { if (timer || mode !== 'synth') return; nextT = Math.max(nextT, ctx.currentTime + 0.12); level(vol(), 0.4); tick(); timer = setInterval(tick, 250); sounding = 'synth'; paint(); warm(band.later, () => {}); });
   }
@@ -314,27 +338,28 @@
   }
   function plan() { clearTimeout(againT); if (saving() || bad > 2) return; againT = setTimeout(() => { if (mode === 'synth' && playing) load(); }, netBack > lastTry ? 2000 : LIM.again[Math.min(tries++, LIM.again.length - 1)]); }
   function start() {
-    if (playing) return; if (!ctx) { ctx = new AC({ latencyHint: 'playback' }); ctx.onstatechange = () => paint(); } if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
-    if (!deck) makeDeck(); playing = true; run();
+    if (playing) return; if (!deck) makeDeck(); else wake(); if (ctx || !SOFT) engine(); playing = true; run();
   }
   const savePos = () => { if (mode === 'file') try { sessionStorage.setItem(POS, String(Math.floor(deck[cur].el.currentTime))); } catch (e) {} };
-  function stop() { if (!playing) return; playing = false; sounding = null; clearInterval(timer); timer = null; savePos(); level(0, 0.18); setTimeout(() => { if (playing || !ctx) return; if (deck && !loading) deck.forEach((d) => d.el.pause()); ctx.suspend(); }, 900); }
+  function stop() { if (!playing) return; playing = false; sounding = null; clearInterval(timer); timer = null; savePos(); level(0, 0.18); setTimeout(() => { if (playing) return; if (deck && !loading) deck.forEach((d) => d.el.pause()); if (ctx) ctx.suspend(); }, 900); }
   window.addEventListener('pagehide', savePos);
   // появился интернет — сразу пробуем запись ещё раз, даже если уже играет запасная мелодия
   window.addEventListener('online', () => { netBack = Date.now(); tries = 0; if (mode === 'synth') { if (playing) { clearTimeout(againT); againT = setTimeout(load, 1000); } else mode = null; } });
   // музыку выключили: загрузку прекращаем, а при следующем включении начинаем с записи
-  function forget() { bad = 0; tries = 0; clearTimeout(againT); if (loading) { loading.abort(); loading = null; } if (mode === 'synth') mode = null; }
+  function forget() { bad = 0; why = ''; refused = 0; tries = 0; clearTimeout(againT); if (loading) { loading.abort(); loading = null; } if (mode === 'synth') mode = null; }
   const want = () => !!window.PGS.get().music && !document.hidden;
   function sync() { if (want()) { if (armed) { if (playing) level(vol(), 0.1); else start(); } } else { stop(); if (!window.PGS.get().music) forget(); } paint(); }
   // браузеры разрешают звук только после действия человека — ждём первого касания или клавиши
-  let armed = false; const arm = () => { armed = true; if (!want()) return; if (playing) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); } else start(); };
-  ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.addEventListener(ev, () => { arm(); paint(); }, { passive: true }));
+  let armed = false; const arm = () => { armed = true; if (!want()) return; if (!playing) return start(); if (deck) wake(); if (ctx && ctx.state !== 'running') engine(); };
+  ['mousedown', 'keydown', 'touchend', 'pointerup', 'click'].forEach((ev) => window.addEventListener(ev, () => { arm(); paint(); }, { passive: true }));      // pointerdown не годится: на телефоне он ещё не считается нажатием
   document.addEventListener('visibilitychange', sync); window.addEventListener('pgs-change', sync); window.addEventListener('storage', (e) => { if (e.key === 'pgSettings') sync(); });
   function toggle() { armed = true; window.PGS.set({ music: !window.PGS.get().music }); sync(); }
   const title = () => (mode === 'synth' ? T.name : FILE[1]);
   // состояние для надписей: off — выключена, wait — ждём нажатия, load — загружаем, play — играет запись, spare — играет запасная мелодия
-  const state = () => (!window.PGS.get().music ? 'off' : !armed || !playing || !ctx || ctx.state !== 'running' ? 'wait' : sounding === 'file' ? 'play' : sounding === 'synth' ? 'spare' : 'load');
-  const status = () => { const st = state(); return st === 'off' ? 'Своя мелодия в каждой игре' : st === 'wait' ? 'Начнётся после нажатия' : st === 'play' ? 'Играет «' + FILE[1] + '»' : st === 'load' ? 'Загружаем «' + FILE[1] + '»…'
+  const state = () => (!window.PGS.get().music ? 'off' : !armed || !playing || ((mode === 'synth' || !SOFT) && (!ctx || ctx.state !== 'running')) ? 'wait' : sounding === 'file' ? 'play' : sounding === 'synth' ? 'spare' : 'load');
+  const waiting = () => (!armed ? 'Заиграет, как только вы нажмёте в любом месте страницы' : why === 'pause' ? 'На паузе. Нажмите в любом месте страницы, чтобы продолжить' : why === 'no' ? (refused > 2 ? 'Браузер запрещает звук на этом сайте. Разрешите его: значок слева от адреса → «Звук»' : 'Браузер не включил звук. Нажмите ещё раз в любом месте страницы')
+    : playing && Date.now() - lateAt > 3000 ? 'Звук не запускается. Проверьте колонки или наушники и перезапустите браузер' : 'Включаем…');
+  const status = () => { const st = state(); return st === 'off' ? 'Своя мелодия в каждой игре' : st === 'wait' ? waiting() : st === 'play' ? 'Играет «' + FILE[1] + '»' : st === 'load' ? 'Загружаем «' + FILE[1] + '»…'
     : (loading ? 'Запись ещё загружается. Пока играет «' : navigator.onLine === false ? 'Нет интернета. Играет запасная мелодия «' : saving() ? 'Экономия трафика. Играет запасная мелодия «' : 'Запись не загрузилась. Играет запасная мелодия «') + T.name + '»'; };
   function rowHtml(on) { return `<div class="pgm-row"><div class="pgm-tx"><b>🎵 Музыка</b><span>${status()}</span></div>${on ? `<input class="pgm-vol" type="range" min="5" max="100" value="${Math.round(volSet() * 100)}" aria-label="Громкость музыки">` : ''}<button type="button" class="pgm-btn${on ? ' on' : ''}" aria-pressed="${on}">${on ? 'Выключить' : 'Включить'}</button></div>`; }
   let said = null;
@@ -346,5 +371,5 @@
   const st = document.createElement('style'); st.textContent = '.pgm-row { display:flex; align-items:center; gap:10px; border:1px solid var(--k-line); background:var(--k-surf); padding:10px 12px; margin:12px 0 0; font-size:13.5px; } .pgm-tx { flex:1 1 auto; min-width:0; } .pgm-row b { display:block; } .pgm-row span { color:var(--k-mu); font-size:12.5px; } .pgm-vol { flex:0 1 96px; min-width:54px; height:24px; accent-color:var(--k-acc); cursor:pointer; } .pgm-btn { border:1px solid var(--k-line); background:var(--k-panel); padding:7px 12px; font:700 13px inherit; font-family:inherit; cursor:pointer; color:var(--k-tx); white-space:nowrap; } .pgm-btn.on { background:var(--k-acc); color:#fff; border-color:var(--k-acc); }'; (document.head || document.documentElement).appendChild(st);
   const auto = () => { const s = document.getElementById('sync-row'); if (s && !document.getElementById('pgm-auto')) { const h = document.createElement('div'); h.id = 'pgm-auto'; s.parentNode.insertBefore(h, s); mount(h); } document.querySelectorAll('[data-pgm]').forEach(mount); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
-  window.PGMusic = { supported: true, start, stop, toggle, mount, get playing() { return playing; }, style: page, get track() { return title(); }, get state() { return state(); }, get status() { return status(); }, _: { LIM, get loading() { return !!loading; }, get mode() { return mode; }, get deck() { return deck; }, get cur() { return cur; }, get bus() { return bus; }, FILES, TRACKS, GROOVES, makeBand, parseCh, parseMel, get ctx() { return ctx; }, get band() { return band; } } };
+  window.PGMusic = { supported: true, start, stop, toggle, mount, get playing() { return playing; }, style: page, get track() { return title(); }, get state() { return state(); }, get status() { return status(); }, _: { LIM, SOFT, get loading() { return !!loading; }, get mode() { return mode; }, get deck() { return deck; }, get cur() { return cur; }, get bus() { return bus; }, FILES, TRACKS, GROOVES, makeBand, parseCh, parseMel, get ctx() { return ctx; }, get band() { return band; } } };
 })();

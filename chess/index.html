@@ -66,10 +66,10 @@ html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
     <script src="../shared/pg-settings.js?v=7801d30502"></script>
-<script src="../shared/pg-music.js?v=1e75f35792"></script>
+<script src="../shared/pg-music.js?v=26ff737e5c"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-turn.js?v=611d1cdc34"></script>
-<script src="../shared/pg-sync.js?v=8402d004c2"></script>
+<script src="../shared/pg-sync.js?v=e59dbeae50"></script>
 <script src="../shared/pg-friends.js?v=1119fd9aea"></script>
 <script src="../shared/pg-ach.js?v=f4690a67f9"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
@@ -4821,7 +4821,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.25.0 · 28 декабря 2026';
+        const BUILD = '2.25.1 · 28 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; } });

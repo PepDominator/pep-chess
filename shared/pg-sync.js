@@ -217,9 +217,15 @@
   }
   function flush() { Object.keys(timers).forEach((k) => { clearTimeout(timers[k]); delete timers[k]; delete waiting[k]; if (uid && backend) pushKey(k); }); }      // страницу скрывают или закрывают: отправляем сразу, но тоже со сверкой. Не успеем — отметка останется, и запись уйдёт при следующем открытии
   const drop = () => { Object.keys(timers).forEach((k) => { clearTimeout(timers[k]); delete timers[k]; delete waiting[k]; }); };
-  // Итог, который подвели часы, а не игрок (круг закончился, пока страница была закрыта), датируем временем этого события: он не должен вытеснить то, что успели сыграть на другом устройстве
-  let asOfT = 0; function asOf(t, fn) { asOfT = t > 0 ? Math.min(t, Date.now()) : 0; try { return fn(); } finally { asOfT = 0; } }
-  function onLocalChange(k, prev) { const m = getMeta(), o = m[k] || {}, tick = (REG[k].slow || REG[k].own) && o.t && prev != null && getL(k) != null && noClock(prev) === noClock(getL(k)); m[k] = { t: tick ? o.t : Math.max(asOfT || Date.now(), (o.c || 0) + 1), c: o.c, d: 1 }; putMeta(m); schedule(k); }
+  // Итог, который подвели часы, а не игрок (круг закончился, пока страница была закрыта), — не ход: он лишь чуть новее записи, из которой получился.
+  // Поэтому всё, что успели сыграть на другом устройстве после неё, важнее
+  let quiet = false; function byClock(fn) { quiet = true; try { return fn(); } finally { quiet = false; } }
+  // Перед тем как подводить такой итог, спрашиваем облако (не дольше ms): вдруг игру уже продолжили на другом устройстве
+  async function fresh(k, ms) {
+    const till = Date.now() + ms; while (!uid && getL(UIDK) && navigator.onLine !== false && Date.now() < till) await new Promise((r) => setTimeout(r, 100));
+    if (uid && backend && navigator.onLine !== false) await Promise.race([pushKey(k), new Promise((r) => setTimeout(r, Math.max(0, till - Date.now())))]);
+  }
+  function onLocalChange(k, prev) { const m = getMeta(), o = m[k] || {}, tick = (REG[k].slow || REG[k].own) && o.t && prev != null && getL(k) != null && noClock(prev) === noClock(getL(k)); m[k] = { t: tick ? o.t : quiet && o.t ? Math.max(o.t, o.c || 0) + 1 : Math.max(Date.now(), (o.c || 0) + 1), c: o.c, d: 1 }; putMeta(m); schedule(k); }
 
   { const q = splitFive(getL('fiveSave')); if (q) { const m = getMeta(), t = (m.fiveSave || {}).t || 1; try { if (q.daily && getL('fiveDailySave') == null) { rawSet.call(ls, 'fiveDailySave', q.daily); m.fiveDailySave = { t }; } rawSet.call(ls, 'fiveSave', q.rest); m.fiveSave = { t }; if (q.mode && getL('fiveMode') == null) rawSet.call(ls, 'fiveMode', JSON.stringify(q.mode)); putMeta(m); } catch (e) {} } }
   // Любая запись в наши ключи localStorage в этой вкладке отправляется в облако
@@ -314,6 +320,6 @@
     const h = () => { if (!wrap.isConnected) { window.removeEventListener('pgsync-state', h); return; } paint(); }; window.addEventListener('pgsync-state', h); paint();
   }
 
-  window.PGSync = { get state() { return Object.assign({}, st); }, signIn, signOut: signOutNow, syncNow, mountRow, start, REG, follow, FOLLOW, asOf, five: { read: freeRun, put: putRun }, _merge: { history: mergeHistory, stats: mergeStats, ach: mergeAch, set: mergeSet }, _reconcile: reconcile };
+  window.PGSync = { get state() { return Object.assign({}, st); }, signIn, signOut: signOutNow, syncNow, mountRow, start, REG, follow, FOLLOW, byClock, fresh, five: { read: freeRun, put: putRun }, _merge: { history: mergeHistory, stats: mergeStats, ach: mergeAch, set: mergeSet }, _reconcile: reconcile };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 0)); else setTimeout(start, 0);
 })();
