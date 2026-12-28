@@ -44,7 +44,7 @@
     ['early', 'Общие', '🌅', 'Ранняя пташка', 'Завершите партию или головоломку между пятью и восемью утра', 1, (c) => Math.min(1, C(c, 'early'))],
     ['streak3', 'Общие', '✨', 'Три дня подряд', 'Решайте задание дня 3 дня подряд', 3, (c) => C(c, 'streak')],
     ['streak14', 'Общие', '⚡', 'Две недели подряд', 'Решайте задание дня 14 дней подряд', 14, (c) => C(c, 'streak')],
-    ['dailyset', 'Общие', '📆', 'Ежедневный набор', 'Решите три ежедневные головоломки в один и тот же день', 1, (c) => Math.min(1, C(c, 'dailyset'))],
+    ['dailyset', 'Общие', '📆', 'Ежедневный набор', 'Выполните задания дня в трёх разных играх за один день', 1, (c) => Math.min(1, C(c, 'dailyset'))],
     ['allfive', 'Общие', '🎰', 'Пять в одном', 'Сыграйте в шахматы и шашки, решите судоку, кроссворд и японский кроссворд', 5, (c) => (C(c, 'chP') > 0) + (C(c, 'drP') > 0) + (C(c, 'sd') > 0) + (C(c, 'cw') > 0) + (C(c, 'jp') > 0)],
     ['friend3', 'Общие', '👯', 'Компания', 'Добавьте трёх друзей', 3, (c) => C(c, 'friend')],
     ['challenge', 'Общие', '⚔️', 'Вызов брошен', 'Вызовите друга на партию', 1, (c) => Math.min(1, C(c, 'chal'))],
@@ -242,15 +242,16 @@
     max('done', (c.sd || 0) + (c.cw || 0) + (c.chP || 0) + (c.drP || 0) + (c.jp || 0) ? 1 : 0);
     // прошлые решённые задания дня уже были днями в игре: серия «дней подряд» не начинается с нуля
     [[sd, 4, 1], [cw, 8, 2], [jp, 16, 4], [J('wordsStats'), 64, 16], [J('codeStats'), 128, 32], [fv, 256, 64], [J('klondikeStats'), 512, 128], [J('spiderStats'), 1024, 256]].forEach(([st, gbit, qbit]) => { const res = st && st.daily && st.daily.results; if (res) Object.keys(res).forEach((k) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && (st !== fv || res[k] > 0)) { const day = s.d[k] = s.d[k] || { g: 0, t: 0, n: 0, q: 0, w: 0 }; day.g |= gbit; day.q |= qbit | 8; } }); });
+    if (Object.values(s.d).some((x) => { let n = 0; for (let b = (x.q | 0) & DAY_ANY; b; b &= b - 1) n++; return n >= 3; })) max('dailyset', 1);      // такой день уже был — награда не потеряется
     max('streak', dayRun(s)); write(s); return check();
   }
   // статистика или история пришла с другого устройства — пересчитываем то, что по ней считается
   let seedT = null; window.addEventListener('pgsync-applied', (e) => { if (/(Stats|History)$/.test((e.detail && e.detail.key) || '')) { clearTimeout(seedT); seedT = setTimeout(seed, 1500); } });
   const dayNum = () => { const t = new Date(); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
-  function dailySet(c) {          // судоку, кроссворд и картинка дня решены в один день
+  function dailySet(c) {          // задания дня решены в любых трёх играх из восьми за один день; неугаданное «Слово дня» не считается
     const J = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, d = new Date(), tk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const has = (k) => { const o = J(k); return !!(o && o.daily && o.daily.results && o.daily.results[tk] != null); };
-    if (['sudokuStats', 'crosswordStats', 'nonogramStats', 'wordsStats', 'codeStats'].filter(has).length >= 3 && dayNum() > (c.dailysetLast || 0)) { c.dailyset = (c.dailyset || 0) + 1; c.dailysetLast = dayNum(); }
+    const has = (k) => { const o = J(k); return !!(o && o.daily && o.daily.results && (k === 'fiveStats' ? o.daily.results[tk] > 0 : o.daily.results[tk] != null)); };
+    if (['sudokuStats', 'crosswordStats', 'nonogramStats', 'wordsStats', 'codeStats', 'fiveStats', 'klondikeStats', 'spiderStats'].filter(has).length >= 3 && dayNum() > (c.dailysetLast || 0)) { c.dailyset = (c.dailyset || 0) + 1; c.dailysetLast = dayNum(); }
   }
   // Записывает завершённую игру в «день активности»: какая игра, в какое время суток, выполнены ли задания дня
   function touchDay(s, game, d) {

@@ -18,11 +18,11 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=6c3f096bdd"></script>
-<script src="../shared/pg-music.js?v=77caee4dcf"></script>
+<script src="../shared/pg-settings.js?v=7801d30502"></script>
+<script src="../shared/pg-music.js?v=6e3aeb3d02"></script>
 <script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
-<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-ach.js?v=f4690a67f9"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -455,6 +455,13 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+<style>/* невысокое или узкое окно: все кнопки партии помещаются */
+@media (min-width:561px) and (max-height:760px) { .board { grid-template-columns:1fr 1fr; } html[data-game="sto"] .stage { padding:14px 16px; } .question { min-height:0; padding-bottom:10px; } .strikes { margin-top:10px; } }
+#stage .answer, .stage .answer { position:sticky; bottom:8px; z-index:3; }      /* в «Большой игре» поле ответа всегда на виду */
+@media (max-height:640px) { .timer { font-size:19px; margin-bottom:3px; } .blist, .bq { gap:4px; } .bq > div { padding:4px 9px; font-size:12.5px; line-height:1.2; } .bsum { margin-top:4px; font-size:15px; } .bsum b { font-size:19px; } }
+@media (max-height:640px) { .topbar { margin-bottom:6px; } html[data-game="sto"] .stage { padding:8px 12px 10px; border-radius:14px; } .question { min-height:0; font-size:17px; padding:0 4px 8px; } html[data-game="sto"] .question .qn { font-size:12px; margin-bottom:0; } .row { height:34px; } .row .front span { width:24px; height:24px; font-size:13px; } .row .back { font-size:14px; } .row .back em { padding:2px 6px; font-size:14px; } .board { gap:4px; } .strikes { margin:6px 0 0; min-height:26px; } .strikes i { width:26px; height:26px; font-size:16px; } .answer { margin-top:7px; } .answer input { padding:7px 12px; } .say { margin-top:5px; } .acts { margin-top:5px; } .acts button { padding:6px 14px; } }
+@media (max-width:560px) and (max-height:520px) { .board { grid-template-columns:1fr 1fr; } .row .back { font-size:12.5px; line-height:1.1; padding:0 6px; } }
+</style>
 </head>
 <body>
 
@@ -505,7 +512,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.24.0 · 28 декабря 2026';
+  const VERSION = 'Версия 2.24.1 · 28 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -521,7 +528,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     if (!G || G.mode !== 'full' || G.counted) return; const c = G.cur, B = G.big;
     store(LS.save, { v: 1, round: G.round, total: G.total, scores: G.scores, used: [...G.used], full: G.full, answers: G.answers,
       cur: c && !B ? { item: ref(c.item), open: [...c.open], strikes: c.strikes, pts: c.pts, done: c.done, full: !!c.full, said: [...(c.said || [])] } : null,
-      big: B ? { qs: B.qs.map(ref), pass: B.pass, k: B.k, ans: B.ans, sum: B.sum, passed: B.passed, run: !!B.timer, left: B.timer ? Math.max(0, B.end - Date.now()) : B.left || 0 } : null });
+      big: B ? { qs: B.qs.map(ref), pass: B.pass, k: B.k, ans: B.ans, sum: B.sum, passed: B.passed, run: !!B.timer, end: B.timer ? B.end : 0, left: B.timer ? Math.max(0, B.end - Date.now()) : B.left || 0 } : null });
   }
   function readSave() {
     const s = load(LS.save, null), num = (x) => Number.isFinite(x) && x >= 0; if (!s || s.v !== 1 || !num(s.total) || !num(s.full) || !num(s.answers) || !Array.isArray(s.scores) || !Array.isArray(s.used)) return null;
@@ -614,9 +621,12 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     $('rname').innerHTML = 'Большая игра<small>наберите 200 очков</small>';
     G.cur = null; if (old) {
       G.big = Object.assign({ passed: 0, left: 0 }, old, { timer: null }); const B = G.big; renderBig(); renderScore();
+      // часы круга не останавливаются, даже когда страница закрыта: остаток считаем от времени окончания, а не от сохранённых секунд
+      const live = B.run && B.end > 0; if (live) B.left = Math.max(0, Math.min(B.left, B.end - Date.now()));
       // круг шёл, и время вышло, пока игра была закрыта: заново его не начинаем, а подводим итог. Без отметки run (запись прежней версии) судим по начатым ответам
-      if (!(B.left > 0 && B.k < 5) && (B.run || B.pass === 1 || (!B.passed && B.k > 0))) { toast('Время круга вышло.', 3000); return endPass(); }
-      const mid = B.left > 0 && B.k < 5; $('big-hint').textContent = BIG[B.pass].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = B.passed ? `После первого круга: <b>${B.sum}</b>` : '';
+      if (!(B.left > 0 && B.k < 5) && (B.run || B.pass === 1 || (!B.passed && B.k > 0))) { toast('Время круга вышло, пока игра была закрыта.', 3500); return endPass(); }
+      const mid = B.left > 0 && B.k < 5; if (live && mid) { $('bsay').textContent = ''; bigPass(B.pass, true); return; }
+      $('big-hint').textContent = BIG[B.pass].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = B.passed ? `После первого круга: <b>${B.sum}</b>` : '';
       const p = mid ? B.pass : B.passed, sec = Math.ceil(B.left / 1000); $('bacts').innerHTML = `<button class="main" id="b-go">${mid ? `Продолжить круг: ${sec} ${PGPl(sec, 'секунда', 'секунды', 'секунд')}` : p ? 'Второй круг' : 'Начать первый круг'}</button>`; $('b-go').onclick = () => bigPass(p, mid); renderBig(); renderScore(); return;
     }
     G.big = { qs: Array.from({ length: 5 }, () => pick(0, G.used)), pass: 0, k: 0, ans: [[], []], sum: 0, timer: null, passed: 0, left: 0 }; save();

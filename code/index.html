@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=6c3f096bdd"></script>
-<script src="../shared/pg-music.js?v=77caee4dcf"></script>
+<script src="../shared/pg-settings.js?v=7801d30502"></script>
+<script src="../shared/pg-music.js?v=6e3aeb3d02"></script>
 <script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-daily.js?v=2834538ae5"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
-<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-ach.js?v=f4690a67f9"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -339,9 +339,9 @@ table.stats { width:100%; border-collapse:collapse; font-size:13.5px; } table.st
 #win { position:fixed; inset:0; background:rgba(30,34,28,.45); display:flex; align-items:center; justify-content:center; z-index:40; padding:12px; } #win .modal { padding:0 28px 22px; text-align:center; }
 #win .big-num { font-size:40px; font-weight:800; color:var(--navy); margin:6px 0; } #win .lines { font-size:14px; color:var(--muted); line-height:1.7; }
 #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2A2E24; color:#fff; padding:10px 16px; font-size:14px; z-index:60; opacity:0; transition:opacity .2s; pointer-events:none; max-width:calc(100vw - 30px); text-align:center; } #toast.show { opacity:1; }
-@media (max-width:900px) { .play { flex-direction:column; align-items:center; } .side { width:100%; max-width:560px; } }
+@media (max-width:640px), (max-width:900px) and (min-height:760px) { .play { flex-direction:column; align-items:center; } .side { width:100%; max-width:560px; } }
 @media (max-width:560px) { body { padding:8px; } #bwrap { padding:5px; } #kbd button { padding:9px 0; font-size:14px; } }
-@media (max-width:900px) { #kbdp { position:sticky; bottom:max(0px, env(safe-area-inset-bottom)); z-index:6; box-shadow:0 -8px 24px rgba(42,46,36,.12); } }
+@media (max-width:640px), (max-width:900px) and (min-height:760px) { #kbdp { position:sticky; bottom:max(0px, env(safe-area-inset-bottom)); z-index:6; box-shadow:0 -8px 24px rgba(42,46,36,.12); } }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #board .c.l b, :root:not([data-theme="light"]) #codes button b { color:#DCE3F2; } }
 :root[data-theme="dark"] #board .c.l b, :root[data-theme="dark"] #codes button b { color:#DCE3F2; }
 /*PGDARK-VARS*/
@@ -405,6 +405,13 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+<style>/* невысокое или узкое окно: все кнопки партии помещаются */
+@media (min-width:641px) and (max-width:900px) { .side { width:clamp(280px, 42vw, 330px); } .play { gap:12px; } }
+@media (pointer:fine) { #kbdp { position:static; box-shadow:none; } }
+@media (pointer:fine) and (max-height:700px) { .topbar { margin-bottom:6px; } .play { gap:8px; } .panel { padding:7px 10px; margin-bottom:6px; } .ph { margin-bottom:4px; } #kbd { margin-top:0; } #kbd button { padding:5px 0; } .tools button { padding:7px 6px; } #codes button { padding:1px 0; } #codes button b { font-size:14px; min-height:15px; } }
+@media (pointer:fine) and (max-height:700px) { #kbd button.wide { grid-column:span 1; font-size:0; } #kbd button.wide::before { content:'⌫'; font-size:15px; } }
+@media (pointer:fine) and (max-width:640px) and (max-height:700px) { #codes { grid-template-columns:repeat(auto-fill, minmax(27px, 1fr)); } #codes button small { font-size:9px; } .ph { margin-bottom:2px; } }
+</style>
 </head>
 <body>
 
@@ -444,7 +451,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.24.0 · 28 декабря 2026';
+  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.24.1 · 28 декабря 2026';
   const LS = { stats: 'codeStats', save: 'codeSave', daily: 'codeDailySave', prefs: 'codePrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -483,8 +490,10 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   const firstOpen = () => { for (let n = 1; n <= S.p.letters.length; n++) if (!S.ans[n]) return n; return 1; };
   // ---------- поле ----------
   function sizeBoard() {
-    const p = S.p, narrow = innerWidth <= 900, availW = Math.min(innerWidth - (narrow ? 26 : 380), 680), availH = innerHeight - (narrow ? 330 : 110);
-    const cs = Math.max(narrow ? 18 : 22, Math.min(44, Math.floor(Math.min(availW / p.cols, narrow ? availW / p.cols : availH / p.rows))));
+    const p = S.p, narrow = window.matchMedia('(max-width:640px), (max-width:900px) and (min-height:760px)').matches, side = document.querySelector('.side'), box = $('bwrap'), mouse = window.matchMedia('(pointer: fine)').matches;
+    const availW = Math.min(document.documentElement.clientWidth - (narrow ? 34 : side.offsetWidth + 60), 680), rest = narrow ? box.getBoundingClientRect().top + scrollY + side.offsetHeight + 40 : box.getBoundingClientRect().top + scrollY + 32, availH = innerHeight - (rest > 40 ? rest : narrow ? 330 : 110);
+    const byW = availW / p.cols, byH = availH / p.rows, cs = Math.floor(narrow && !mouse ? Math.max(18, Math.min(44, byW)) : Math.max(narrow ? Math.min(24, Math.max(18, byW)) : 20, Math.min(44, byW, byH)));
+    box.style.maxHeight = mouse ? Math.max(innerHeight < 520 ? 84 : 130, availH + 18) + 'px' : '';      // в окне на компьютере всё помещается без прокрутки страницы
     document.documentElement.style.setProperty('--cs', cs + 'px'); $('board').style.gridTemplateColumns = `repeat(${p.cols}, var(--cs))`;
   }
   function buildBoard() {

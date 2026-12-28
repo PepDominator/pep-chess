@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=6c3f096bdd"></script>
-<script src="../shared/pg-music.js?v=77caee4dcf"></script>
+<script src="../shared/pg-settings.js?v=7801d30502"></script>
+<script src="../shared/pg-music.js?v=6e3aeb3d02"></script>
 <script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-daily.js?v=2834538ae5"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
-<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-ach.js?v=f4690a67f9"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -137,6 +137,9 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+<style>/* невысокое или узкое окно: все кнопки партии помещаются */
+@media (max-height:560px) { header { padding-top:4px !important; padding-bottom:4px !important; } .modes { padding-top:2px; } .modes button { padding:4px 6px; } main { padding:4px 0; } #grid, .row { gap:4px; } #kb { gap:4px; padding:4px 6px; } }
+</style>
 </head>
 <body>
 <header>
@@ -154,7 +157,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <div class="free-bar hidden" id="free-bar"><button data-l="easy" type="button">Знакомые</button><button data-l="hard" type="button">Редкие</button><span id="free-run"></span><button id="free-next" type="button" class="hidden">Следующее слово</button></div>
 <main><div id="grid" aria-label="Поле: шесть попыток по пять букв"></div></main>
 <div id="kb" aria-label="Клавиатура"></div>
-<footer>Версия 2.24.0 · 28 декабря 2026</footer>
+<footer>Версия 2.24.1 · 28 декабря 2026</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="ov hidden" id="end-ov"><div class="card" id="end-card"></div></div>
 <script>
@@ -222,10 +225,11 @@ function build() {
     b.onclick = () => press(b.dataset.k); row.appendChild(b); } kb.appendChild(row); }
 }
 function resize() {
-  const vw = Math.min(innerWidth, 560), vh = innerHeight, keyh = Math.max(42, Math.min(58, Math.floor(vh * 0.068)));
-  const free = vh - 64 - 52 - 3 * keyh - 40 - 18 - 30 - (mode === 'free' ? 40 : 0);           // шапка, вкладки, клавиатура, отступы
-  const tile = Math.max(mode === 'free' ? 30 : 36, Math.min(64, Math.floor((free - 5 * 6) / 6), Math.floor((vw - 48 - 4 * 6) / 5)));
-  document.documentElement.style.setProperty('--tile', tile + 'px'); document.documentElement.style.setProperty('--keyh', keyh + 'px');
+  const vw = Math.min(document.documentElement.clientWidth, 560), vh = innerHeight, keyh = Math.max(window.matchMedia('(pointer: coarse)').matches ? 42 : 30, Math.min(58, Math.floor(vh * 0.068)));
+  document.documentElement.style.setProperty('--keyh', keyh + 'px');
+  const box = document.querySelector('main'), more = [...box.children].reduce((n, e) => n + (e.id === 'grid' ? 0 : e.offsetHeight), 0), free = box.clientHeight - 18 - more;      // сколько места осталось между вкладками и клавиатурой
+  const tile = Math.max(20, Math.min(64, Math.floor((free - 5 * 6) / 6), Math.floor((vw - 48 - 4 * 6) / 5)));
+  document.documentElement.style.setProperty('--tile', tile + 'px');
 }
 addEventListener('resize', resize);
 /* ---------- отрисовка ---------- */

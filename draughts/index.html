@@ -74,13 +74,13 @@ html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <script>window.PG_DRAUGHTS = true;</script>
-<script src="../shared/pg-settings.js?v=6c3f096bdd"></script>
-<script src="../shared/pg-music.js?v=77caee4dcf"></script>
+<script src="../shared/pg-settings.js?v=7801d30502"></script>
+<script src="../shared/pg-music.js?v=6e3aeb3d02"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-turn.js?v=611d1cdc34"></script>
 <script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-friends.js?v=1119fd9aea"></script>
-<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-ach.js?v=f4690a67f9"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -284,6 +284,19 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+<style>/* невысокое или узкое окно: все кнопки партии помещаются */
+@media (max-width:760px) {
+  #game { --bw:max(calc(var(--cell) * var(--n,10)), min(calc(100vw - 24px), 340px)); width:var(--bw); margin:0 auto; }
+  html[data-game="draughts"] #side > *, html[data-game="draughts"] #side > #name-top, html[data-game="draughts"] #side > #clock-top { flex-basis:var(--bw); max-width:var(--bw); }
+  html[data-game="draughts"] #side > :is(#name-bottom, #clock-bottom) { flex-basis:calc(var(--bw) / 2); max-width:calc(var(--bw) / 2); }
+}
+@media (max-width:760px) { #side:has(> #post:not(.hidden)) > #actions { display:none; } }
+@media (max-height:640px) { #post { padding:6px 12px; } #post .res { font-size:16px; } #post .rt { margin-bottom:5px; } #post button { padding:7px; margin-bottom:4px; } }
+@media (max-width:760px) and (max-height:560px) {
+  #side > :is(.player, .clock) { min-height:36px; padding-top:2px !important; padding-bottom:2px !important; } #side > .clock { font-size:24px; } #exit-btn { padding-top:4px; padding-bottom:4px; }
+  html[data-game="draughts"] #side > #name-top { min-height:0; } #side > #status { padding-top:3px; padding-bottom:3px; } #side > #actions { padding-top:2px; padding-bottom:2px; } #side > #actions button { padding-top:4px; padding-bottom:4px; }
+}
+</style>
 </head>
 <body>
 <div id="boot-loader">Загрузка партии…</div>
@@ -1021,7 +1034,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.24.0 · 28 декабря 2026';
+const BUILD = '2.24.1 · 28 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.
@@ -1145,13 +1158,13 @@ const other = (c) => (c === 'w' ? 'b' : 'w');
 const lastBoard = () => positions[positions.length - 1];
 
 function resize() {
-  const stacked = window.innerWidth <= 760;
-  const availW = stacked ? window.innerWidth - 24 : window.innerWidth - 24 - 320;
+  const touch = window.matchMedia('(pointer: coarse)').matches, stacked = window.matchMedia('(max-width: 760px)').matches, winW = document.documentElement.clientWidth || window.innerWidth, post = $('post'), extra = !touch && post && !post.classList.contains('hidden') ? Math.max(0, post.offsetHeight - 50) : 0;
+  const availW = stacked ? winW - 24 : winW - 24 - 320;
   const availH = window.innerHeight - 24;
-  const cell = Math.max(stacked ? 24 : 32, Math.floor(Math.min(availW / N, stacked ? availW / N : availH / N, N === 8 ? 80 : 84)));
+  const cell = Math.max(stacked ? 20 : 32, Math.floor(Math.min(availW / N, (stacked ? Math.max(window.innerHeight - (window.innerHeight <= 560 ? 236 : 262) - extra, touch ? availW * 0.86 : 0) : availH) / N, N === 8 ? 80 : 84)));      // в узком окне оставляем место часам и кнопкам под доской
   document.documentElement.style.setProperty('--cell', cell + 'px');
 }
-window.addEventListener('resize', resize); resize();
+window.addEventListener('resize', resize); resize(); if (window.MutationObserver && $('post')) new MutationObserver(resize).observe($('post'), { attributes: true, attributeFilter: ['class'], childList: true });      // партия закончилась — под доской появились результат и «Реванш»
 
 /* ================= доска ================= */
 function buildBoard() {

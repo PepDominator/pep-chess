@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=6c3f096bdd"></script>
-<script src="../shared/pg-music.js?v=77caee4dcf"></script>
+<script src="../shared/pg-settings.js?v=7801d30502"></script>
+<script src="../shared/pg-music.js?v=6e3aeb3d02"></script>
 <script src="../shared/pg-sync.js?v=69d11f2fe6"></script>
 <script src="../shared/pg-daily.js?v=2834538ae5"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
-<script src="../shared/pg-ach.js?v=fda2d5012e"></script>
+<script src="../shared/pg-ach.js?v=f4690a67f9"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -253,7 +253,7 @@ table.stats { width:100%; border-collapse:collapse; font-size:13.5px; } table.st
 #win { position:fixed; inset:0; background:rgba(30,34,28,.45); display:flex; align-items:center; justify-content:center; z-index:40; padding:12px; } #win .modal { padding:0 28px 22px; text-align:center; }
 #win .big-num { font-size:40px; font-weight:800; color:var(--navy); margin:6px 0; } #win .lines { font-size:14px; color:var(--muted); line-height:1.7; }
 #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2A2E24; color:#fff; padding:10px 16px; font-size:14px; z-index:60; opacity:0; transition:opacity .2s; pointer-events:none; } #toast.show { opacity:1; }
-@media (max-width:860px) { .play { flex-direction:column; align-items:center; } .side { width:100%; max-width:560px; } }
+@media (max-width:640px), (max-width:860px) and (min-height:760px) { .play { flex-direction:column; align-items:center; } .side { width:100%; max-width:560px; } }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #board .c:not(.own) { color:#DCE3F2; } }
 :root[data-theme="dark"] #board .c:not(.own) { color:#DCE3F2; }
 @media (max-width:560px) { body { padding:8px; } #bwrap { padding:5px; } #caps, #fl { inset:5px; } #wlist { font-size:13px; } }
@@ -310,6 +310,10 @@ table.stats td { border-bottom-color:var(--border); }
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/pg-theme.css?v=fc84342789">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+<style>/* невысокое или узкое окно: все кнопки партии помещаются */
+@media (min-width:641px) and (max-width:860px) { .side { width:clamp(230px, 36vw, 290px); } .play { gap:12px; } }
+@media (pointer:fine) and (max-height:700px) { .topbar { margin-bottom:6px; } .play { gap:8px; } .panel { padding:8px 12px; } #wlist { overflow-y:auto; } }
+</style>
 </head>
 <body>
 
@@ -365,7 +369,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.24.0 · 28 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.24.1 · 28 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -421,10 +425,12 @@ table.stats td { border-bottom-color:var(--border); }
   }
   // ---------- поле ----------
   function sizeBoard() {
-    const p = S.p, narrow = innerWidth <= 860, availW = Math.min(innerWidth - (narrow ? 26 : 340), 640), availH = innerHeight - (narrow ? 260 : 110);
+    const p = S.p, narrow = window.matchMedia('(max-width:640px), (max-width:860px) and (min-height:760px)').matches, mouse = window.matchMedia('(pointer: fine)').matches, winW = document.documentElement.clientWidth, availW = Math.min(winW - (narrow ? 26 : (document.querySelector('.side').offsetWidth || 290) + 50), 640), availH = innerHeight - (narrow ? 260 : 110);
     const cs = Math.max(17, Math.min(S.mode === 'fil' ? 64 : 46, Math.floor(Math.min(availW / p.C, availH / p.R))));
     document.documentElement.style.setProperty('--cs', cs + 'px'); $('board').style.gridTemplateColumns = `repeat(${p.C}, var(--cs))`; return cs;
   }
+  // на компьютере длинный список слов прокручивается внутри рамки, а «Подсказка» и «Сдаться» остаются на экране
+  function fitList() { const l = $('wlist'); l.style.maxHeight = ''; if (!window.matchMedia('(pointer: fine)').matches || !l.offsetHeight) return; const r = l.getBoundingClientRect(), side = document.querySelector('.side').getBoundingClientRect(), h = innerHeight - r.top - scrollY - (side.bottom - r.bottom) - 14; if (l.scrollHeight > h + 1) { l.style.maxHeight = Math.max(46, h) + 'px'; l.style.overflowY = 'auto'; } }
   function buildBoard() { sizeBoard(); $('board').innerHTML = S.p.grid.map((ch, i) => `<div class="c" data-i="${i}">${ch}</div>`).join(''); }
   const csNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cs'));
   function render() {
@@ -432,7 +438,7 @@ table.stats td { border-bottom-color:var(--border); }
     $('count').textContent = `${S.found.length} из ${p.words.length}`;
     $('ph-t').textContent = S.list || all ? 'Найдите слова' : 'Найденные слова';
     const show = S.list || all ? p.words.map((x, k) => [x, k]) : S.found.map((k) => [p.words[k], k]);
-    $('wlist').innerHTML = show.length ? show.map(([x, k]) => `<span class="${fset.has(k) ? 'f' : ''}">${x.w}</span>`).join('') : '<span style="color:var(--k-mu);font-weight:500">Список скрыт — ищите слова сами</span>';
+    $('wlist').innerHTML = show.length ? show.map(([x, k]) => `<span class="${fset.has(k) ? 'f' : ''}">${x.w}</span>`).join('') : '<span style="color:var(--k-mu);font-weight:500">Список скрыт — ищите слова сами</span>'; fitList();
     const ch = $('board').children;
     if (S.mode === 'fil') {
       for (const el of ch) { el.classList.remove('own'); el.style.background = ''; el.style.color = ''; }
