@@ -10,11 +10,11 @@
     pgSettings: { m: 'lww' }, draughtsSettings: { m: 'lww' }, draughtsNickname: { m: 'lww' }, chessNickname: { m: 'lww' },
     sudokuPrefs: { m: 'lww' }, sudokuLevel: { m: 'lww' }, crosswordPrefs: { m: 'lww' },
     sudokuSave: { m: 'lww', slow: true }, crosswordSave: { m: 'lww', slow: true }, crosswordWeekSave: { m: 'lww', slow: true },
-    sudokuStats: { m: 'stats' }, crosswordStats: { m: 'stats' },
+    sudokuVarSave: { m: 'lww', slow: true }, sudokuStats: { m: 'stats' }, crosswordStats: { m: 'stats' },
     nonogramPrefs: { m: 'lww' }, nonogramSave: { m: 'lww', slow: true }, nonogramStats: { m: 'stats' }, nonogramSeen: { m: 'set' },      // решённые рисунки: списки объединяются
     stoStats: { m: 'stats' }, stoSave: { m: 'lww', slow: true, own: true },
     codeStats: { m: 'stats' }, codePrefs: { m: 'lww' }, codeSave: { m: 'lww', slow: true },
-    fiveStats: { m: 'stats' }, fiveSave: { m: 'lww', slow: true }, fiveDailySave: { m: 'lww', slow: true },      // «Пять букв»: статистика, игра без ограничений и — отдельно — слово дня
+    fivePrefs: { m: 'lww' }, fiveStats: { m: 'stats' }, fiveSave: { m: 'lww', slow: true }, fiveDailySave: { m: 'lww', slow: true },      // «Пять букв»: статистика, игра без ограничений и — отдельно — слово дня
     klondikeStats: { m: 'stats' }, klondikePrefs: { m: 'lww' }, klondikeSave: { m: 'lww', slow: true }, spiderStats: { m: 'stats' }, spiderPrefs: { m: 'lww' }, spiderSave: { m: 'lww', slow: true },      // пасьянсы
     wordsStats: { m: 'stats' }, wordsPrefs: { m: 'lww' }, wordsSave: { m: 'lww', slow: true },
     sudokuDailySave: { m: 'lww', slow: true }, crosswordDailySave: { m: 'lww', slow: true }, nonogramDailySave: { m: 'lww', slow: true }, codeDailySave: { m: 'lww', slow: true }, wordsDailySave: { m: 'lww', slow: true }, klondikeDailySave: { m: 'lww', slow: true }, spiderDailySave: { m: 'lww', slow: true },      // начатые задания дня — отдельно от обычных партий
@@ -143,7 +143,7 @@
     g.ans = ans; g.sum = ans[0].concat(ans[1]).reduce((m, r) => m + ((r && r.pts) || 0), 0); return JSON.stringify(o);
   }
   // Счётчики достижений складываются так же, как статистика. Исключения: рекорды и отметки (берём большее) и счётчики, которые игра сама пересчитывает по статистике и истории партий
-  const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek|fv|fvwin|fv2|fvd_.*|pz\w*)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
+  const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek|fv|fvwin|fv2|fvd_.*|pz\w*|sdk_\w|klch|spch)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
   function mergeAch(a, b, base) {
     const A = parse(a) || {}, B = parse(b) || {}, Z = base == null ? undefined : parse(base) || {}, u = {}, c = {};
     // одно и то же слово дня, решённое на двух устройствах без связи, — одна законченная игра (отметки fvd_дата)

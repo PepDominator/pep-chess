@@ -159,6 +159,7 @@
         ${s.music && !(window.PGMusic && window.PGMusic.soft === false) ? `<label class="pg-row pg-vol"><span>Громкость музыки</span><input type="range" min="5" max="100" value="${Math.round(s.musicVol * 100)}"></label>` : ''}
         ${noBoard ? '' : `<div class="pg-row"><div><b>Подтверждать ход</b><span class="d">После хода появляется кнопка «Подтвердить» — удобно на телефоне, чтобы не ходить случайно</span></div>${sw('confirm')}</div>
         <div class="pg-row"><div><b>Чат в партии</b><span class="d">Кнопка чата и сообщения соперника в онлайн-партиях. Выключите, если не хотите видеть сообщения</span></div>${sw('chat')}</div>`}
+        <div id="pg-game-row"></div>
         <div id="pg-sync-row"></div>
         <div id="pg-bak-row"></div>
         ${noBoard ? '' : `<div class="pg-row"><div><b>Показывать мои партии другим</b><span class="d">Ваши онлайн-партии (когда оба игрока вошли через Google и согласны) видны в профиле и в списке «Идущие партии». Действует на новые партии</span></div>${sw('showGames')}</div>`}
@@ -168,15 +169,15 @@
         <div class="pg-themes">${Object.entries(THEMES).map(([k, t]) => `<button class="pg-th ${s.board === k ? 'on' : ''}" data-b="${k}"><i style="background:linear-gradient(135deg,${t.l} 50%,${t.d} 50%)"></i>${t.n}</button>`).join('')}</div>`}
         <button class="pg-close">Готово</button></div>`;
       window.PGS.mountThemeRow(ov.querySelector('#pg-theme-row')); window.PGS.install.mountRow(ov.querySelector('#pg-install-row'));
-      if (window.PGSync) window.PGSync.mountRow(ov.querySelector('#pg-sync-row')); if (window.PGHome) window.PGHome.row(ov.querySelector('#pg-bak-row'));
-      ov.querySelectorAll('.pg-sw').forEach((b) => { b.onclick = () => { const k = b.dataset.k; set({ [k]: !get()[k] }); paint(); }; });
+      if (window.PGGameRow) window.PGGameRow(ov.querySelector('#pg-game-row')); if (window.PGSync) window.PGSync.mountRow(ov.querySelector('#pg-sync-row')); if (window.PGHome) window.PGHome.row(ov.querySelector('#pg-bak-row'));
+      ov.querySelectorAll('.pg-sw[data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; set({ [k]: !get()[k] }); paint(); }; });
       const mv = ov.querySelector('.pg-vol input'); if (mv) mv.oninput = () => set({ musicVol: mv.value / 100 });
       ov.querySelectorAll('.pg-th').forEach((b) => { b.onclick = () => { set({ board: b.dataset.b }); paint(); }; });
       const hideRow = ov.querySelector('#pg-hide-row'); if (hideRow && typeof window.pgHideMine === 'function') { hideRow.style.display = 'flex'; ov.querySelector('#pg-hide-btn').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = '…'; try { const n = await window.pgHideMine(); b.textContent = n ? 'Скрыто: ' + n : 'Нечего скрывать'; } catch (err) { console.error(err); b.textContent = 'Не удалось'; } }; }
       ov.querySelector('.pg-close').onclick = close;
     }
     // громкость или переключатель изменили в другом месте (меню игры, другая вкладка, синхронизация) — показываем как есть
-    function follow(e) { if (e.type === 'storage' && e.key !== KEY) return; const s = get(), mv = ov.querySelector('.pg-vol input'); if (!!mv !== !!(s.music && !(window.PGMusic && window.PGMusic.soft === false))) { paint(); return; } const n = String(Math.round(s.musicVol * 100)); if (mv && mv.value !== n) mv.value = n; ov.querySelectorAll('.pg-sw').forEach((b) => { b.classList.toggle('on', !!s[b.dataset.k]); b.setAttribute('aria-checked', String(!!s[b.dataset.k])); }); musLive(); }
+    function follow(e) { if (e.type === 'storage' && e.key !== KEY) return; const s = get(), mv = ov.querySelector('.pg-vol input'); if (!!mv !== !!(s.music && !(window.PGMusic && window.PGMusic.soft === false))) { paint(); return; } const n = String(Math.round(s.musicVol * 100)); if (mv && mv.value !== n) mv.value = n; ov.querySelectorAll('.pg-sw[data-k]').forEach((b) => { b.classList.toggle('on', !!s[b.dataset.k]); b.setAttribute('aria-checked', String(!!s[b.dataset.k])); }); musLive(); }
     window.addEventListener('pgm-change', musLive); window.addEventListener('pgs-change', follow); window.addEventListener('storage', follow);
     function close() { ov.remove(); window.removeEventListener('pgm-change', musLive); document.removeEventListener('keydown', onKey); window.removeEventListener('pgs-change', follow); window.removeEventListener('storage', follow); }
     function onKey(e) { if (e.key === 'Escape') close(); }
@@ -315,9 +316,10 @@ window.pgInitAppCheck = function (app) {
     if (g === 'nonogram') { let n = 0; for (const c of s.cells) if (c !== '0') n++; return n > (s.givens || []).length; } } catch (e) {} return true; };
   // Последние шаги «отменить / вернуть» хранятся вместе с игрой: их можно отменить и после перезапуска. Размер ограничен, чтобы сохранение оставалось небольшим
   window.PGHist = { cut(list, size, max) { const out = []; let n = 0; for (let i = list.length - 1; i >= 0 && out.length < 100; i--) { n += size(list[i]); if (n > max) break; out.unshift(list[i]); } return out; }, ok: (list, good) => (Array.isArray(list) && list.every((x) => { try { return good(x); } catch (e) { return false; } }) ? list : []) };
-  window.PGUnfinished = (g) => { try { const s = JSON.parse(localStorage.getItem(SAVE[g]) || 'null'); return !!s && !s.done && window.PGDirty(g, s); } catch (e) { return false; } };
+  const keyFor = (g) => (window.PGSlot && window.PGSlot(g)) || SAVE[g];      // у судоку для особых видов своё сохранение
+  window.PGUnfinished = (g) => { try { const s = JSON.parse(localStorage.getItem(keyFor(g)) || 'null'); return !!s && !s.done && window.PGDirty(g, s); } catch (e) { return false; } };
   // начать обычную партию, но сначала спросить, если она сотрёт незаконченную
-  window.PGFresh = (g, go) => { if (!window.PGUnfinished(g)) return go(); let s = null; try { s = JSON.parse(localStorage.getItem(SAVE[g])); } catch (e) {} window.PGAsk('Начать новую игру?', s && s.mode === 'line' ? 'Начатый поиск слов ещё не закончен. Новый займёт его место.' : BUSY[g], 'Начать', go); };
+  window.PGFresh = (g, go) => { if (!window.PGUnfinished(g)) return go(); let s = null; try { s = JSON.parse(localStorage.getItem(keyFor(g))); } catch (e) {} window.PGAsk('Начать новую игру?', s && s.mode === 'line' ? 'Начатый поиск слов ещё не закончен. Новый займёт его место.' : BUSY[g], 'Начать', go); };
   // число и слово к нему: 1 ход, 2 хода, 5 ходов
   window.PGPl = (n, a, b, c) => { const x = Math.abs(n) % 100, y = x % 10; return y === 1 && x !== 11 ? a : y >= 2 && y <= 4 && (x < 12 || x > 14) ? b : c; };
   // «Новая игра» и «Задание дня» не стирают начатую партию молча; начатое задание дня продолжается с того же места
@@ -329,7 +331,7 @@ window.pgInitAppCheck = function (app) {
   // Ссылка «Продолжить» с главной: ?continue=ключ сохранения — сразу открываем эту игру теми же кнопками, что и в меню
   (() => {
     const m = /[?&]continue=(\w+)/.exec(location.search); if (!m) return; const k = m[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    const ids = /WeekSave$/.test(k) ? ['old-week-btn', 'week-btn'] : k === 'fiveDailySave' ? ['m-daily'] : k === 'fiveSave' ? ['m-free'] : /DailySave$/.test(k) ? ['old-daily-btn', 'daily-btn'] : ['resume-btn'], shown = (e) => e && !e.disabled && e.getClientRects().length > 0; let n = 0;
+    const ids = /VarSave$/.test(k) ? ['var-btn'] : /WeekSave$/.test(k) ? ['old-week-btn', 'week-btn'] : k === 'fiveDailySave' ? ['m-daily'] : k === 'fiveSave' ? ['m-free'] : /DailySave$/.test(k) ? ['old-daily-btn', 'daily-btn'] : ['resume-btn'], shown = (e) => e && !e.disabled && e.getClientRects().length > 0; let n = 0;
     const go = () => { if (localStorage.getItem(k) === null) return; const b = ids.map((i) => document.getElementById(i)).find(shown); if (b && b.onclick !== null || (b && b.getAttribute('onclick'))) { b.click(); return; } if (n++ < 60) setTimeout(go, 100); }; const run = () => setTimeout(go, 60); if (document.readyState === 'complete') run(); else window.addEventListener('load', run);
   })();
   // выбор из двух равных вариантов: закрыть, не ответив, нельзя
@@ -340,7 +342,7 @@ window.pgInitAppCheck = function (app) {
   let pass = false;
   document.addEventListener('click', (e) => {
     const g = document.documentElement.dataset.game, b = e.target.closest && e.target.closest('#new-btn'); if (pass || !b || !SAVE[g] || g === 'klondike' || g === 'spider') return;
-    const rc = document.getElementById('resume-card'); if (!rc || rc.classList.contains('hidden') || !window.PGUnfinished(g)) return;
+    const rc = document.getElementById('resume-card'); if (!rc || (!window.PGSlot && rc.classList.contains('hidden')) || !window.PGUnfinished(g)) return;
     e.preventDefault(); e.stopPropagation(); window.PGFresh(g, () => { pass = true; b.click(); pass = false; });
   }, true);
   // страница открыта со вчера: меню обновляем, чтобы задание дня было сегодняшним

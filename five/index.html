@@ -18,13 +18,13 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=960d61b50f"></script>
+<script src="../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=4ed07b41ea"></script>
+<script src="../shared/pg-sync.js?v=3f4a047377"></script>
 <script src="../shared/pg-daily.js?v=81171c70bb"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=3bfa091a9e"></script>
-<script src="../shared/pg-rules.js?v=8850813bd5"></script>
+<script src="../shared/pg-ach.js?v=87038447a9"></script>
+<script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
@@ -40,7 +40,7 @@ header { width:100%; max-width:560px; display:flex; align-items:center; gap:8px;
 header a.back { color:var(--muted); text-decoration:none; font-size:13.5px; white-space:nowrap; }
 header h1 { flex:1; text-align:center; margin:0; font:700 26px Geologica,system-ui,sans-serif; letter-spacing:.01em; }
 .ibtn { border:1px solid var(--border); background:var(--panel); color:var(--text); width:36px; height:36px; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-.modes { display:flex; gap:6px; width:100%; max-width:380px; padding:6px 12px 0; }
+.modes { display:flex; gap:6px; width:100%; max-width:480px; padding:6px 12px 0; }
 .modes button { flex:1; border:1px solid var(--border); background:var(--panel); padding:8px 6px; font:700 13px Geologica,system-ui,sans-serif; color:var(--text); cursor:pointer; }
 .modes button.on { background:var(--green); color:#fff; border-color:var(--green); }
 .modes button small { display:block; font-weight:500; font-size:11px; opacity:.8; }
@@ -139,6 +139,10 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 <style>/* невысокое или узкое окно: все кнопки партии помещаются */
 @media (max-height:560px) { header { padding-top:4px !important; padding-bottom:4px !important; } .modes { padding-top:2px; } .modes button { padding:4px 6px; } main { padding:4px 0; } #grid, .row { gap:4px; } #kb { gap:4px; padding:4px 6px; } }
+.modes { grid-template-columns:repeat(3,minmax(0,1fr)); } .modes button { min-width:0; } @media (max-width:420px) { .modes button { font-size:13px; padding-left:3px; padding-right:3px; } .modes button small { font-size:10.5px; } }
+.run-bar button small { display:block; font-size:11px; font-weight:400; } .run-bar span b { font-weight:700; } #run-x { margin-left:auto; }
+.mean { margin:0 0 12px; font-size:14.5px; line-height:1.4; } .mean:empty { display:none; } .vs { font-size:19px; font-weight:700; margin:0 0 10px; } .ana { text-align:left; margin:0 0 14px; font-size:14px; } .ana summary { cursor:pointer; font-weight:600; padding:4px 0; } .ana div { display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-top:1px solid var(--k-line); } .ana b { text-transform:uppercase; letter-spacing:.06em; } .ana span { color:var(--k-mu); text-align:right; }
+.rl { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 16px; } .rl span { display:flex; align-items:center; gap:7px; padding:6px 9px; border-radius:9px; background:var(--k-surf); font-size:14px; } .rl i { font-style:normal; font-weight:700; color:var(--hit); } .rl .x i { color:var(--k-rt); }
 </style>
 </head>
 <body>
@@ -152,12 +156,14 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 </header>
 <div class="modes" role="tablist">
   <button id="m-daily" class="on" role="tab">Слово дня<small id="daily-sub">одно для всех</small></button>
-  <button id="m-free" role="tab">Без ограничений<small>сколько угодно слов</small></button>
+  <button id="m-free" role="tab">Без ограничений<small>сколько угодно</small></button>
+  <button id="m-run" role="tab">Испытания<small>марафон и время</small></button>
 </div>
+<div class="free-bar run-bar hidden" id="run-bar"></div>
 <div class="free-bar hidden" id="free-bar"><button data-l="easy" type="button">Знакомые</button><button data-l="hard" type="button">Редкие</button><span id="free-run"></span><button id="free-next" type="button" class="hidden">Следующее слово</button></div>
 <main><div id="grid" aria-label="Поле: шесть попыток по пять букв"></div></main>
 <div id="kb" aria-label="Клавиатура"></div>
-<footer>Версия 2.28.0 · 28 декабря 2026</footer>
+<footer>Версия 2.29.0 · 28 декабря 2026</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="ov hidden" id="end-ov"><div class="card" id="end-card"></div></div>
 <script>
@@ -192,6 +198,38 @@ function score(guess, ans) {
 }
 const CLS = ['miss', 'near', 'hit'];
 let stats = load('fiveStats', null) || { played: 0, wins: 0, dist: [0, 0, 0, 0, 0, 0], daily: { results: {}, streak: 0, best: 0, last: null } };
+// ---------- сложный режим, испытания, слово для друга ----------
+const five2 = () => load('fivePrefs', {}) || {}, ALL = [...new Set(EASY.concat(HARD))], side = () => mode === 'run' || mode === 'duel';
+// сложный режим: открытые буквы обязательны в следующих попытках
+function hardMiss(w, g) {
+  for (const p of g.guesses) { const s = score(p, g.answer); for (let i = 0; i < LEN; i++) if (s[i] === 2 && w[i] !== p[i]) return `Сложный режим: на ${i + 1}-м месте должна быть «${p[i].toUpperCase()}»`; const need = {}; for (let i = 0; i < LEN; i++) if (s[i]) need[p[i]] = (need[p[i]] || 0) + 1; for (const ch in need) if ([...w].filter((x) => x === ch).length < need[ch]) return `Сложный режим: используйте букву «${ch.toUpperCase()}»`; } return '';
+}
+const RUNS = { m5: ['5 слов', 5], m10: ['10 слов', 10], t5: ['5 минут', 0] }; let R = null, runT = 0;
+const okRun = (r) => r && RUNS[r.kind] && okGame(r.G) && Number.isFinite(r.tries) && Array.isArray(r.log);
+function pickWord() { const seen = new Set((Array.isArray(save.recent) ? save.recent : []).concat(R ? R.log.map((x) => x[0]) : [])), td = dailyWord(todayKey()), list = save.lv === 'hard' ? HARD : EASY; let a = list[0]; for (let t = 0; t < 400; t++) { a = list[Math.floor(Math.random() * list.length)]; if (a !== td && !seen.has(a)) break; } return a; }
+const blank = () => ({ answer: '-----', guesses: [], done: true, counted: true, idle: true }), fmtT = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); };
+function runStart(kind) { R = { kind, tries: 0, won: 0, log: [], end: kind === 't5' ? Date.now() + 300000 : 0, G: { answer: pickWord(), guesses: [], done: false, win: false } }; G = R.G; cur = ''; store('fiveRun', R); resize(); render(); }
+function runNext() {      // слово закончилось: записываем и сразу даём следующее
+  const g = R.G; if (g.counted) return; g.counted = true; R.tries += g.win ? g.guesses.length : ROWS + 1; if (g.win) R.won++; R.log.push([g.answer, g.win ? g.guesses.length : 0]); store('fiveRun', R); render(); if (!g.win) toast('Это было слово «' + g.answer.toUpperCase() + '»', 2600); else sfx('win');
+  const r = R; if (RUNS[R.kind][1] && R.log.length >= RUNS[R.kind][1]) { setTimeout(() => { if (R === r) runEnd(); }, 1100); return; } setTimeout(() => { if (R !== r || mode !== 'run' || !g.counted || R.G !== g) return; if (R.end && Date.now() >= R.end) return runEnd(); R.G = G = { answer: pickWord(), guesses: [], done: false, win: false }; cur = ''; store('fiveRun', R); render(); }, g.win ? 1000 : 1900);
+}
+function runEnd() {
+  const r = R; if (!r) return; R = null; localStorage.removeItem('fiveRun'); G = blank(); cur = ''; stats = load('fiveStats', stats); const c = stats.chal = Object.assign({ best: {}, t5: {} }, stats.chal), time = r.kind === 't5', res = time ? r.won : r.tries, was = time ? c.t5.top : c.best[r.kind], rec = time ? res > (was || 0) : was == null || res < was; if (rec) { if (time) c.t5.top = res; else c.best[r.kind] = res; } store('fiveStats', stats); render();
+  const e = $('end-card'); e.innerHTML = `<h2>${time ? 'Время вышло!' : 'Марафон пройден!'}</h2><div class="word" style="letter-spacing:0;text-transform:none">${time ? `${res} ${PGPl(res, 'слово', 'слова', 'слов')}` : `${res} ${PGPl(res, 'попытка', 'попытки', 'попыток')}`}</div><div class="sub">${time ? 'угадано за 5 минут' : `угадано ${r.won} из ${r.log.length}. Чем меньше попыток, тем лучше; неугаданное слово — 7`}${rec ? ' · <b>новый рекорд!</b>' : was != null ? ` · рекорд: ${was}` : ''}</div><div class="rl">${r.log.map(([w, n]) => `<span class="${n ? '' : 'x'}">${w}<i>${n || '✕'}</i></span>`).join('')}</div><div class="btns"><button class="big" id="e-more">Ещё раз</button><button class="big light" id="e-close">Закрыть</button></div>`; $('end-ov').classList.remove('hidden'); $('e-close').onclick = closeEnd; $('e-more').onclick = () => { $('end-ov').classList.add('hidden'); runStart(r.kind); };
+}
+function paintRun() {
+  const b = $('run-bar'); b.classList.toggle('hidden', !side()); if (!side()) return; if (mode === 'duel') { b.innerHTML = '<span>Слово загадал друг</span>'; return; }
+  if (!R) { const c = stats.chal || {}, best = (k) => (k === 't5' ? (c.t5 || {}).top : (c.best || {})[k]); b.innerHTML = '<span style="margin:0">Выберите:</span>' + Object.keys(RUNS).map((k) => `<button type="button" data-r="${k}">${RUNS[k][0]}${best(k) != null ? `<small>рекорд ${best(k)}</small>` : ''}</button>`).join(''); b.querySelectorAll('button').forEach((x) => { x.onclick = () => { x.blur(); runStart(x.dataset.r); }; }); return; }
+  const n = RUNS[R.kind][1]; b.innerHTML = `<span>${n ? `Слово <b>${Math.min(n, R.log.length + (R.G.counted ? 0 : 1))}</b> из ${n} · попыток: <b>${R.tries + (R.G.counted ? 0 : R.G.guesses.length)}</b>` : `<b id="run-t">${fmtT(R.end - Date.now())}</b> · угадано: <b>${R.won}</b>`}</span><button type="button" id="run-x">Закончить</button>`; $('run-x').onclick = () => PGAsk('Закончить испытание?', 'Результат не сохранится.', 'Закончить', () => { R = null; localStorage.removeItem('fiveRun'); setMode('run'); });
+}
+setInterval(() => { if (mode !== 'run' || !R || !R.end) return; const t = $('run-t'); if (t) t.textContent = fmtT(R.end - Date.now()); if (Date.now() >= R.end && !busy && $('end-ov').classList.contains('hidden')) runEnd(); }, 300);
+// слово для друга: буквы в ссылке перемешаны, чтобы ответ не бросался в глаза
+const A32 = '0123456789abcdefghijklmnopqrstuv', enc = (w) => [...w].map((c, i) => A32[(c.charCodeAt(0) - 1072 + 7 * i + 13) % 32]).join(''), dec = (s) => (/^[0-9a-v]{5}$/.test(s) ? [...s].map((c, i) => String.fromCharCode(1072 + ((A32.indexOf(c) - 7 * i - 13) % 32 + 64) % 32)).join('') : '');
+async function challenge() { const u = `${location.origin + location.pathname}?duel=${enc(G.answer)}&n=${G.win ? G.guesses.length : 0}`, t = `Загадываю тебе слово в «Пяти буквах». ${G.win ? `Мне хватило попыток: ${G.guesses.length}. А тебе?` : 'Я не угадал, попробуй ты!'}\n${u}`; try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(t); toast('Ссылка скопирована — отправьте её другу', 2600); } catch (e) { toast('Не удалось скопировать'); } }
+let MEAN = null; const meaning = (w) => (MEAN || (MEAN = fetch('meanings.json').then((r) => r.json()).catch(() => { MEAN = null; return {}; }))).then((m) => m[w] || '');
+// разбор: сколько слов из загадываемых ещё подходило после каждой попытки
+function analysis(g) { let left = ALL.includes(g.answer) ? ALL : ALL.concat(g.answer); return g.guesses.map((w, i) => { const s = score(w, g.answer).join(''), was = left.length; left = left.filter((a) => score(w, a).join('') === s); return { w, was, now: left.length }; }); }
+function anaHtml(g) { const a = analysis(g); if (!a.length) return ''; return `<details class="ana"><summary>Разбор попыток</summary>${a.map((x) => `<div><b>${x.w}</b><span>${x.w === g.answer ? (x.was === 1 ? 'оставалось одно слово' : `угадано из ${x.was} ${PGPl(x.was, 'слова', 'слов', 'слов')}`) : `осталось ${x.now} ${PGPl(x.now, 'слово', 'слова', 'слов')} из ${x.was}`}</span></div>`).join('')}</details>`; }
 const okGame = (g) => g && typeof g.answer === 'string' && g.answer.length === LEN && Array.isArray(g.guesses) && g.guesses.length <= ROWS && g.guesses.every((w) => typeof w === 'string' && w.length === LEN);      // повреждённое сохранение начинаем заново
 // Слово дня (fiveDailySave) и игра без ограничений (fiveSave) хранятся и синхронизируются отдельно; открытая вкладка — только на этом устройстве
 function readSave() {
@@ -199,7 +237,7 @@ function readSave() {
   s.daily = load('fiveDailySave', null); for (const k of ['daily', 'free']) if (s[k] && !okGame(s[k])) s[k] = null; return s;
 }
 const mode0 = load('fiveMode', null) || (load('fiveSave', {}) || {}).mode; let save = readSave();
-let mode = mode0 === 'free' ? 'free' : 'daily', G = null, cur = '', busy = false;
+let mode = mode0 === 'free' || mode0 === 'run' ? mode0 : 'daily', G = null, cur = '', busy = false;
 const started = (g) => g.guesses.length > 0 || !!g.cur;
 // Начатое слово дня можно закончить и после полуночи, и через неделю; сегодняшнее откроется после него
 function freshDaily() {
@@ -215,7 +253,7 @@ function freshFree() {
 // Нетронутую игру не записываем: иначе, просто открыв страницу на втором устройстве, можно было бы затереть игру, начатую на первом
 const same = (a, b) => a && b && a.answer === b.answer && a.date === b.date;
 function persist() {
-  store('fiveMode', mode); if (!started(G) && !same(save[mode], G)) return; save[mode] = G;
+  if (mode === 'duel') { store('fiveDuel', G); return; } store('fiveMode', mode); if (mode === 'run') { if (R) store('fiveRun', R); return; } if (!started(G) && !same(save[mode], G)) return; save[mode] = G;
   if (mode === 'daily') { const l = load('fiveDailySave', null); if (!(l && l.date > G.date)) store('fiveDailySave', G); } else storeFree();      // более новое слово, пришедшее с другого устройства, старым не затираем
 }
 function storeFree() { store('fiveSave', { lv: save.lv, recent: save.recent, free: save.free }); }
@@ -243,7 +281,7 @@ function render(revealRow) {
     [...rows[r].children].forEach((t, i) => { t.textContent = w[i]; t.className = 'tile ' + CLS[sc[i]]; if (r === revealRow) { t.className += ' flip'; t.style.animationDelay = (i * 0.18) + 's'; } }); });
   for (let r = G.guesses.length; r < ROWS; r++) [...rows[r].children].forEach((t, i) => { const ch = r === G.guesses.length ? (cur[i] || '') : ''; t.textContent = ch; t.className = 'tile' + (ch ? ' filled' : ''); t.style.animationDelay = ''; });
   document.querySelectorAll('#kb .key').forEach((b) => { const s = best[b.dataset.k]; b.classList.remove('hit', 'near', 'miss'); if (s != null && s >= 0) b.classList.add(CLS[s]); });
-  $('m-daily').classList.toggle('on', mode === 'daily'); $('m-free').classList.toggle('on', mode === 'free');
+  paintRun(); $('m-run').classList.toggle('on', side()); $('m-daily').classList.toggle('on', mode === 'daily'); $('m-free').classList.toggle('on', mode === 'free');
   const dk = todayKey(), dr = stats.daily.results[dk]; const old = save.daily && save.daily.date !== dk && !save.daily.done && started(save.daily) ? save.daily.date : null;
   $('daily-sub').textContent = old ? 'слово за ' + PGDaily.human(old) : dr != null ? (dr ? `угадано за ${dr}/6 ✓` : 'сегодня не угадано') : 'одно для всех';
   $('free-bar').classList.toggle('hidden', mode !== 'free'); const fr = stats.free || {}, lv = save.lv === 'hard' ? 'hard' : 'easy'; document.querySelectorAll('#free-bar [data-l]').forEach((b) => { b.classList.toggle('on', b.dataset.l === lv); b.setAttribute('aria-pressed', b.dataset.l === lv); });
@@ -273,15 +311,17 @@ function shake(msg) { const row = $('grid').children[G.guesses.length]; row.clas
 function submit() {
   if (cur.length < LEN) return shake('Нужно пять букв');
   if (!VALID.has(cur)) return shake('Такого слова нет в словаре');
+  if (!G.guesses.length) G.hard = !!five2().hard; if (G.hard) { const m = hardMiss(cur, G); if (m) { shake(''); toast(m, 2600); return; } }
   G.guesses.push(cur); cur = ''; G.cur = ''; const r = G.guesses.length - 1, win = G.guesses[r] === G.answer;
   if (win || G.guesses.length === ROWS) { G.done = true; G.win = win; }
   persist(); busy = true; render(r); sfx('flip');
-  const g = G; setTimeout(() => { busy = false; if (g === G && G.done) finish(); }, 0.18 * 4 * 1000 + 520);
+  const g = G; setTimeout(() => { busy = false; if (g === G && G.done) { if (mode === 'run') runNext(); else finish(); } }, 0.18 * 4 * 1000 + 520);
 }
 /* ---------- конец игры ---------- */
 // серия по дням: считается от последнего сыгранного дня назад; неугаданное слово её прерывает, даже если вчерашнее доиграли после сегодняшнего
 function dayStreak(d) { const won = (k) => d.results[k] > 0, days = Object.keys(d.results).sort(), end = days[days.length - 1]; d.last = days.filter(won).pop() || null; d.streak = 0; if (end && won(end)) for (let k = end; won(k); k = dayBefore(k)) d.streak++; }
 function finish() {
+  if (mode === 'duel') { G.counted = true; persist(); render(); sfx(G.win ? 'win' : 'bad'); const g = G; setTimeout(() => { if (g === G) showEnd(); }, 700); return; }
   const n = G.guesses.length, daily = mode === 'daily'; let first = !G.counted; if (first) stats = load('fiveStats', stats);
   if (first && !daily) save.recent = [...(Array.isArray(save.recent) ? save.recent : []).filter((w) => w !== G.answer), G.answer].slice(-250);
   if (first && daily && stats.daily.results[G.date] != null) { first = false; G.counted = true; persist(); }      // это слово уже засчитано — например, на другом устройстве
@@ -313,40 +353,42 @@ function statsHtml() {
     <div class="dist">${s.dist.map((v, i) => `<div><span>${i + 1}</span><i class="${i === me ? 'me' : ''}" style="width:${Math.max(8, Math.round(100 * v / mx))}%">${v}</i></div>`).join('')}</div>`;
 }
 function showEnd() {
-  const daily = mode === 'daily', c = $('end-card'), late = daily && G.date !== todayKey();
+  const duel = mode === 'duel', daily = mode === 'daily', c = $('end-card'), late = daily && G.date !== todayKey();
   c.innerHTML = `<h2>${G.win ? ['Гениально!', 'Блестяще!', 'Отлично!', 'Хорошо!', 'Неплохо!', 'Фух, успели!'][G.guesses.length - 1] : 'Не угадано'}</h2>
-    <div class="word">${G.answer}</div><div class="sub">${daily ? 'Слово дня · ' + human(G.date) : G.lv === 'hard' ? 'Редкое слово' : 'Без ограничений'}${G.win ? ' · попыток: ' + G.guesses.length : ''}</div>${statsHtml()}
-    <div class="btns">${late ? '<button class="big" id="e-today">Сегодняшнее слово</button>' : ''}${daily ? `<button class="big ${late ? 'light' : ''}" id="e-share">Поделиться результатом</button>` : ''}<button class="big ${daily ? 'light' : ''}" id="e-free">${daily ? 'Играть дальше без ограничений' : 'Следующее слово'}</button><button class="big light" id="e-close">Закрыть</button></div>
+    <div class="word">${G.answer}</div><div class="sub">${duel ? (G.vs ? `У друга попыток: ${G.vs}` : 'Друг это слово не угадал') : daily ? 'Слово дня · ' + human(G.date) : G.lv === 'hard' ? 'Редкое слово' : 'Без ограничений'}${G.win ? (duel ? ' · у вас: ' : ' · попыток: ') + G.guesses.length : ''}${G.hard ? ' · сложный режим' : ''}</div>${duel ? `<div class="vs">${!G.win && !G.vs ? 'Слово победило обоих' : !G.win ? 'В этот раз сильнее друг' : !G.vs || G.guesses.length < G.vs ? 'Вы победили!' : G.guesses.length === G.vs ? 'Ничья!' : 'В этот раз сильнее друг'}</div>` : ''}<p class="mean" id="mean"></p>${anaHtml(G)}${duel ? '' : statsHtml()}
+    <div class="btns">${late ? '<button class="big" id="e-today">Сегодняшнее слово</button>' : ''}${daily ? `<button class="big ${late ? 'light' : ''}" id="e-share">Поделиться результатом</button>` : ''}<button class="big ${daily ? 'light' : ''}" id="e-free">${daily ? 'Играть дальше без ограничений' : duel ? 'Играть дальше' : 'Следующее слово'}</button>${daily ? '' : '<button class="big light" id="e-duel">Загадать это слово другу</button>'}<button class="big light" id="e-close">Закрыть</button></div>
     ${daily && !late ? '<div class="next">Новое слово дня — завтра</div>' : ''}`;
   $('end-ov').classList.remove('hidden');
+  { const g = G; meaning(G.answer).then((m) => { const e = $('mean'); if (e && g === G && m) e.textContent = m; }); } if ($('e-duel')) $('e-duel').onclick = challenge;
   if ($('e-share')) $('e-share').onclick = share;
   $('e-free').onclick = () => { $('end-ov').classList.add('hidden'); if (mode === 'free') nextFree(); else setMode('free'); };
   if ($('e-today')) $('e-today').onclick = closeEnd;
   $('e-close').onclick = closeEnd;
 }
 // закончили вчерашнее слово — открываем сегодняшнее
-function closeEnd() { $('end-ov').classList.add('hidden'); if (mode === 'daily' && G.done && G.counted && G.date !== todayKey()) setMode('daily'); }
+function closeEnd() { $('end-ov').classList.add('hidden'); if (mode === 'duel' && G.counted) { localStorage.removeItem('fiveDuel'); setMode('free'); return; } if (mode === 'daily' && G.done && G.counted && G.date !== todayKey()) setMode('daily'); }
 function showStats() { const c = $('end-card'); c.innerHTML = `<h2>Статистика</h2><div class="sub">Сколько попыток понадобилось</div>${statsHtml()}<div class="btns"><button class="big light" id="e-close">Закрыть</button></div>`; $('end-ov').classList.remove('hidden'); $('e-close').onclick = () => $('end-ov').classList.add('hidden'); }
 $('end-ov').addEventListener('click', (e) => { if (e.target.id === 'end-ov') closeEnd(); });
 /* ---------- режимы ---------- */
-function setMode(m) { if (G && !busy) persist(); mode = m; G = m === 'daily' ? freshDaily() : freshFree(); cur = typeof G.cur === 'string' && !G.done ? G.cur.slice(0, LEN) : ''; persist(); resize(); render(); if (G.done) { const g = G; setTimeout(() => { if (g !== G) return; if (g.counted) showEnd(); else finish(); }, 200); } }      // ушли сразу после последней попытки — засчитываем при возвращении
+function setMode(m) { if (G && !busy) persist(); mode = m; if (m === 'run') { if (!R) { const r = load('fiveRun', null); R = okRun(r) ? r : null; } if (R && R.G.counted) R.G = { answer: pickWord(), guesses: [], done: false, win: false }; G = R ? R.G : blank(); } else if (m === 'duel') { const d = load('fiveDuel', null); if (okGame(d)) G = d; else { mode = 'free'; G = freshFree(); } } else G = m === 'daily' ? freshDaily() : freshFree(); cur = typeof G.cur === 'string' && !G.done ? G.cur.slice(0, LEN) : ''; persist(); resize(); render(); if (mode === 'run') { if (G.done && !G.idle) runNext(); return; } if (G.done) { const g = G; setTimeout(() => { if (g !== G) return; if (g.counted) showEnd(); else finish(); }, 200); } }      // ушли сразу после последней попытки — засчитываем при возвращении
 document.querySelectorAll('#free-bar [data-l]').forEach((b) => { b.onclick = () => { b.blur(); if (busy || (save.lv === 'hard' ? 'hard' : 'easy') === b.dataset.l) return; save.lv = b.dataset.l; if (!G.guesses.length) save.free = null; storeFree(); if (!G.guesses.length) nextFree(); else { render(); toast(save.lv === 'hard' ? 'Следующее слово будет редким' : 'Следующее слово будет знакомым', 2200); } }; });
 $('free-next').onclick = () => { $('free-next').blur(); nextFree(); };
-$('m-daily').onclick = () => setMode('daily'); $('m-free').onclick = () => setMode('free');
+$('m-daily').onclick = () => setMode('daily'); $('m-free').onclick = () => setMode('free'); $('m-run').onclick = () => { const d = load('fiveDuel', null); setMode(mode !== 'duel' && okGame(d) && !d.counted && !R && !okRun(load('fiveRun', null)) ? 'duel' : 'run'); };
+window.PGGameRow = (host) => { const on = !!five2().hard; host.innerHTML = `<div class="pg-row"><div><b>Сложный режим</b><span class="d">Открытые буквы обязательно использовать в следующих попытках. Действует с нового слова</span></div><button type="button" class="pg-sw${on ? ' on' : ''}" aria-pressed="${on}" aria-label="Сложный режим"></button></div>`; host.querySelector('button').onclick = () => { store('fivePrefs', Object.assign(five2(), { hard: !five2().hard })); window.PGGameRow(host); }; };
 $('stats-btn').onclick = showStats; $('set-btn').onclick = () => { $('set-btn').blur(); if (window.openPgSettings) openPgSettings(); }; $('rules-btn').onclick = () => { if (window.PGRules) PGRules.open('five'); };
 // данные пришли с другого устройства
 window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if (k === 'fiveStats') { stats = load('fiveStats', stats); render(); }
   if (k !== 'fiveSave' && k !== 'fiveDailySave') return; const its = k === 'fiveDailySave' ? 'daily' : 'free', s = readSave(); if (its === 'free') { save.lv = s.lv; save.recent = s.recent; }
-  if (its !== mode) { save[its] = s[its]; render(); return; }
+  if (side() || its !== mode) { save[its] = s[its]; render(); return; }
   if (busy || (cur && G.guesses.length) || !$('end-ov').classList.contains('hidden')) return;      // посреди слова игру не подменяем
   save[its] = s[its]; G = mode === 'daily' ? freshDaily() : freshFree(); cur = G.done ? '' : (G.cur || ''); render(); });
 // новые сутки, пока страница открыта: слово дня меняется
 setInterval(() => { if (mode === 'daily' && G && G.date !== todayKey() && (G.done ? G.counted : !G.guesses.length) && !cur && $('end-ov').classList.contains('hidden')) setMode('daily'); }, 60000);
-build(); resize(); setMode(mode);
+build(); resize(); { const q = new URLSearchParams(location.search), w = dec(q.get('duel') || ''); if (w && VALID.has(w)) { history.replaceState(null, '', location.pathname); const d = load('fiveDuel', null); if (!(okGame(d) && d.answer === w)) store('fiveDuel', { answer: w, guesses: [], done: false, win: false, vs: Math.min(6, Math.max(0, +q.get('n') || 0)) }); mode = 'duel'; toast('Друг загадал вам слово. Удачи!', 3500); } } setMode(mode);
 if (mode === 'daily' && !G.done && G.date !== todayKey()) toast('Закончите слово за ' + PGDaily.human(G.date) + ' — потом откроется сегодняшнее', 4000);
 if (!load('fiveSeenRules', false)) { store('fiveSeenRules', true); setTimeout(() => { if (window.PGRules) PGRules.open('five'); }, 500); }
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
-window.__five = { get G() { return G; }, get stats() { return stats; }, get mode() { return mode; }, press, setMode, score, dailyWord, todayKey, ANSWERS, VALID, PERM };
+window.__five = { enc, dec, hardMiss, analysis, get R() { return R; }, runEnd, get G() { return G; }, get stats() { return stats; }, get mode() { return mode; }, press, setMode, score, dailyWord, todayKey, ANSWERS, VALID, PERM };
 })();
 </script>
 </body>

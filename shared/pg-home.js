@@ -42,6 +42,7 @@
       const s = J(g + 'Save'), d = J(g + 'DailySave'); if (dirty(g, s)) add(g, g + 'Save', g === 'words' && s.mode === 'line' ? 'Поиск слов' : g === 'nonogram' ? 'Японский кроссворд' : g === 'crossword' ? 'Кроссворд' : NAME[g], how(g, s));
       if (dirty(g, d) && d.dateKey) add(g, g + 'DailySave', DAY[g] + (d.dateKey === today() ? '' : ' за ' + human(d.dateKey)), how(g, d));
     }
+    const x = J('sudokuVarSave'), KN = { x: 'Диагональное судоку', j: 'Фигурное судоку', k: 'Судоку «Суммы»', t: 'Судоку «Термометры»' }; if (x && KN[x.kind] && dirty('sudoku', x)) add('sudoku', 'sudokuVarSave', KN[x.kind], how('sudoku', x));
     const w = J('crosswordWeekSave'); if (dirty('crossword', w)) add('crossword', 'crosswordWeekSave', 'Суперкроссворд недели', how('crossword', w)); const t = J('stoSave'); if (dirty('sto', t)) add('sto', 'stoSave', NAME.sto, how('sto', t));
     const began = (s) => s && !s.done && Array.isArray(s.guesses) && (s.guesses.length || s.cur), f = J('fiveDailySave'), r = (J('fiveSave') || {}).free; if (began(f)) add('five', 'fiveDailySave', 'Слово дня' + (f.date === today() ? '' : ' за ' + human(f.date)), how('five', f)); if (began(r)) add('five', 'fiveSave', 'Пять букв без ограничений', how('five', r));
     return out.sort((a, b) => b.t - a.t);

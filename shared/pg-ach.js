@@ -90,6 +90,7 @@
     ['sd50', 'Судоку', '🧮', 'Полсотни', 'Решите 50 судоку', 50, (c) => C(c, 'sd')],
     ['sdfx', 'Судоку', '⏱️', 'Скоростной эксперт', 'Решите судоку уровня «Эксперт» быстрее чем за 15 минут', 1, (c) => Math.min(1, C(c, 'sdfx'))],
     ['sdnm', 'Судоку', '✔️', 'Без единой ошибки', 'Решите судоку уровня «Средне» и выше без ошибок', 1, (c) => Math.min(1, C(c, 'sdnm'))],
+    ['sdkinds', 'Судоку', '🌈', 'Четыре стихии', 'Решите диагональное и фигурное судоку, «Суммы» и «Термометры»', 4, (c) => C(c, 'sdk_x') + C(c, 'sdk_j') + C(c, 'sdk_k') + C(c, 'sdk_t')],
     ['cw1', 'Кроссворды', '🔤', 'Первый кроссворд', 'Разгадайте кроссворд', 1, (c) => Math.min(1, C(c, 'cw'))],
     ['cw10', 'Кроссворды', '📰', 'Десять кроссвордов', 'Разгадайте 10 кроссвордов', 10, (c) => C(c, 'cw')],
     ['cwbig', 'Кроссворды', '🗺️', 'Крупная форма', 'Разгадайте кроссворд из 49 слов и больше', 1, (c) => Math.min(1, C(c, 'cwbig'))],
@@ -133,6 +134,7 @@
     ['klfast', 'Косынка', '⏱️', 'Ловкие руки', 'Соберите «Косынку» быстрее чем за три минуты', 1, (c) => Math.min(1, C(c, 'klfast'))],
     ['klclean', 'Косынка', '🧊', 'Без права на ошибку', 'Соберите «Косынку» без отмен и подсказок', 1, (c) => Math.min(1, C(c, 'klclean'))],
     ['kldaily7', 'Косынка', '📅', 'Неделя пасьянсов', 'Собирайте расклад дня 7 дней подряд', 7, (c) => Math.min(7, C(c, 'klstreak'))],
+    ['cardch', 'Косынка', '🎖️', 'Испытатель', 'Пройдите по одному испытанию в «Косынке» и «Пауке»', 2, (c) => C(c, 'klch') + C(c, 'spch')],
     ['sp1', 'Паук', '🕸️', 'Первая паутина', 'Соберите первого «Паука»', 1, (c) => Math.min(1, C(c, 'sp'))],
     ['sp2', 'Паук', '🕷️', 'Две масти', 'Соберите «Паука» в две масти', 1, (c) => Math.min(1, C(c, 'sp2'))],
     ['sp4', 'Паук', '👑', 'Повелитель пауков', 'Соберите «Паука» в четыре масти', 1, (c) => Math.min(1, C(c, 'sp4'))],
@@ -271,6 +273,7 @@
   }
   function event(game, d) {
     d = d || {}; if (window.PGFx && (game === 'sto' ? d.bigWin : game === 'sudoku' || game === 'crossword' || game === 'nonogram' || d.result === 'win')) setTimeout(window.PGFx, 150); const s = read(), c = s.c; const inc = (k, n) => { c[k] = (c[k] || 0) + (n || 1); }, max = (k, v) => { c[k] = Math.max(c[k] || 0, v || 0); };
+    if (game === 'sudoku' && d.kind) max('sdk_' + d.kind, 1);
     if (game === 'sudoku') { inc('sd'); if (d.diff === 'expert') inc('sdx'); if (!d.hints && !d.mistakes && (d.diff === 'hard' || d.diff === 'expert')) inc('sdclean'); if (d.diff === 'easy' && d.time < 180000) inc('sdfast'); if (d.diff === 'expert' && d.time < 900000) inc('sdfx'); if (!d.mistakes && d.diff !== 'easy') inc('sdnm'); }
     if (game === 'crossword') { inc('cw'); if (d.words >= 49) inc('cwbig'); if (d.words >= 100) inc('cwmega'); if (d.week) inc('cwweek'); if (d.level >= 5) inc('cwexp'); if (d.words >= 22 && !d.hints) inc('cwclean'); if (d.words >= 15 && d.time < 240000) inc('cwquick'); }
     if (game === 'nonogram') { inc('jp'); if (d.rows >= 50 && d.cols >= 50) inc('jpbig'); if (d.rows >= 100 && d.cols >= 100) inc('jphuge'); if (d.rows >= 20 && d.cols >= 20 && !d.hints) inc('jpclean'); if (d.rows <= 10 && d.cols <= 10 && d.time < 90000) inc('jpfast'); if (d.rows >= 30 && d.cols >= 30) inc('jpmid'); if (d.rows !== d.cols) inc('jprect'); if (d.level >= 1 && d.level <= 5) { inc('jpl' + d.level); if (d.level === 5 && d.rows >= 15 && d.cols >= 15) inc('jpx'); } }
@@ -294,6 +297,7 @@
     }
     if (game === 'secret' && d.id === 'logo') inc('slogo');
     if (game === 'five') { if (d.daily && d.date) { c['fvd_' + d.date] = 1; const l = Object.keys(c).filter((k) => /^fvd_/.test(k)).sort(); l.slice(0, Math.max(0, l.length - 60)).forEach((k) => delete c[k]); } inc('fv'); if (d.result === 'win') { inc('fvwin'); if (d.tries <= 2) inc('fv2'); if (d.daily) max('fvstreak', d.streak || 1); } }      // «Пять букв»
+    if ((game === 'klondike' || game === 'spider') && d.ch) max(game === 'spider' ? 'spch' : 'klch', 1);
     if (game === 'klondike') { inc('kl'); if (d.v === 3) inc('kl3'); if (d.time < 180000) inc('klfast'); if (!d.hints && !d.undo) inc('klclean'); if (d.daily) max('klstreak', d.streak || 1); }
     if (game === 'spider') { inc('sp'); if (d.v === 2) inc('sp2'); if (d.v === 4) inc('sp4'); if (d.moves <= 100) inc('spshort'); if (d.daily) max('spstreak', d.streak || 1); }
     if (game === 'code') { inc('kw'); if (d.level >= 3) inc('kwhard'); if (d.level >= 2 && !d.hints && !d.checks) inc('kwclean'); if (d.daily) max('kwstreak', d.streak || 1); }

@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=960d61b50f"></script>
+<script src="../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=4ed07b41ea"></script>
+<script src="../shared/pg-sync.js?v=3f4a047377"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=3bfa091a9e"></script>
-<script src="../shared/pg-rules.js?v=8850813bd5"></script>
+<script src="../shared/pg-ach.js?v=87038447a9"></script>
+<script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
 // Движок «Сто к одному»: понимание ответа игрока.
@@ -461,6 +461,12 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 @media (max-height:640px) { .timer { font-size:19px; margin-bottom:3px; } .blist, .bq { gap:4px; } .bq > div { padding:4px 9px; font-size:12.5px; line-height:1.2; } .bsum { margin-top:4px; font-size:15px; } .bsum b { font-size:19px; } }
 @media (max-height:640px) { .topbar { margin-bottom:6px; } html[data-game="sto"] .stage { padding:8px 12px 10px; border-radius:14px; } .question { min-height:0; font-size:17px; padding:0 4px 8px; } html[data-game="sto"] .question .qn { font-size:12px; margin-bottom:0; } .row { height:34px; } .row .front span { width:24px; height:24px; font-size:13px; } .row .back { font-size:14px; } .row .back em { padding:2px 6px; font-size:14px; } .board { gap:4px; } .strikes { margin:6px 0 0; min-height:26px; } .strikes i { width:26px; height:26px; font-size:16px; } .answer { margin-top:7px; } .answer input { padding:7px 12px; } .say { margin-top:5px; } .acts { margin-top:5px; } .acts button { padding:6px 14px; } }
 @media (max-width:560px) and (max-height:520px) { .board { grid-template-columns:1fr 1fr; } .row .back { font-size:12.5px; line-height:1.1; padding:0 6px; } }
+/* две команды */
+#teams { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; margin-bottom:10px; } #teams > div { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; padding:10px 14px; border-radius:13px; background:var(--k-panel); border:2px solid var(--k-line); } #teams b { font-size:16px; font-weight:650; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #teams span { font-size:23px; font-weight:750; } #teams .on { background:#5C2352; border-color:#FFD766; color:#FFEEF8; } #tv-btn { width:48px; border:1px solid var(--k-line); border-radius:13px; background:var(--k-panel); color:var(--k-tx); font-size:20px; cursor:pointer; }
+.tset { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 16px; } .tset label { font-size:13px; color:var(--k-mu); display:block; min-width:0; } .tset label:nth-child(1) { order:0; } .tset label:nth-child(3) { order:1; } .tset label:nth-child(2) { order:2; } .tset label:nth-child(4) { order:3; } .tset input { width:100%; margin-top:5px; } #tset > div { max-width:460px; }
+#fqs { margin-top:14px; font-size:14px; } #fqs summary { cursor:pointer; font-weight:600; padding:8px 0; } #fqs div { max-height:34dvh; overflow-y:auto; } #fqs p { margin:0 0 10px; line-height:1.45; color:var(--k-mu); } #fqs p b { display:block; color:var(--k-tx); font-weight:600; }
+:fullscreen #tv-btn { opacity:.6; } @media (min-width:1000px) { :fullscreen #game { width:min(94vw, 150dvh); zoom:1.35; } }
+@media (max-width:420px) { #teams > div { padding:8px 10px; } #teams b { font-size:14px; } #teams span { font-size:19px; } #tv-btn { width:40px; } .tset { gap:8px; } }
 </style>
 </head>
 <body>
@@ -470,6 +476,9 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   <div class="content">
     <div id="resume-card" class="card hidden"><div><b>Продолжить</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div class="card main"><div><b>Новая игра</b><small>Простая, двойная и тройная игра, «Игра наоборот» и большая игра на время</small></div><button id="play-btn">Играть</button></div>
+    <div id="team-card" class="card hidden"><div><b>Продолжить игру команд</b><small id="team-info"></small></div><button id="team-go">Играть</button></div>
+    <div class="card"><div><b>Две команды</b><small>Игра для компании на одном устройстве: розыгрыш, перехват и большая игра для победителей</small></div><button id="team-btn">Собрать</button></div>
+    <div class="card"><div><b>Только большая игра</b><small>Пять вопросов, два круга по 100 секунд</small></div><button id="bigonly-btn">Начать</button></div>
     <div class="card"><div><b>Тренировка</b><small>Вопрос за вопросом без промахов и очков — просто угадывайте</small></div><button id="practice-btn">Начать</button></div>
     <button class="rec-btn" data-rules="sto" type="button">📖 Правила</button>
     <button class="rec-btn" id="tut-btn" type="button" style="margin-top:-4px">🎓 Обучение: как играть (1 минута)</button>
@@ -484,6 +493,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 
 <div id="game" class="hidden">
   <div class="topbar"><button class="tb" id="menu-btn">← Меню</button><div class="rname" id="rname"></div><div class="score" id="score"></div></div>
+  <div id="teams" class="hidden"></div>
   <div class="stage" id="stage">
     <div id="round-view">
       <div class="question" id="question"></div>
@@ -505,14 +515,14 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   </div>
 </div>
 
-<div id="final" class="hidden"><div class="modal"><div class="brand">Игра окончена</div><div class="fscore" id="fscore"></div><div class="flines" id="flines"></div><div id="fnote" class="sub" style="margin:12px 0 0"></div><div class="fbtns"><button id="f-again">Ещё игра</button><button id="f-menu" class="light">В меню</button></div></div></div>
+<div id="final" class="hidden"><div class="modal"><div class="brand">Игра окончена</div><div class="fscore" id="fscore"></div><div class="flines" id="flines"></div><div id="fnote" class="sub" style="margin:12px 0 0"></div><details id="fqs"><summary>Вопросы этой игры и ответы</summary><div></div></details><div class="fbtns"><button id="f-again">Ещё игра</button><button id="f-menu" class="light">В меню</button></div></div></div>
 <div id="toast"></div>
 
 <script>
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.28.0 · 28 декабря 2026';
+  const VERSION = 'Версия 2.29.0 · 28 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -559,14 +569,51 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     const x = fresh[Math.floor(Math.random() * fresh.length)]; const s = load(LS.seen, []); s.push(x.id); store(LS.seen, s.slice(-1500)); avoid.add(x.id); return x;
   }
   // ---------- раунды ----------
-  function startGame(mode) {
+  function startGame(mode, team) {
     const my = ++turn; loadQ().then(() => {
       if (my !== turn) return;
-      G = { mode, round: 0, total: 0, scores: [], used: new Set(), full: 0, answers: 0 };
+      G = { mode, team: team || null, round: 0, total: 0, scores: [], used: new Set(), full: 0, answers: 0 };
       $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden');
-      if (mode === 'practice') nextPractice(); else nextRound();
+      if (mode === 'practice') nextPractice(); else if (mode === 'big') { G.round = 5; paintTeams(); startBig(); } else nextRound();
     }).catch(() => toast('Не удалось загрузить вопросы. Проверьте интернет и попробуйте ещё раз.'));
   }
+  // ---------- две команды ----------
+  // Как в передаче: розыгрыш (кто назовёт ответ популярнее), потом команда играет до трёх промахов, потом у соперников одна попытка забрать очки. Большую игру играют победители
+  const TS = 'stoTeamSave', TN = 'stoTeams';
+  function saveTeam() { if (!G || !G.team) return; const c = G.cur, B = G.big; store(TS, { v: 1, team: G.team, round: G.round, scores: G.scores, used: [...G.used], total: G.total, cur: c && !B ? { item: ref(c.item), open: [...c.open], strikes: c.strikes, pts: c.pts, done: c.done, said: [...(c.said || [])] } : null, big: B ? { qs: B.qs.map(ref), pass: B.passed, ans: B.passed ? B.ans : [[], []], sum: B.passed ? B.sum : 0 } : null }); }
+  const readTeam = () => { const s = load(TS, null); return s && s.v === 1 && s.team && Array.isArray(s.team.names) && Array.isArray(s.used) && (s.big ? Array.isArray(s.big.qs) && s.big.qs.length === 5 : s.cur && Array.isArray(s.cur.item)) ? s : null; };
+  function dropTeam() { try { localStorage.removeItem(TS); } catch (e) {} }
+  function teamSetup() {
+    if ($('tset')) return; const old = load(TN, {}), nm = old.names || ['', ''], pl = old.players || [[], []], o = document.createElement('div'); o.id = 'tset'; o.className = 'pg-ask';
+    o.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Две команды"><b>Две команды</b><p>Имена игроков можно не писать. Если напишете — игра подскажет, чья очередь отвечать.</p><div class="tset">${[0, 1].map((t) => `<label>Команда ${t + 1}<input type="text" id="tn${t}" maxlength="18" placeholder="${['Ёлки', 'Снежинки'][t]}"></label><label>Игроки через запятую<input type="text" id="tp${t}" maxlength="140" placeholder="Аня, Олег, Марта"></label>`).join('')}</div><div class="bt"><button type="button" class="no">Отмена</button><button type="button" class="go">Начать</button></div></div>`;
+    document.body.appendChild(o); [0, 1].forEach((t) => { $('tn' + t).value = nm[t] || ''; $('tp' + t).value = (pl[t] || []).join(', '); }); const close = () => { o.remove(); document.removeEventListener('keydown', key, true); }, key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }; document.addEventListener('keydown', key, true); o.querySelector('.no').onclick = close; o.onclick = (e) => { if (e.target === o) close(); };
+    o.querySelector('.go').onclick = () => { const v = (id) => $(id).value.trim().replace(/\s+/g, ' '), names = [0, 1].map((t) => v('tn' + t)), players = [0, 1].map((t) => v('tp' + t).split(',').map((x) => x.trim().slice(0, 18)).filter(Boolean).slice(0, 10)); store(TN, { names, players }); const real = names.map((n, t) => n || ['Ёлки', 'Снежинки'][t]); if (real[0].toLowerCase() === real[1].toLowerCase()) real[1] += ' 2'; close(); const go = () => startGame('team', { names: real, players, score: [0, 0], who: [0, 0], phase: 'duel', turn: 0, play: 0, first: null, hit: null }); if (readTeam()) PGAsk('Начать новую игру?', 'Прошлая игра команд ещё не закончена. Новая займёт её место.', 'Начать', go); else go(); };
+    $('tn0').focus();
+  }
+  function resumeTeam() { const s = readTeam(); if (!s) return renderMenu(); const my = ++turn; loadQ().then(() => { if (my !== turn) return; const qs = s.big && s.big.qs.map(find), item = s.cur && find(s.cur.item); if (s.big ? qs.some((x) => !x) : !item) { dropTeam(); renderMenu(); toast('Вопросы обновились — начните новую игру.'); return; }
+    G = { mode: 'team', team: s.team, round: s.round, total: s.total || 0, scores: s.scores || [], used: new Set(s.used), full: 0, answers: 0 }; $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden'); if (s.big) { startBig(); G.used = new Set(s.used); G.big = Object.assign(G.big, { qs, ans: s.big.ans, sum: s.big.sum, passed: s.big.pass }); bigReady(); } else beginBoard(item, ROUNDS[s.round], s.cur); }).catch(() => toast('Не удалось загрузить вопросы. Проверьте интернет и попробуйте ещё раз.')); }
+  const tname = (t) => esc(G.team.names[t]), tman = (t) => { const p = G.team.players[t]; return p.length ? esc(p[G.team.who[t] % p.length]) : ''; };
+  function paintTeams() { const T = G && G.team; $('teams').classList.toggle('hidden', !T); if (!T) return; const live = !G.big && G.cur && !G.cur.done && (T.phase !== 'duel' || T.first !== null); $('teams').innerHTML = [0, 1].map((t) => `<div class="${live && T.turn === t ? 'on' : ''}${G.big && T.big === t ? ' on' : ''}"><b>${tname(t)}</b><span>${T.score[t]}</span></div>`).join('') + '<button type="button" id="tv-btn" title="На весь экран" aria-label="На весь экран">⛶</button>'; $('tv-btn').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); else toast('Этот браузер не умеет показывать страницу на весь экран'); }; }
+  function teamTurn(lead) {      // кто сейчас отвечает
+    const T = G.team, c = G.cur; paintTeams(); if (c.done) return; const start = T.phase === 'duel' && T.first === null; $('answer-box').classList.toggle('hidden', start); $('strikes').style.visibility = T.phase === 'duel' ? 'hidden' : '';
+    const m = tman(T.turn), who = `<b>${tname(T.turn)}</b>${m ? ` — отвечает ${m}` : ''}`; $('say').innerHTML = (lead ? lead + ' ' : '') + (start ? 'Розыгрыш: прочитайте вопрос вслух. Кто первым поднял руку?' : T.phase === 'duel' ? `Розыгрыш. ${who}` : T.phase === 'steal' ? `Перехват! ${who}: одна попытка забрать все очки` : who);
+    const a = $('acts'); a.innerHTML = start ? [0, 1].map((t) => `<button class="main" data-t="${t}">${tname(t)}</button>`).join('') : '<button id="a-pass">Не знаем</button>'; a.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { T.first = T.turn = +b.dataset.t; T.hit = null; teamTurn(); saveTeam(); $('answer').focus(); }; }); const p = $('a-pass'); if (p) p.onclick = () => teamAnswer(''); if (!start) setTimeout(() => { if (G && G.cur === c) $('answer').focus(); }, 60);
+  }
+  function teamAnswer(v) {
+    const T = G.team, c = G.cur, m = v ? E.match(v, c.item.board, c.open) : { i: -1 }, t = T.turn, other = 1 - t; if (m.i >= 0 && m.repeat) { window.PGSfx && PGSfx.play('tap'); $('say').innerHTML = `«${esc(v)}» — этот ответ уже на табло. Назовите другой.`; return; }
+    if (v && m.i < 0) { const nv = E.norm(v); c.said = c.said || new Set(); if (c.said.has(nv)) { $('say').innerHTML = `«${esc(v)}» уже называли. Назовите другой ответ.`; return; } c.said.add(nv); }
+    T.who[t]++; let lead = v ? `«${esc(v)}» — такого ответа нет.` : 'Ответа нет.'; if (m.i >= 0) { c.open.add(m.i); reveal(m.i); const p = c.item.board[m.i][1] * (c.R.mult || 1); c.pts += p; lead = `Есть! <b>+${p}</b>`; } window.PGSfx && PGSfx.play(m.i >= 0 ? 'ok' : 'bad');
+    const best = c.R.rev ? c.item.board.length - 1 : 0, rank = (i) => (i < 0 ? -1 : c.R.rev ? i : c.item.board.length - i), play = (x, l) => { T.phase = 'play'; T.play = T.turn = x; c.strikes = 0; teamTurn(`${l} Играет команда «${tname(x)}».`); };
+    if (T.phase === 'duel') {
+      if (T.hit === null) { if (m.i === best) play(t, `${lead} Лучший ответ!`); else { T.hit = m.i; T.turn = other; teamTurn(lead); } }
+      else if (rank(m.i) === rank(T.hit)) { T.hit = null; T.turn = other; teamTurn(`${lead} Обе команды мимо, пробуем ещё раз.`); }
+      else { const w = rank(m.i) > rank(T.hit) ? t : other; T.hit = null; play(w, lead); }
+    } else if (T.phase === 'play') {
+      if (m.i < 0) { c.strikes++; $('strikes').querySelectorAll('i')[c.strikes - 1].classList.add('on'); if (c.strikes >= 3) { T.phase = 'steal'; T.turn = other; } teamTurn(lead); } else if (c.open.size === c.item.board.length) return bank(T.play, 'Всё табло открыто!'); else teamTurn(lead);
+    } else return m.i >= 0 ? bank(t, `Перехват удался! ${lead}`) : bank(T.play, `Перехват не удался. ${lead}`);
+    saveTeam();
+  }
+  function bank(t, lead) { const T = G.team, c = G.cur; c.done = true; T.score[t] += c.pts; T.last = t; G.scores.push([c.R.name, c.pts, t]); $('answer-box').classList.add('hidden'); $('strikes').style.visibility = ''; c.item.board.forEach((_, i) => { if (!c.open.has(i)) setTimeout(() => { if (G && G.cur === c) reveal(i, true); }, 120 + i * 140); }); window.PGSfx && PGSfx.play('win'); $('say').innerHTML = `${lead} Команда «${tname(t)}» получает <b>${c.pts}</b> ${PGPl(c.pts, 'очко', 'очка', 'очков')}`; Object.assign(T, { phase: 'duel', first: null, hit: null }); paintTeams(); renderActs(); saveTeam(); }
   function nextRound() {
     G.round++; const R = ROUNDS[G.round]; if (!R) return finish();
     if (R.big) return startBig();
@@ -583,9 +630,9 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     $('strikes').innerHTML = R.practice ? '' : '<i>✕</i><i>✕</i><i>✕</i>';
     $('answer-box').classList.remove('hidden'); $('answer').value = ''; $('say').innerHTML = R.rev ? 'Чем реже ответ, тем больше за него очков. Три промаха — и раунд окончен.' : R.practice ? 'Отвечайте сколько угодно. Не получается — откройте ответы.' : 'Назовите ответ. Три промаха — и раунд окончен.';
     if (old) { const c = G.cur; item.board.forEach((_, i) => { if (c.open.has(i)) reveal(i); else if (c.done) reveal(i, true); }); $('strikes').querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < c.strikes)); if (c.done) { $('answer-box').classList.add('hidden'); $('say').innerHTML = `Раунд окончен: <b>${c.pts}</b> ${PGPl(c.pts, 'очко', 'очка', 'очков')}`; } }
-    renderActs(); renderScore(); save(); setTimeout(() => $('answer').focus(), 60);
+    $('strikes').style.visibility = ''; renderActs(); renderScore(); save(); paintTeams(); if (G.team) { if (!G.cur.done) teamTurn(); saveTeam(); } else setTimeout(() => $('answer').focus(), 60);
   }
-  function renderScore() { const c = G.cur; $('score').innerHTML = G.mode === 'practice' ? `${stats.practice}<small>отгадано</small>` : `${G.total + (c && !c.done ? c.pts : 0)}<small>${PGPl(G.total + (c && !c.done ? c.pts : 0), 'очко', 'очка', 'очков')}</small>`; }
+  function renderScore() { const c = G.cur; if (G.team) { $('score').innerHTML = c ? `${c.pts}<small>на кону</small>` : ''; return; } $('score').innerHTML = G.mode === 'practice' ? `${stats.practice}<small>отгадано</small>` : `${G.total + (c && !c.done ? c.pts : 0)}<small>${PGPl(G.total + (c && !c.done ? c.pts : 0), 'очко', 'очка', 'очков')}</small>`; }
   function renderActs() {
     const c = G.cur, a = $('acts');
     if (!c.done) a.innerHTML = c.R.practice ? '<button id="a-give">Показать ответы</button>' : '<button id="a-give">Сдаться</button>';
@@ -595,7 +642,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   }
   function reveal(i, late) { const row = $('board').querySelector(`.row[data-i="${i}"]`); if (!row) return; row.classList.add('on'); if (late) row.classList.add('late'); else { row.classList.add('hit'); } }
   function submit() {
-    const c = G.cur; if (!c || c.done) return; const inp = $('answer'), v = inp.value.trim(); if (!v) return; inp.value = '';
+    const c = G.cur; if (!c || c.done) return; const inp = $('answer'), v = inp.value.trim(); if (!v) return; inp.value = ''; if (G.team) { teamAnswer(v); renderScore(); return; }
     const m = E.match(v, c.item.board, c.open);
     if (m.i >= 0 && m.repeat) { window.PGSfx && PGSfx.play('tap'); $('say').innerHTML = `«${esc(v)}» — этот ответ уже на табло.`; return; }
     if (m.i >= 0) {
@@ -620,6 +667,8 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   // ---------- большая игра ----------
   const BIG = [{ t: 100, hint: 'Первый круг: 100 секунд на пять вопросов. Пустой ответ — пропуск.' }, { t: 100, hint: 'Второй круг: снова 100 секунд. Нельзя повторять ответы первого круга. Цель — 200 очков за оба круга.' }];
+  // большая игра команд: играют победители, второй игрок не видит ответов первого
+  function bigReady() { const T = G.team, B = G.big, p = B.passed, m = T.players[T.big], man = m.length ? esc(m[p % m.length]) : ['первый игрок', 'второй игрок'][p]; $('big-hint').textContent = p ? 'Второй круг. Ответы первого игрока скрыты, повторять их нельзя.' : BIG[0].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = `Играет команда «<b>${tname(T.big)}</b>». ${p ? 'Передайте устройство:' : 'Отвечает'} ${man}. ${p ? '' : 'Второй игрок пусть отвернётся.'}`; $('bacts').innerHTML = `<button class="main" id="b-go">Начать ${p ? 'второй' : 'первый'} круг</button>`; $('b-go').onclick = () => bigPass(p); renderBig(); renderScore(); paintTeams(); saveTeam(); }
   function startBig(old) {
     $('round-view').classList.add('hidden'); $('big-view').classList.remove('hidden');
     $('rname').innerHTML = 'Большая игра<small>наберите 200 очков</small>';
@@ -633,17 +682,17 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
       $('big-hint').textContent = BIG[B.pass].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').innerHTML = B.passed ? `После первого круга: <b>${B.sum}</b>` : '';
       const p = mid ? B.pass : B.passed, sec = Math.ceil(B.left / 1000); $('bacts').innerHTML = `<button class="main" id="b-go">${mid ? `Продолжить круг: ${sec} ${PGPl(sec, 'секунда', 'секунды', 'секунд')}` : p ? 'Второй круг' : 'Начать первый круг'}</button>`; $('b-go').onclick = () => bigPass(p, mid); renderBig(); renderScore(); return;
     }
-    G.big = { qs: Array.from({ length: 5 }, () => pick(0, G.used)), pass: 0, k: 0, ans: [[], []], sum: 0, timer: null, passed: 0, left: 0 }; save();
+    G.big = { qs: Array.from({ length: 5 }, () => pick(0, G.used)), pass: 0, k: 0, ans: [[], []], sum: 0, timer: null, passed: 0, left: 0 }; save(); if (G.team) { const T = G.team; T.big = T.score[0] === T.score[1] ? T.last || 0 : T.score[0] > T.score[1] ? 0 : 1; return bigReady(); }
     $('bacts').innerHTML = '<button class="main" id="b-go">Начать первый круг</button>'; $('b-go').onclick = () => bigPass(0);
     $('big-hint').textContent = BIG[0].hint; $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; $('bsay').textContent = ''; renderBig(); renderScore();
   }
   function renderBig() {
     const B = G.big;
     $('blist').innerHTML = B.qs.map((x, i) => {
-      const cell = (p) => { const a = B.ans[p][i]; if (!a) return `<div>${p === B.pass && i === B.k && B.timer ? '…' : ''}</div>`; return `<div class="ans${a.pts ? '' : ' zero'}"><span>${esc(a.text)}</span><em>${a.pts}</em></div>`; };
+      const cell = (p) => { const a = B.ans[p][i]; if (a && G.team && p === 0 && B.passed && !B.over) return '<div class="ans zero"><span>скрыто</span></div>'; if (!a) return `<div>${p === B.pass && i === B.k && B.timer ? '…' : ''}</div>`; return `<div class="ans${a.pts ? '' : ' zero'}"><span>${esc(a.text)}</span><em>${a.pts}</em></div>`; };
       return `<div class="bq"><div class="${B.timer && i === B.k ? 'cur' : ''}">${x.q}</div>${cell(0)}${cell(1)}</div>`;
     }).join('');
-    $('bsum').innerHTML = `Сумма: <b>${B.sum}</b> из 200`;
+    $('bsum').innerHTML = G.team && B.passed && !B.over ? '' : `Сумма: <b>${B.sum}</b> из 200`;
   }
   // время считаем по часам, а не по числу срабатываний таймера: на скрытой вкладке и на слабом телефоне оно не «растягивается»
   function bigPass(p, more) {
@@ -664,28 +713,33 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   function endPass() {
     const B = G.big; clearInterval(B.timer); B.timer = null; B.left = 0; for (let i = 0; i < B.qs.length; i++) if (!B.ans[B.pass][i]) B.ans[B.pass][i] = { text: '—', pts: 0, i: -1 };
     $('banswer-box').classList.add('hidden'); $('btimer').textContent = ''; renderBig();
+    if (B.pass === 0 && G.team) { B.passed = 1; return bigReady(); }
     if (B.pass === 0) { B.passed = 1; save(); $('bacts').innerHTML = '<button class="main" id="b-go2">Второй круг</button>'; $('b-go2').onclick = () => bigPass(1); $('bsay').innerHTML = `После первого круга: <b>${B.sum}</b>`; return; }
-    const win = B.sum >= 200; G.bigWin = win; if (win) window.PGSfx && PGSfx.play('win'); G.total += B.sum; G.scores.push(['Большая игра', B.sum]);
+    B.over = true; renderBig(); const win = B.sum >= 200; G.bigWin = win; if (win) window.PGSfx && PGSfx.play('win'); G.total += B.sum; G.scores.push(['Большая игра', B.sum]);
     $('bsay').innerHTML = win ? '<b>Победа в большой игре!</b>' : 'До 200 не хватило ' + (200 - B.sum) + PGPl(200 - B.sum, ' очка.', ' очков.', ' очков.');
     $('bacts').innerHTML = '<button class="main" id="b-end">Итоги игры</button>'; $('b-end').onclick = finish; renderScore(); count();
   }
   // ---------- итоги ----------
   // игра засчитывается сразу, как закончилась большая игра, — даже если страницу закроют, не открыв итоги
   function count() {
-    if (G.counted) return; G.counted = true; dropSave(); stats = load(LS.stats, stats); G.best = G.total > stats.best && stats.games > 0; stats.games++; stats.best = Math.max(stats.best, G.total); stats.answers += G.answers; stats.fullBoards += G.full; if (G.bigWin) stats.bigWins++; store(LS.stats, stats);
+    if (G.counted) return; G.counted = true; if (G.team) dropTeam(); if (G.mode !== 'full') return; dropSave(); stats = load(LS.stats, stats); G.best = G.total > stats.best && stats.games > 0; stats.games++; stats.best = Math.max(stats.best, G.total); stats.answers += G.answers; stats.fullBoards += G.full; if (G.bigWin) stats.bigWins++; store(LS.stats, stats);
     if (window.PGA) PGA.event('sto', { score: G.total, bigWin: !!G.bigWin, full: G.full, answers: G.answers, result: 'win' });
   }
   function finish() {
     count();
     $('game').classList.add('hidden'); $('final').classList.remove('hidden');
     $('fscore').textContent = G.total; $('flines').innerHTML = G.scores.map(([n, p]) => `<div><span>${n}</span><b>${p}</b></div>`).join('');
+    $('fqs').open = false; $('fqs').querySelector('div').innerHTML = [...G.used].map((id) => Q[id]).filter(Boolean).map((x) => `<p><b>${x.q}</b>${x.board.map((b) => `${E.pretty(b[0])} — ${b[1]}`).join('; ')}</p>`).join('');
+    if (G.team) { const T = G.team, [a, b] = T.score, w = a === b ? -1 : a > b ? 0 : 1; $('fscore').textContent = `${a} : ${b}`; $('flines').innerHTML = `<div><span>${tname(0)}</span><b>${a}</b></div><div><span>${tname(1)}</span><b>${b}</b></div>` + G.scores.map(([n, p, t]) => `<div><span>${n}${t == null ? '' : ' — ' + tname(t)}</span><b>${p}</b></div>`).join(''); $('fnote').textContent = (w < 0 ? 'Ничья!' : `Победила команда «${T.names[w]}»!`) + (G.bigWin ? ' И большая игра взята: 200 очков набраны.' : ''); return; }
+    if (G.mode === 'big') { $('fnote').textContent = G.bigWin ? 'Большая игра взята!' : 'Для победы нужно 200 очков.'; return; }
     $('fnote').textContent = G.best ? 'Это ваш лучший результат!' : `Лучший результат: ${stats.best}`;
   }
-  function toMenu() { turn++; save(); if (G && G.big && G.big.timer) clearInterval(G.big.timer); G = null; $('game').classList.add('hidden'); $('final').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
+  function toMenu() { turn++; save(); if (G && G.team && !G.counted) saveTeam(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (G && G.big && G.big.timer) clearInterval(G.big.timer); G = null; $('game').classList.add('hidden'); $('final').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
   function renderMenu() {
     stats = load(LS.stats, stats);
     $('stats').innerHTML = [['Сыграно игр', stats.games], ['Лучший результат', stats.best], ['Побед в большой игре', stats.bigWins], ['Открыто ответов', stats.answers + (stats.practice || 0)], ['Полностью открытых табло', stats.fullBoards]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
     const sv = readSave(); $('resume-card').classList.toggle('hidden', !sv); if (sv) $('resume-info').textContent = `${sv.big ? 'Большая игра' : ROUNDS[sv.round].name} · ${sv.total + (sv.cur && !sv.cur.done ? sv.cur.pts : 0) + (sv.big ? sv.big.sum : 0)} ${PGPl(sv.total + (sv.cur && !sv.cur.done ? sv.cur.pts : 0) + (sv.big ? sv.big.sum : 0), 'очко', 'очка', 'очков')}`;
+    { const t = readTeam(); $('team-card').classList.toggle('hidden', !t); if (t) $('team-info').textContent = `${t.team.names.join(' и ')} · ${t.team.score.join(' : ')}`; }
     $('ver').textContent = VERSION; let later = false; try { later = !!localStorage.getItem('stoTutorLater'); } catch (e) {}
     $('tut-offer').classList.toggle('hidden', !!(sv || stats.games || stats.practice || later || (window.PGTutor && PGTutor.isDone('sto'))));
   }
@@ -709,13 +763,14 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   $('play-btn').onclick = () => PGFresh('sto', () => startGame('full')); $('resume-btn').onclick = resume; $('practice-btn').onclick = () => startGame('practice'); $('menu-btn').onclick = toMenu;
   $('send').onclick = submit; $('answer').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
   $('bsend').onclick = bigSubmit; $('banswer').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bigSubmit(); } });
-  $('f-again').onclick = () => startGame('full'); $('f-menu').onclick = toMenu;
+  $('team-btn').onclick = teamSetup; $('team-go').onclick = resumeTeam; $('bigonly-btn').onclick = () => startGame('big');
+  $('f-again').onclick = () => { const g = G; if (g.team) startGame('team', { names: g.team.names, players: g.team.players, score: [0, 0], who: [0, 0], phase: 'duel', turn: 0, play: 0, first: null, hit: null }); else if (g.mode === 'big') startGame('big'); else startGame('full'); }; $('f-menu').onclick = toMenu;
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('stoTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   window.addEventListener('storage', (e) => { if (e.key === LS.stats && $('game').classList.contains('hidden')) renderMenu(); });
   window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if ((k === LS.save || k === LS.stats) && !G) renderMenu(); });
   if (window.PGSync) { PGSync.mountRow($('sync-row'), true); const quit = () => { if (G.big && G.big.timer) clearInterval(G.big.timer); G = null; }; PGSync.follow(() => (G && G.mode === 'full' && !G.counted ? LS.save : null), () => { quit(); resume(); toast(PGSync.FOLLOW.more, 4000); }, () => { quit(); toMenu(); toast(PGSync.FOLLOW.gone, 4000); }); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
-  window.__sto = { BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
+  window.__sto = { E, find: (q) => find(q), teamAnswer, endPass, bigSubmit, BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
   renderMenu(); loadQ().catch(() => {});
 })();
 </script>
