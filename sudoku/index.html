@@ -20,10 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=3f4a047377"></script>
+<script src="../shared/pg-sync.js?v=b1c546c19a"></script>
 <script src="../shared/pg-daily.js?v=81171c70bb"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=87038447a9"></script>
+<script src="../shared/pg-ach.js?v=6c76cf07c6"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -488,7 +488,7 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12, makeVAR, makeVarPuzzle } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12, makeVAR, makeVarPuzzle };')();      // 9×9 и 12×12
-const BUILD = '2.29.0 · 28 декабря 2026';
+const BUILD = '2.30.0 · 28 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const KN = { x: 'Диагональное', j: 'Фигурное', k: 'Суммы', t: 'Термометры' }, KH = { x: 'Цифры не повторяются ещё и на двух больших диагоналях.', j: 'Вместо квадратов — фигуры из девяти клеток. В каждой фигуре цифры от 1 до 9.', k: 'Пунктиром обведены группы. Цифры в группе в сумме дают число в её углу и не повторяются.', t: 'На каждом термометре цифры растут от шарика к концу.' };      // виды судоку

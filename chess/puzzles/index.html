@@ -17,9 +17,9 @@
 <meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/chess.png">
 <script src="../../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../../shared/pg-sync.js?v=3f4a047377"></script>
+<script src="../../shared/pg-sync.js?v=b1c546c19a"></script>
 <script src="../../shared/pg-daily.js?v=81171c70bb"></script>
-<script src="../../shared/pg-ach.js?v=87038447a9"></script>
+<script src="../../shared/pg-ach.js?v=6c76cf07c6"></script>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
 <link rel="apple-touch-icon" href="../icon-192.png">
@@ -1800,6 +1800,9 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
 .ver, .src { font-size:12px; color:var(--k-mu); text-align:center; margin-top:14px; line-height:1.5; } .src a { color:inherit; }
 /* сообщение о достижении не должно перехватывать ходы */
 #pga-toasts .pga-toast { pointer-events:none; }
+.rt { display:grid; grid-template-columns:auto minmax(0,1fr); gap:18px; align-items:center; background:var(--g); color:var(--gi); border-radius:16px; padding:15px 18px; margin:16px 0 10px; } .rt small, .rt b, .rt span { display:block; } .rt small { font-size:13px; opacity:.85; } .rt b { font-size:40px; line-height:1.05; font-weight:750; letter-spacing:-.04em; } .rt span { font-size:12.5px; opacity:.85; margin-top:2px; } .rt svg { width:100%; height:60px; overflow:visible; } .rt polyline { fill:none; stroke:#FFD766; stroke-width:2.5; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.s3 { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } #rated-btn { margin-top:10px; } .sep { padding-top:20px; margin-top:26px !important; border-top:1px solid var(--k-line); font-size:17px !important; } .big.light { background:var(--k-panel); color:var(--k-tx); border:1px solid var(--k-line); }
+.dl { font-weight:700; } .dl.up { color:#1E7F45; } .dl.dn { color:var(--k-rt); } html[data-theme="dark"] .dl.up { color:#7FD3A0; }
 /* ---------- доска ---------- */
 #game { --s:min(calc((100vw - 24px) / 8), calc((100dvh - 250px) / 8), 80px); display:grid; grid-template-columns:auto; gap:12px; justify-content:center; }
 #board { position:relative; width:calc(var(--s) * 8); height:calc(var(--s) * 8); border-radius:6px; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; background-image:conic-gradient(var(--sq-dark,#6BA688) 25%, var(--sq-light,#E4EFD9) 0 50%, var(--sq-dark,#6BA688) 0 75%, var(--sq-light,#E4EFD9) 0); background-size:calc(var(--s) * 2) calc(var(--s) * 2); transform:scaleX(1); }
@@ -1833,16 +1836,20 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
   <div class="pg-hero"><a class="back-hub" href="../">← Шахматы</a><button class="pg-gear" type="button" onclick="openPgSettings()" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Шахматные задачи</h2><p>Из настоящих партий: найдите лучший ход</p></div><div data-art="chess"></div></div>
   <div class="content">
     <div class="card"><div><b>Задача дня</b><small id="daily-info"></small></div><button id="daily-btn" type="button">Решать</button></div>
+    <div class="rt"><div><small>Ваш рейтинг</small><b id="rt-n"></b><span id="rt-i"></span></div><svg id="rt-g" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="seg s3" id="hard" role="group" aria-label="Трудность"><button type="button" data-h="-250">Легче</button><button type="button" data-h="0">По силам</button><button type="button" data-h="250">Труднее</button></div>
+    <button class="big" id="rated-btn" type="button">Решать на рейтинг</button>
+    <div class="title sep">Тренировка без рейтинга</div>
     <div class="title">Уровень</div>
     <div class="seg" id="levels"></div>
     <div class="title"><label for="theme">Тема</label></div>
     <select id="theme"></select>
-    <button class="big" id="new-btn" type="button">Решать задачи</button>
+    <button class="big light" id="new-btn" type="button">Тренироваться</button>
     <div class="title">Ваша статистика</div>
     <table class="stats" id="stats"></table>
     <div id="sync-row" style="margin-top:16px"></div>
     <div class="src">Задачи — из открытой базы <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess</a> (CC0)</div>
-    <div class="ver">Версия 2.29.0 · 28 декабря 2026</div>
+    <div class="ver">Версия 2.30.0 · 28 декабря 2026</div>
   </div>
 </div>
 
@@ -1877,17 +1884,36 @@ const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t
   const LV = ['Новичок', 'Лёгкий', 'Средний', 'Сложный', 'Эксперт'], pl = window.PGPl, wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // буква в базе: название в списке, что это такое
   const TH = { a: ['Мат в один ход', 'мат в один ход'], b: ['Мат в два хода', 'мат в два хода'], c: ['Мат в три хода', 'мат в три хода'], i: ['Мат на последней горизонтали', 'королю мешают собственные пешки'], t: ['Спёртый мат', 'мат конём: король заперт своими фигурами'], d: ['Вилка', 'одна фигура нападает сразу на две'], e: ['Связка', 'фигуре нельзя уйти: за ней стоит более ценная'], f: ['Линейный удар', 'ценная фигура уходит из-под боя и открывает стоящую за ней'], g: ['Вскрытое нападение', 'одна фигура уходит и открывает удар другой'], h: ['Двойной шах', 'шах сразу двумя фигурами'], j: ['Жертва', 'отдать материал ради большего'], k: ['Завлечение', 'заманить фигуру на плохое поле'], l: ['Отвлечение', 'увести защитника с его места'], m: ['Незащищённая фигура', 'соперник оставил фигуру без защиты'], n: ['Ловля фигуры', 'фигуре некуда уйти'], o: ['Превращение пешки', 'провести пешку до последней горизонтали'], p: ['Тихий ход', 'ход без шаха и взятия, но с угрозой'], q: ['Защита', 'найти единственный спасительный ход'], r: ['Эндшпиль', 'на доске осталось мало фигур'], s: ['Цугцванг', 'любой ход соперника ухудшает его позицию'] };
-  const files = {}; const get = (n) => files[n] || (files[n] = fetch(n + '.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then((t) => t.trim().split('\n').map((l) => { const [id, fen, mv, rt, th] = l.split(','); return { id, fen: fen.replace(/_/g, ' ') + ' 0 1', mv: mv.split('.'), rt: +rt, th: th === '-' ? '' : th }; })).catch((e) => { delete files[n]; throw e; }));
+  const parse = (t) => t.trim().split('\n').map((l) => { const [id, fen, mv, rt, th] = l.split(','); return { id, fen: fen.replace(/_/g, ' ') + ' 0 1', mv: mv.split('.'), rt: +rt, th: th === '-' ? '' : th }; });
+  const files = {}; const get = (n) => files[n] || (files[n] = fetch(n + '.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then(parse).catch((e) => { delete files[n]; throw e; }));
   let prefs = Object.assign({ lv: 2, th: '' }, load('puzzlePrefs', {})), list = [], P = null, turn = 0; if (!LV[prefs.lv - 1]) prefs.lv = 2; if (prefs.th !== '!' && !TH[prefs.th]) prefs.th = '';
   // отметки: «id» — решена чисто, «id!» — с ошибкой или подсказкой, «id?» — показали решение. Числа в статистике считаются по этому списку, а списки с разных устройств просто объединяются — поэтому ничего не удваивается
   const seen = () => new Set(load('puzzleSeen', [])), readStats = () => { const s = load('puzzleStats', {}); return Object.assign({ run: 0 }, s, { daily: Object.assign({ results: {}, hints: {}, streak: 0, best: 0, last: '' }, s.daily) }); };
   const total = (s) => { const all = new Set(), clean = new Set(); for (const x of s) { const id = x.slice(0, 5); if (x[5] !== '?') all.add(id); if (!x[5] && !s.has(id + '!') && !s.has(id + '?')) clean.add(id); } return { all: all.size, clean: clean.size }; };
   const mark = (id, how) => { const a = load('puzzleSeen', []), v = id + how; if (!a.includes(v)) { a.push(v); store('puzzleSeen', a); } };
 
+  // ---------- рейтинг (Glicko-2, как на Lichess): у каждой задачи свой рейтинг, победа над трудной даёт больше ----------
+  const SH = [["0400",496],["0497",544],["0545",578],["0579",607],["0608",643],["0644",687],["0688",721],["0722",749],["0750",772],["0773",791],["0792",850],["0851",904],["0905",930],["0931",951],["0952",967],["0968",980],["0981",995],["0996",1039],["1040",1080],["1081",1115],["1116",1140],["1141",1160],["1161",1179],["1180",1202],["1203",1241],["1242",1273],["1274",1302],["1303",1329],["1330",1355],["1356",1381],["1382",1407],["1408",1432],["1433",1457],["1458",1485],["1486",1518],["1519",1552],["1553",1585],["1586",1611],["1612",1631],["1632",1654],["1655",1680],["1681",1710],["1711",1746],["1747",1791],["1792",1816],["1817",1839],["1840",1864],["1865",1893],["1894",1924],["1925",1959],["1960",2001],["2002",2018],["2019",2037],["2038",2059],["2060",2084],["2085",2116],["2117",2161],["2162",2206],["2207",2225],["2226",2246],["2247",2269],["2270",2297],["2298",2333],["2334",2380],["2381",2412],["2413",2433],["2434",2456],["2457",2482],["2483",2513],["2514",2551],["2552",2598],["2599",2633],["2634",2668],["2669",2704],["2705",2773],["2774",2998]], readR = () => { const o = load('puzzleRating', null); return o && Number.isFinite(o.r) && Number.isFinite(o.d) ? o : { r: 1200, d: 350, v: 0.06, n: 0, top: 0, h: [] }; };
+  function glicko(o, op, won) {      // op — рейтинг задачи; её собственная неточность мала и одинакова
+    const K = 173.7178, mu = (o.r - 1500) / K, ph = o.d / K, mj = (op - 1500) / K, pj = 80 / K, g = 1 / Math.sqrt(1 + 3 * pj * pj / Math.PI ** 2), E = 1 / (1 + Math.exp(-g * (mu - mj))), v = 1 / (g * g * E * (1 - E)), dl = v * g * (won - E), a = Math.log(o.v * o.v), T = 0.5, f = (x) => { const e = Math.exp(x), q = ph * ph + v + e; return e * (dl * dl - q) / (2 * q * q) - (x - a) / (T * T); };
+    let A = a, B = dl * dl > ph * ph + v ? Math.log(dl * dl - ph * ph - v) : (() => { let k = 1; while (f(a - k * T) < 0 && k < 50) k++; return a - k * T; })(), fa = f(A), fb = f(B); for (let i = 0; i < 60 && Math.abs(B - A) > 1e-6; i++) { const C = A + (A - B) * fa / (fb - fa), fc = f(C); if (fc * fb <= 0) { A = B; fa = fb; } else fa /= 2; B = C; fb = fc; }
+    const sg = Math.min(0.1, Math.exp(A / 2)), ps = Math.sqrt(ph * ph + sg * sg), pn = 1 / Math.sqrt(1 / (ps * ps) + 1 / v), mn = mu + pn * pn * g * (won - E); return { r: Math.max(400, Math.min(3300, mn * K + 1500)), d: Math.max(45, Math.min(350, pn * K)), v: sg };
+  }
+  function rate(won) { const p = P; if (!p || !p.rated || p.delta != null) return; const o = readR(), was = Math.round(o.r), n = glicko(o, p.q.rt, won ? 1 : 0); Object.assign(o, n, { n: (o.n || 0) + 1 }); o.h = (Array.isArray(o.h) ? o.h : []).concat(Math.round(o.r)).slice(-200); if (o.n >= 10) o.top = Math.max(o.top || 0, Math.round(o.r)); store('puzzleRating', o); p.delta = Math.round(o.r) - was; p.now = Math.round(o.r); }
+  const rfiles = {}, shard = (i) => rfiles[i] || (rfiles[i] = fetch('r/' + SH[i][0] + '.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then(parse).catch((e) => { delete rfiles[i]; throw e; }));
+  async function pickRated() {      // берём кусок базы под нужный рейтинг; без интернета — из встроенной подборки
+    const t = Math.max(450, Math.min(2850, readR().r + (+prefs.hd || 0))), s = seen(), fit = (l, w) => l.filter((q) => Math.abs(q.rt - t) <= w && left(q, s) && !(P && P.q.id === q.id)); let i = SH.findIndex((x) => t <= x[1]); if (i < 0) i = SH.length - 1; let pool = [];
+    for (const j of [i, i + 1, i - 1]) { if (!SH[j]) continue; try { pool = pool.concat(await shard(j)); } catch (e) { continue; } for (const w of [60, 120]) { const l = fit(pool, w); if (l.length >= 10) return l[Math.floor(Math.random() * l.length)]; } }
+    for (const n of [1, 2, 3, 4, 5]) try { pool = pool.concat(await get(n)); } catch (e) {} for (const w of [60, 120, 250, 600, 3000]) { const l = fit(pool, w); if (l.length) return l[Math.floor(Math.random() * l.length)]; } return null;
+  }
+  let wantR = 0; async function rated() { const my = ++wantR, b = $('rated-btn'); b.disabled = true; let q = null; try { q = await pickRated(); } catch (e) {} b.disabled = false; if (my !== wantR) return; if (q) start(q, null, true); else PGAsk('Задачи не загрузились', 'Проверьте интернет и попробуйте ещё раз.', 'Понятно', () => {}); }
+  function paintR() { const o = readR(), h = (o.h || []).slice(-60), sure = o.d < 110; $('rt-n').textContent = Math.round(o.r) + (sure ? '' : '?'); $('rt-i').textContent = o.n ? `${o.n} ${pl(o.n, 'задача', 'задачи', 'задач')}${o.top ? ', лучший ' + o.top : sure ? '' : ', уточняется'}` : 'Начальный, быстро уточнится'; const a = Math.min(...h), z = Math.max(...h), k = Math.max(60, z - a); $('rt-g').innerHTML = h.length > 1 ? `<polyline points="${h.map((v, i) => `${(i * 200 / (h.length - 1)).toFixed(1)},${(52 - (v - a) / k * 48).toFixed(1)}`).join(' ')}"/>` : ''; $('hard').querySelectorAll('button').forEach((b) => { const on = +b.dataset.h === (+prefs.hd || 0); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  $('hard').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; prefs.hd = +b.dataset.h; store('puzzlePrefs', prefs); paintR(); }; $('rated-btn').onclick = rated;
+
   // ---------- меню ----------
   const wrong = (q, s) => !s.has(q.id) && (s.has(q.id + '!') || s.has(q.id + '?')), left = (q, s) => !s.has(q.id) && !wrong(q, s);
   async function paintMenu() {
-    const my = ++turn, st = readStats(), s = seen(), { all, clean } = total(s), td = PGDaily.today(), won = st.daily.results[td] != null;
+    paintR(); const my = ++turn, st = readStats(), s = seen(), { all, clean } = total(s), td = PGDaily.today(), won = st.daily.results[td] != null;
     $('levels').innerHTML = LV.map((x, i) => `<button type="button" data-l="${i + 1}" class="${prefs.lv === i + 1 ? 'on' : ''}" aria-pressed="${prefs.lv === i + 1}">${x}</button>`).join('');
     $('daily-btn').textContent = won ? 'Ещё раз' : 'Решать'; const alive = st.daily.last === td || st.daily.last === PGDaily.before(td) ? st.daily.streak : 0; $('daily-info').textContent = won ? `Решена сегодня ✓ Серия: ${st.daily.streak} ${pl(st.daily.streak, 'день', 'дня', 'дней')}` : alive ? `Не прерывайте серию: ${alive} ${pl(alive, 'день', 'дня', 'дней')} подряд` : 'Одна и та же для всех, каждый день новая';
     $('stats').innerHTML = all ? [['Решено задач', all], ['С первой попытки', `${clean} (${Math.round(100 * clean / all)}%)`], ['Лучшая серия без ошибок', st.run], ['Лучшая серия задач дня', `${st.daily.best || 0} ${pl(st.daily.best || 0, 'день', 'дня', 'дней')}`]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('') : '<tr><td>Здесь появятся результаты</td><td></td></tr>';
@@ -1945,11 +1971,11 @@ const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t
   const buttons = (l) => { $('btns').innerHTML = ''; for (const [t, f, c, off] of l) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; if (c) b.className = c; if (off) b.disabled = true; $('btns').appendChild(b); } };
   const tools = () => buttons([['Подсказка', hint], ['Показать решение', solve]]);
   const task = () => { return `Ход ${side()}`; };
-  async function start(q, day) {
-    if (P) P.off = true; closePromo(); unselect(); els.forEach((e) => e.remove()); els.clear(); B.innerHTML = ''; const g = new Chess(q.fen), me = g.turn() === 'w' ? 'b' : 'w', p = P = { q, g, me, i: 0, bad: false, hint: 0, day: day || null, busy: true, done: false, t: 0 };
+  async function start(q, day, rt) {
+    wantR++; if (P) P.off = true; closePromo(); unselect(); els.forEach((e) => e.remove()); els.clear(); B.innerHTML = ''; const g = new Chess(q.fen), me = g.turn() === 'w' ? 'b' : 'w', p = P = { q, g, me, i: 0, bad: false, hint: 0, day: day || null, rated: !!rt && left(q, seen()), rt: !!rt, busy: true, done: false, t: 0 };
     show(true); for (let n = 0; n < 8; n++) { const a = layer(me === 'w' ? 'a' + (n + 1) : 'h' + (n + 1), 'co'); a.textContent = n + 1; const f = layer('abcdefgh'[n] + (me === 'w' ? 1 : 8), 'co f'); f.textContent = 'abcdefgh'[n]; }
-    $('kind').innerHTML = day ? `Задача дня<small>${PGDaily.human(day)}</small>` : `${LV[prefs.lv - 1]}<small>${prefs.th === '!' ? 'мои ошибки' : prefs.th ? TH[prefs.th][0].toLowerCase() : 'любая тема'}</small>`; $('more').innerHTML = ''; place(true); say('Соперник ходит…', ''); buttons([['Подсказка', hint, '', true], ['Показать решение', solve, '', true]]);
-    await wait(650); if (p.off) return; await reply(); if (p.off) return; p.t = Date.now(); say(task(), prefs.th && prefs.th !== '!' && !day ? TH[prefs.th][1][0].toUpperCase() + TH[prefs.th][1].slice(1) : 'Найдите лучший ход'); tools();
+    $('kind').innerHTML = rt ? `Рейтинг ${Math.round(readR().r)}<small>задача на рейтинг</small>` : day ? `Задача дня<small>${PGDaily.human(day)}</small>` : `${LV[prefs.lv - 1]}<small>${prefs.th === '!' ? 'мои ошибки' : prefs.th ? TH[prefs.th][0].toLowerCase() : 'любая тема'}</small>`; $('more').innerHTML = ''; place(true); say('Соперник ходит…', ''); buttons([['Подсказка', hint, '', true], ['Показать решение', solve, '', true]]);
+    await wait(650); if (p.off) return; await reply(); if (p.off) return; p.t = Date.now(); say(task(), prefs.th && prefs.th !== '!' && !day && !rt ? TH[prefs.th][1][0].toUpperCase() + TH[prefs.th][1].slice(1) : 'Найдите лучший ход'); tools();
   }
   async function step(u) { const p = P, m = p.g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); slide(m); last(m); sound(m); await wait(190); if (!p.off) place(); return m; }
   async function reply() { const p = P; p.busy = true; await step(p.q.mv[p.i++]); if (!p.off) p.busy = false; }
@@ -1957,27 +1983,28 @@ const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t
     const p = P, l = legal(from, to); if (!l.length || p.busy) { return; } if (l[0].promotion && !pr) return promo(from, to); wipe('.hl'); const u = from + to + (pr || ''), want = p.q.mv[p.i]; p.busy = true;
     const m = await step(u); if (p.off) return; const mate = p.g.in_checkmate();
     if (u === want || mate) { wipe('.m'); layer(to, 'ok'); B.insertBefore(B.lastChild, B.firstChild); p.i++; p.hint = 0; if (mate || p.i >= p.q.mv.length) return finish(); say('Верно!', 'Продолжайте', 'ok'); await wait(520); if (p.off) return; await reply(); if (p.off) return; say(task(), 'Верно, теперь следующий ход', ''); return; }
-    p.bad = true; wipe('.m'); B.insertBefore(layer(to, 'no'), B.firstChild); say('Не то', 'Есть ход сильнее. Попробуйте ещё раз', 'no'); await wait(750); if (p.off) return; p.g.undo(); wipe('.no'); const e = els.get(to); if (e && !m.captured && !m.promotion && !/[kqe]/.test(m.flags)) { els.delete(to); els.set(from, put(e, from)); } else { els.forEach((x) => x.remove()); els.clear(); } place(true); p.busy = false;
+    p.bad = true; rate(0); wipe('.m'); B.insertBefore(layer(to, 'no'), B.firstChild); say('Не то', 'Есть ход сильнее. Попробуйте ещё раз', 'no'); await wait(750); if (p.off) return; p.g.undo(); wipe('.no'); const e = els.get(to); if (e && !m.captured && !m.promotion && !/[kqe]/.test(m.flags)) { els.delete(to); els.set(from, put(e, from)); } else { els.forEach((x) => x.remove()); els.clear(); } place(true); p.busy = false;
   }
-  function hint() { const p = P; if (!p || p.busy || p.done) return; p.bad = true; const u = p.q.mv[p.i]; p.hint = Math.min(2, p.hint + 1); wipe('.hl'); layer(u.slice(0, 2), 'hl'); if (p.hint > 1) layer(u.slice(2, 4), 'hl'); say(task(), p.hint > 1 ? 'Вот этот ход' : 'Ходит эта фигура. Нажмите ещё раз — покажем, куда'); }
-  async function solve() { const p = P; if (!p || p.busy || p.done) return; p.bad = true; p.shown = true; p.busy = true; unselect(); closePromo(); wipe('.hl'); buttons([]); say('Решение', ''); while (p.i < p.q.mv.length) { await step(p.q.mv[p.i++]); if (p.off) return; await wait(620); if (p.off) return; } finish(); }
+  function hint() { const p = P; if (!p || p.busy || p.done) return; p.bad = true; rate(0); const u = p.q.mv[p.i]; p.hint = Math.min(2, p.hint + 1); wipe('.hl'); layer(u.slice(0, 2), 'hl'); if (p.hint > 1) layer(u.slice(2, 4), 'hl'); say(task(), p.hint > 1 ? 'Вот этот ход' : 'Ходит эта фигура. Нажмите ещё раз — покажем, куда'); }
+  async function solve() { const p = P; if (!p || p.busy || p.done) return; p.bad = true; rate(0); p.shown = true; p.busy = true; unselect(); closePromo(); wipe('.hl'); buttons([]); say('Решение', ''); while (p.i < p.q.mv.length) { await step(p.q.mv[p.i++]); if (p.off) return; await wait(620); if (p.off) return; } finish(); }
   function moves(q) { const g = new Chess(q.fen), out = [], RU = { K: 'Кр', Q: 'Ф', R: 'Л', B: 'С', N: 'К' }; const f = g.turn(); let n = 1; q.mv.forEach((u, i) => { const w = g.turn() === 'w', m = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); if (!i) return; out.push((w ? n + '. ' : i === 1 ? n + '… ' : '') + m.san.replace(/[KQRBN]/g, (c) => RU[c])); if (!w) n++; }); return out.join(' '); }
   function finish() {
-    const p = P, q = p.q, clean = !p.bad, st = readStats(), before = seen(), fresh = left(q, before); p.done = true; p.busy = false; unselect(); wipe('.hl');
+    if (!P.bad) rate(1); const p = P, q = p.q, clean = !p.bad, st = readStats(), before = seen(), fresh = left(q, before); p.done = true; p.busy = false; unselect(); wipe('.hl');
     let run = +load('puzzleRun', 0) || 0, first = false; if (!p.day) { mark(q.id, p.shown ? '?' : clean ? '' : '!'); if (fresh) { run = clean ? run + 1 : 0; store('puzzleRun', run); st.run = Math.max(st.run || 0, run); } }
     else if (!p.shown && st.daily.results[p.day] == null) { first = true; st.daily.results[p.day] = Math.max(1, Date.now() - p.t); st.daily.hints[p.day] = clean ? 0 : 1; PGDaily.streak(st.daily, p.day); st.daily.best = Math.max(st.daily.best || 0, st.daily.streak); }
     store('puzzleStats', st); if (window.PGA && !p.shown && (p.day ? first : !before.has(q.id))) PGA.event('puzzle', { level: p.day ? 0 : prefs.lv, clean, run: fresh ? run : 0, total: total(seen()).all, daily: !!p.day, streak: st.daily.streak });
     say(p.shown ? 'Вот решение' : clean ? 'Решено!' : 'Решено с помощью', p.day && !p.shown ? `Серия задач дня: ${st.daily.streak} ${pl(st.daily.streak, 'день', 'дня', 'дней')}` : p.shown ? 'Задача останется в «Моих ошибках»' : clean ? (run > 1 && !p.day ? `Без ошибок подряд: ${run}` : 'С первой попытки') : p.day ? '' : 'Задача останется в «Моих ошибках»', p.shown ? '' : 'ok');
     if (p.shown && p.day) say('Вот решение', 'Решите задачу сами, чтобы продлить серию');
     const th = [...q.th].filter((t) => TH[t] && !(t === 'r' && q.th.length > 2)).map((t) => `<b>${TH[t][0]}</b> — ${TH[t][1]}`); $('more').innerHTML = `<div>${moves(q)}</div>${th.length ? '<div style="margin-top:6px">' + th.map((x) => x.replace(/^<b>(Мат в .*?)<\/b> — .*/, '<b>$1</b>')).join('<br>') + '</div>' : ''}<div style="margin-top:6px">Сложность ${q.rt}. <a href="https://lichess.org/training/${q.id}" target="_blank" rel="noopener">Разбор на Lichess</a></div>`;
+    if (p.delta != null) { $('kind').innerHTML = `Рейтинг ${p.now}<small class="dl ${p.delta < 0 ? 'dn' : 'up'}">${p.delta < 0 ? '−' + -p.delta : '+' + p.delta}</small>`; if (window.PGA) { const o = readR(); if (o.d < 110) PGA.event('puzzleRating', { r: Math.round(o.r) }); } }
     buttons(p.day ? [['Ещё раз', () => start(q, p.day)], ['В меню', menu]] : [['Следующая задача', next, 'go'], ['Ещё раз', () => start(q)], ['В меню', menu]]); const go = $('btns').querySelector('.go'); if (go) go.focus({ preventScroll: true });
   }
-  function next() { const q = pick(); if (q) start(q); else menu(); }
+  function next() { if (P && P.rt) return rated(); const q = pick(); if (q) start(q); else menu(); }
   document.addEventListener('keydown', (e) => { if (!P || document.querySelector('.pg-ov, .pg-ask')) return; if (e.key === 'Escape') { if ($('promo')) { closePromo(); } else menu(); } });
   window.addEventListener('pgsync-applied', () => { if (!P) paintMenu(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && !P) paintMenu(); });
   if (window.PGSync) PGSync.mountRow($('sync-row'), true); paintMenu(); if (/[?&]daily\b/.test(location.search)) { history.replaceState(null, '', location.pathname); daily(); }
   if ('serviceWorker' in navigator && !/[?&]nosw/.test(location.search)) navigator.serviceWorker.register('../service-worker.js').catch(() => {});
-  window.__pz = { get P() { return P; }, get, start, attempt, TH, moves };
+  window.__pz = { glicko, readR, SH, shard, pickRated, get P() { return P; }, get, start, attempt, TH, moves };
 })();
 </script>
 </body>

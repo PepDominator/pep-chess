@@ -20,9 +20,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=3f4a047377"></script>
+<script src="../shared/pg-sync.js?v=b1c546c19a"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=87038447a9"></script>
+<script src="../shared/pg-ach.js?v=6c76cf07c6"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -497,10 +497,10 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   <div class="stage" id="stage">
     <div id="round-view">
       <div class="question" id="question"></div>
-      <div class="board" id="board"></div>
+      <div class="board" id="board" aria-label="Табло"></div>
       <div class="strikes" id="strikes"></div>
       <div class="answer" id="answer-box"><input id="answer" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Ваш ответ…" aria-label="Ваш ответ"><button id="send">Ответить</button></div>
-      <div class="say" id="say"></div>
+      <div class="say" id="say" role="status" aria-live="polite"></div>
       <div class="acts" id="acts"></div>
     </div>
     <div id="big-view" class="hidden">
@@ -522,7 +522,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.29.0 · 28 декабря 2026';
+  const VERSION = 'Версия 2.30.0 · 28 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -626,7 +626,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     $('round-view').classList.remove('hidden'); $('big-view').classList.add('hidden');
     $('rname').innerHTML = `${R.name}<small>${R.practice ? 'без промахов' : R.rev ? 'угадайте самые редкие ответы' : R.mult > 1 ? 'очки × ' + R.mult : 'раунд ' + G.round + ' из 5'}</small>`;
     $('question').innerHTML = `<span class="qn">Вопрос</span>${item.q}`;
-    $('board').innerHTML = item.board.map((b, i) => `<div class="row" data-i="${i}"><div class="face front"><span>${i + 1}</span></div><div class="face back"><span>${E.pretty(b[0])}</span><em>${b[1]}</em></div></div>`).join('');
+    $('board').innerHTML = item.board.map((b, i) => `<div class="row" data-i="${i}" role="img" aria-label="Ответ ${i + 1}: закрыт"><div class="face front"><span>${i + 1}</span></div><div class="face back"><span></span><em></em></div></div>`).join('');
     $('strikes').innerHTML = R.practice ? '' : '<i>✕</i><i>✕</i><i>✕</i>';
     $('answer-box').classList.remove('hidden'); $('answer').value = ''; $('say').innerHTML = R.rev ? 'Чем реже ответ, тем больше за него очков. Три промаха — и раунд окончен.' : R.practice ? 'Отвечайте сколько угодно. Не получается — откройте ответы.' : 'Назовите ответ. Три промаха — и раунд окончен.';
     if (old) { const c = G.cur; item.board.forEach((_, i) => { if (c.open.has(i)) reveal(i); else if (c.done) reveal(i, true); }); $('strikes').querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < c.strikes)); if (c.done) { $('answer-box').classList.add('hidden'); $('say').innerHTML = `Раунд окончен: <b>${c.pts}</b> ${PGPl(c.pts, 'очко', 'очка', 'очков')}`; } }
@@ -640,7 +640,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     const g = $('a-give'), n = $('a-next'); if (g) g.onclick = () => endBoard(true); if (n) n.onclick = () => (G.mode === 'practice' ? nextPractice() : nextRound());
     if (n) setTimeout(() => n.focus(), 50);
   }
-  function reveal(i, late) { const row = $('board').querySelector(`.row[data-i="${i}"]`); if (!row) return; row.classList.add('on'); if (late) row.classList.add('late'); else { row.classList.add('hit'); } }
+  function reveal(i, late) { const row = $('board').querySelector(`.row[data-i="${i}"]`); if (!row) return; const b = G.cur.item.board[i]; row.querySelector('.back span').textContent = E.pretty(b[0]); row.querySelector('.back em').textContent = b[1]; row.setAttribute('aria-label', `Ответ ${i + 1}: ${E.pretty(b[0])}, ${b[1]}`); row.classList.add('on'); if (late) row.classList.add('late'); else { row.classList.add('hit'); } }
   function submit() {
     const c = G.cur; if (!c || c.done) return; const inp = $('answer'), v = inp.value.trim(); if (!v) return; inp.value = ''; if (G.team) { teamAnswer(v); renderScore(); return; }
     const m = E.match(v, c.item.board, c.open);

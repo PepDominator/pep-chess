@@ -69,9 +69,9 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-turn.js?v=611d1cdc34"></script>
-<script src="../shared/pg-sync.js?v=3f4a047377"></script>
+<script src="../shared/pg-sync.js?v=b1c546c19a"></script>
 <script src="../shared/pg-friends.js?v=1119fd9aea"></script>
-<script src="../shared/pg-ach.js?v=87038447a9"></script>
+<script src="../shared/pg-ach.js?v=6c76cf07c6"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
@@ -2463,6 +2463,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
         <div class="setup-content">
 
             <a class="card pz-link" href="puzzles/"><span><b>Шахматные задачи</b><small>Маты, вилки, жертвы из настоящих партий</small></span><span class="pz-go">Решать</span></a>
+            <a class="card pz-link" href="openings/"><span><b>Дебюты</b><small>Двадцать линий с пояснением каждого хода</small></span><span class="pz-go">Учить</span></a>
             <div class="mode-tabs">
                 <button class="mode-tab active" id="mode-tab-bot" onclick="setGameModeUI('bot')">Компьютер</button>
                 <button class="mode-tab" id="mode-tab-online" onclick="setGameModeUI('online')">Играть по сети</button>
@@ -4825,7 +4826,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.29.0 · 28 декабря 2026';
+        const BUILD = '2.30.0 · 28 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; } });

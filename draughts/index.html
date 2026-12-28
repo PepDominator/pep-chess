@@ -78,9 +78,9 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-turn.js?v=611d1cdc34"></script>
-<script src="../shared/pg-sync.js?v=3f4a047377"></script>
+<script src="../shared/pg-sync.js?v=b1c546c19a"></script>
 <script src="../shared/pg-friends.js?v=1119fd9aea"></script>
-<script src="../shared/pg-ach.js?v=87038447a9"></script>
+<script src="../shared/pg-ach.js?v=6c76cf07c6"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -263,6 +263,7 @@ input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:0 0
 .tut-offer.hidden { display:none; } :root[data-theme="dark"] .tut-offer { background:#33301F; border-color:#6B5E33; }
 
 /* выбор вида шашек */
+.pz-link { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; border:1px solid; color:var(--k-tx); text-decoration:none; } .pz-link b, .pz-link small { display:block; } .pz-link small { color:var(--k-mu); margin-top:2px; } .pz-go { padding:10px 16px; border-radius:11px; background:var(--a); color:#fff; font-size:14px; font-weight:600; } .pz-link:hover { background:var(--k-hover) !important; }
 .variant { display:flex; gap:6px; margin:0 0 14px; } .variant button { flex:1; border:1px solid var(--border,var(--k-line)); background:var(--k-surf,var(--k-surf)); padding:9px 6px; font:700 13px Geologica,system-ui,sans-serif; color:var(--text,var(--k-tx)); cursor:pointer; line-height:1.25; }
 .variant button small { display:block; font-weight:500; font-size:11.5px; color:var(--muted,var(--k-mu)); } .variant button.on { background:var(--green,var(--k-acc)); color:#fff; border-color:var(--green,var(--k-acc)); } .variant button.on small { color:#E3EADF; }
 .tab:disabled { opacity:.45; cursor:default; }
@@ -309,6 +310,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
   </div>
   <div class="content">
     <div class="variant" id="variant" role="radiogroup" aria-label="Вид шашек"><button type="button" data-v="intl" class="on">Международные<small>10 × 10 · бить больше</small></button><button type="button" data-v="ru">Русские<small>8 × 8 · бить любым путём</small></button></div>
+    <a class="card pz-link" href="tasks/"><span><b>Задачи по шашкам</b><small>Жертвы и удары в русских и международных</small></span><span class="pz-go">Решать</span></a>
     <div class="tabs"><button class="tab active" id="tab-bot">Компьютер</button><button class="tab" id="tab-online">Играть по сети</button></div>
 
     <div id="v-config">
@@ -1035,7 +1037,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.29.0 · 28 декабря 2026';
+const BUILD = '2.30.0 · 28 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.

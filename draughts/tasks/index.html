@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ru" data-game="draughts" data-part="tasks">
+<head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
+<script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF0E7">
+<title>Задачи по шашкам</title>
+<meta name="description" content="Комбинации в русских и международных шашках: жертвы, удары, прорывы в дамки. Работает без интернета.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pep Games">
+<meta property="og:title" content="Задачи по шашкам — Pep Games">
+<meta property="og:description" content="Комбинации в русских и международных шашках: жертвы, удары, прорывы в дамки.">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/draughts.png">
+<script src="../../shared/pg-settings.js?v=f0ba28a908"></script>
+<script src="../../shared/pg-music.js?v=e5feee2566"></script>
+<script src="../../shared/pg-sync.js?v=b1c546c19a"></script>
+<script src="../../shared/pg-ach.js?v=6c76cf07c6"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+:root{--k-bg:#EEF0E7;--k-panel:#FDFDFA;--k-surf:#F3F2EA;--k-hover:#EAEADF;--k-line:#D9DBCC;--k-line2:#B7BAA5;--k-tx:#2A2E24;--k-mu:#6E7568;--k-mu2:#7B7F70;--k-gt:#3B5D4A;--k-rt:#A23B33;--k-nt:#2F3A56;--k-warm:#F3EEDD;--k-acc:#3B5D4A;color-scheme:light}
+html[data-theme="dark"]{--k-bg:#131815;--k-panel:#1C221E;--k-surf:#252C27;--k-hover:#2E372F;--k-line:#39443C;--k-line2:#4D5A50;--k-tx:#E5E9DE;--k-mu:#A5AC9B;--k-mu2:#7E8677;--k-gt:#8CC3A0;--k-rt:#E8887E;--k-nt:#A9B9E0;--k-warm:#2B291E;--k-acc:#3B5D4A;--bg:#131815;--panel:#1C221E;--side-bg:#1C221E;--text:#E5E9DE;--muted:#A5AC9B;--ink-muted:#A5AC9B;--border:#39443C;--highlight:#2B3A2E;--green2:#8CC3A0;color-scheme:dark}
+html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#7E6F5A;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
+html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#637680;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
+html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#637060;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
+html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;--k-surf:#F2F2F2;--k-hover:#E4E4E4;--k-line:#5C5C5C;--k-line2:#2E2E2E;--k-tx:#000000;--k-mu:#2B2B2B;--k-mu2:#444444;--k-gt:#005A2B;--k-rt:#B00000;--k-nt:#00227A;--k-warm:#FFF3BF;--k-acc:#00552A;--bg:#FFFFFF;--panel:#FFFFFF;--side-bg:#FFFFFF;--text:#000000;--muted:#2B2B2B;--ink-muted:#2B2B2B;--border:#5C5C5C;--green:#00552A;--green2:#005A2B;--navy:#00227A}
+html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
+:root { --border:var(--k-line); --muted:var(--k-mu); --text:var(--k-tx); --green:var(--k-acc); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; }
+body { background:var(--k-bg); color:var(--k-tx); min-height:100dvh; display:flex; justify-content:center; align-items:flex-start; padding:max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.hidden { display:none !important; }
+.modal { position:relative; background:var(--k-panel); width:560px; max-width:100%; padding-bottom:22px; }
+#menu { margin-top:max(0px, calc(50vh - 400px)); }
+.card { display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid var(--k-line); margin-bottom:10px; }
+.card b, .card small { display:block; } .card small { color:var(--k-mu); margin-top:2px; }
+.card button { border:none; cursor:pointer; white-space:nowrap; }
+.seg { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); } .seg button { padding:11px 2px; cursor:pointer; font-size:13.5px; }
+select { width:100%; }
+.big { display:block; width:100%; border:none; cursor:pointer; color:#fff; background:var(--k-acc); margin-top:16px; }
+table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stats td { border-bottom:1px solid var(--k-line); } table.stats td:last-child { text-align:right; font-weight:650; }
+.ver, .src { font-size:12px; color:var(--k-mu); text-align:center; margin-top:14px; line-height:1.5; } .src a { color:inherit; }
+/* сообщение о достижении не должно перехватывать ходы */
+#pga-toasts .pga-toast { pointer-events:none; }
+/* ---------- доска ---------- */
+#game { --s:min(calc((100vw - 24px) / 8), calc((100dvh - 250px) / 8), 80px); display:grid; grid-template-columns:auto; gap:12px; justify-content:center; }
+#board { position:relative; width:calc(var(--s) * 8); height:calc(var(--s) * 8); border-radius:6px; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; background-image:conic-gradient(var(--sq-dark,#6BA688) 25%, var(--sq-light,#E4EFD9) 0 50%, var(--sq-dark,#6BA688) 0 75%, var(--sq-light,#E4EFD9) 0); background-size:calc(var(--s) * 2) calc(var(--s) * 2); transform:scaleX(1); }
+#board i { position:absolute; width:12.5%; height:12.5%; pointer-events:none; font-style:normal; }
+#board .m { background:rgba(255,205,60,.5); } #board .sel { background:rgba(255,190,40,.62); } #board .hl { box-shadow:inset 0 0 0 calc(var(--s) * .08) #FFB81F; }
+#board .ok { background:rgba(46,160,90,.55); } #board .no { background:rgba(214,60,50,.6); } #board .chk { background:radial-gradient(circle, rgba(255,20,10,.95) 0%, rgba(230,0,0,.7) 35%, transparent 78%); }
+#board .d::after { content:''; position:absolute; inset:36%; border-radius:50%; background:rgba(30,40,30,.4); } #board .d.x::after { inset:4%; background:none; border:calc(var(--s) * .075) solid rgba(30,40,30,.38); }
+#board .p { background-size:100%; cursor:grab; pointer-events:auto; transition:left .2s ease, top .2s ease; z-index:2; } #board .p.drag { transition:none; z-index:5; cursor:grabbing; } #board .p.now { transition:none; }
+#board .co { font:600 calc(var(--s) * .17)/1 Geologica,system-ui,sans-serif; color:color-mix(in srgb, var(--sq-dark,#6BA688) 42%, #10130D); padding:3px 4px; display:flex; } #board .co.f { align-items:flex-end; justify-content:flex-end; } html.no-nums #board .co { display:none; }
+#promo { position:absolute; z-index:9; display:flex; flex-direction:column; background:var(--k-panel); box-shadow:0 8px 30px rgba(0,0,0,.4); border-radius:8px; overflow:hidden; } #promo button { width:var(--s); height:var(--s); border:none; background:none; background-size:92%; background-position:center; background-repeat:no-repeat; cursor:pointer; padding:0; } #promo button:hover { background-color:var(--k-hover); }
+#side { width:calc(var(--s) * 8); min-width:0; display:flex; flex-direction:column; gap:10px; }
+.top { display:flex; align-items:center; justify-content:space-between; gap:10px; } .tb { border:1px solid var(--k-line); background:var(--k-panel); color:var(--k-tx); cursor:pointer; } #kind { font-size:14px; font-weight:600; text-align:right; } #kind small { display:block; font-weight:400; color:var(--k-mu); font-size:12.5px; margin-top:2px; }
+#say { background:var(--k-panel); border-radius:14px; padding:13px 16px; min-height:68px; } #say b { display:block; font-size:18px; font-weight:650; letter-spacing:-.02em; } #say span { display:block; font-size:14px; line-height:1.4; color:var(--k-mu); margin-top:3px; } #say.ok { background:color-mix(in srgb, #2EA05A 20%, var(--k-panel)); } #say.no { background:color-mix(in srgb, #D63C32 17%, var(--k-panel)); }
+#side.quiet #more { display:none; } #more { font-size:14px; line-height:1.5; color:var(--k-mu); padding:0 4px; } #more a { color:var(--k-gt); }
+.btns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .btns button { border:1px solid var(--k-line); border-radius:12px; background:var(--k-panel); color:var(--k-tx); padding:12px 8px; font-size:14.5px; font-weight:550; cursor:pointer; } .btns button:hover { background:var(--k-hover); } .btns .go { background:var(--k-acc); border-color:var(--k-acc); color:#fff; grid-column:1/-1; } .btns .go:hover { background:var(--k-acc); filter:brightness(1.1); } .btns button:disabled { opacity:.45; cursor:default; }
+@media (min-width:700px), (orientation:landscape) and (min-width:520px) {
+  #game { --s:min(calc((100vw - 24px - 284px) / 8), calc((100dvh - 24px) / 8), 92px); grid-template-columns:auto minmax(0,270px); gap:14px; margin-top:max(0px, calc(50dvh - var(--s) * 4 - 12px)); } #side { width:auto; height:calc(var(--s) * 8); } #side .btns { margin-top:auto; } #more { overflow-y:auto; }
+}
+@media (max-height:420px) and (orientation:landscape) { #side { gap:6px; } #say { padding:8px 12px; min-height:0; } #say b { font-size:15.5px; } #say span { font-size:12.5px; } .btns button { padding:8px 6px; font-size:13.5px; } #side .tb { padding:6px 10px; } }
+@media (max-width:699px) and (orientation:portrait), (max-width:519px) { #more { order:3; } }
+@media (prefers-reduced-motion:reduce) { #board .p { transition-duration:.01s; } }
+@media (max-width:420px) { #levels { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+.seg.s2 { grid-template-columns:repeat(2,minmax(0,1fr)); } .seg.s3 { grid-template-columns:repeat(3,minmax(0,1fr)); } .seg small { display:block; font-size:12px; font-weight:400; }
+#board { --n:8; background-size:calc(var(--s) * 16 / var(--n)) calc(var(--s) * 16 / var(--n)); background-image:conic-gradient(var(--sq-dark,#CF7462) 25%, var(--sq-light,#FBE9DA) 0 50%, var(--sq-dark,#CF7462) 0 75%, var(--sq-light,#FBE9DA) 0); }
+#board i { width:calc(100% / var(--n)); height:calc(100% / var(--n)); } #board .p { transition:left .22s ease, top .22s ease; } #board .can { box-shadow:inset 0 0 0 3px #FFD766; } #board .nm { font:600 calc(var(--s) * 8 / var(--n) * .17)/1 Geologica,system-ui,sans-serif; color:rgba(255,255,255,.8); padding:3px 4px; }
+</style>
+<link rel="preload" href="../../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../shared/pg-theme.css?v=a553a3ac14">
+<script src="../../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+</head>
+<body>
+<div id="menu" class="modal">
+  <div class="pg-hero"><a class="back-hub" href="../">← Шашки</a><button class="pg-gear" type="button" onclick="openPgSettings()" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Задачи по шашкам</h2><p>Белые начинают и выигрывают</p></div><div data-art="draughts"></div></div>
+  <div class="content">
+    <div class="seg s2" id="kinds" role="group" aria-label="Вид шашек"></div>
+    <div class="title">Уровень</div>
+    <div class="seg s3" id="levels"></div>
+    <div class="title"><label for="theme">Тема</label></div>
+    <select id="theme"></select>
+    <button class="big" id="new-btn" type="button">Решать задачи</button>
+    <div class="title">Ваша статистика</div>
+    <table class="stats" id="stats"></table>
+    <div id="sync-row" style="margin-top:16px"></div>
+    <div class="src">Позиции составлены и проверены программой: на каждом шаге выигрывает только один ход</div>
+    <div class="ver">Версия 2.30.0 · 28 декабря 2026</div>
+  </div>
+</div>
+<div id="game" class="hidden">
+  <div id="board" role="application" aria-label="Шашечная доска"></div>
+  <div id="side">
+    <div class="top"><button class="tb" id="menu-btn" type="button">← Меню</button><div id="kind"></div></div>
+    <div id="say" role="status" aria-live="polite"></div>
+    <div id="more"></div>
+    <div class="btns" id="btns"></div>
+  </div>
+</div>
+<script>
+window.isPlayable = function(row, col) {
+    return row >= 0 && row < 10 && col >= 0 && col < 10 && (row + col) % 2 === 1;
+}
+
+window.createInitialBoard = function() {
+    const board = Array.from({ length: 10 }, () => Array(10).fill(null));
+    for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 10; col++) {
+            if (isPlayable(row, col)) board[row][col] = { color: 'b', king: false };
+        }
+    }
+    for (let row = 6; row < 10; row++) {
+        for (let col = 0; col < 10; col++) {
+            if (isPlayable(row, col)) board[row][col] = { color: 'w', king: false };
+        }
+    }
+    return board;
+}
+
+window.cloneBoard = function(board) {
+    return board.map(row => row.map(cell => (cell ? { ...cell } : null)));
+}
+
+const DIAGONALS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+// Находит все последовательности взятия для ОДНОЙ фигуры, начиная с (row,col),
+// рекурсивно продолжая мульти-взятие. Возвращает массив путей;
+// каждый путь — { captures: [{row,col}], finalRow, finalCol, path: [{row,col},...] }
+window.findCaptureSequencesForPiece = function(board, row, col, piece, capturedSoFar = [], pathSoFar = null) {
+    const path = pathSoFar || [{ row, col }];
+    let found = [];
+    const directions = piece.king ? DIAGONALS : DIAGONALS; // и дамка, и простая бьют в любом из 4 направлений
+
+    for (const [dr, dc] of directions) {
+        if (piece.king) {
+            // Летающая дамка: едет по диагонали, ищет ровно одну вражескую фигуру,
+            // затем может приземлиться на любую свободную клетку за ней.
+            let r = row + dr, c = col + dc;
+            let foundEnemy = null;
+            while (isPlayable(r, c) && board[r][c] === null) { r += dr; c += dc; }
+            if (isPlayable(r, c) && board[r][c] && board[r][c].color !== piece.color) {
+                const enemyKey = `${r},${c}`;
+                if (!capturedSoFar.some(cp => cp.row === r && cp.col === c)) {
+                    foundEnemy = { row: r, col: c };
+                    let lr = r + dr, lc = c + dc;
+                    while (isPlayable(lr, lc) && board[lr][lc] === null) {
+                        // Приземление на (lr,lc), бьём foundEnemy
+                        const newBoard = cloneBoard(board);
+                        newBoard[row][col] = null;
+                        newBoard[lr][lc] = { ...piece };
+                        // Побитая фигура остаётся на доске до конца хода (правила ФМЖД, «турецкий удар»): её нельзя бить второй раз и через её клетку нельзя пройти или встать на неё. Снимаются все побитые разом — в applyMove.
+                        const newCaptured = [...capturedSoFar, foundEnemy];
+                        const newPath = [...path, { row: lr, col: lc }];
+                        const further = findCaptureSequencesForPiece(newBoard, lr, lc, piece, newCaptured, newPath);
+                        if (further.length > 0) {
+                            found = found.concat(further);
+                        } else {
+                            found.push({ captures: newCaptured, finalRow: lr, finalCol: lc, path: newPath });
+                        }
+                        lr += dr; lc += dc;
+                    }
+                }
+            }
+        } else {
+            // Простая шашка: бьёт на расстояние ровно 2 (через одну вражескую клетку), в любом из 4 направлений.
+            const mr = row + dr, mc = col + dc; // клетка с вражеской фигурой
+            const lr = row + 2 * dr, lc = col + 2 * dc; // клетка приземления
+            if (isPlayable(lr, lc) && board[lr][lc] === null && isPlayable(mr, mc) && board[mr][mc] && board[mr][mc].color !== piece.color) {
+                if (!capturedSoFar.some(cp => cp.row === mr && cp.col === mc)) {
+                    const newBoard = cloneBoard(board);
+                    newBoard[row][col] = null;
+                    // побитая шашка остаётся на доске до конца хода — см. комментарий выше
+                    newBoard[lr][lc] = { ...piece };
+                    const newCaptured = [...capturedSoFar, { row: mr, col: mc }];
+                    const newPath = [...path, { row: lr, col: lc }];
+                    const further = findCaptureSequencesForPiece(newBoard, lr, lc, piece, newCaptured, newPath);
+                    if (further.length > 0) {
+                        found = found.concat(further);
+                    } else {
+                        found.push({ captures: newCaptured, finalRow: lr, finalCol: lc, path: newPath });
+                    }
+                }
+            }
+        }
+    }
+    return found;
+}
+
+// Все доступные взятия для цвета color, с учётом правила большинства (оставляет только максимальные по числу битых).
+window.getAllCaptureSequences = function(board, color) {
+    let all = [];
+    for (let row = 0; row < 10; row++) {
+        for (let col = 0; col < 10; col++) {
+            const piece = board[row][col];
+            if (piece && piece.color === color) {
+                const seqs = findCaptureSequencesForPiece(board, row, col, piece);
+                seqs.forEach(s => all.push({ ...s, fromRow: row, fromCol: col }));
+            }
+        }
+    }
+    if (all.length === 0) return [];
+    const maxCaptures = Math.max(...all.map(s => s.captures.length));
+    return all.filter(s => s.captures.length === maxCaptures);
+}
+
+// Обычные (небьющие) ходы для цвета color.
+window.getAllQuietMoves = function(board, color) {
+    let moves = [];
+    for (let row = 0; row < 10; row++) {
+        for (let col = 0; col < 10; col++) {
+            const piece = board[row][col];
+            if (!piece || piece.color !== color) continue;
+            if (piece.king) {
+                for (const [dr, dc] of DIAGONALS) {
+                    let r = row + dr, c = col + dc;
+                    while (isPlayable(r, c) && board[r][c] === null) {
+                        moves.push({ fromRow: row, fromCol: col, finalRow: r, finalCol: c, captures: [], path: [{ row, col }, { row: r, col: c }] });
+                        r += dr; c += dc;
+                    }
+                }
+            } else {
+                const forwardDr = piece.color === 'w' ? -1 : 1;
+                for (const dc of [-1, 1]) {
+                    const r = row + forwardDr, c = col + dc;
+                    if (isPlayable(r, c) && board[r][c] === null) {
+                        moves.push({ fromRow: row, fromCol: col, finalRow: r, finalCol: c, captures: [], path: [{ row, col }, { row: r, col: c }] });
+                    }
+                }
+            }
+        }
+    }
+    return moves;
+}
+
+// Все легальные ходы для цвета (с учётом обязательности взятия и правила большинства).
+window.getLegalMoves = function(board, color) {
+    const captures = getAllCaptureSequences(board, color);
+    if (captures.length > 0) return captures;
+    return getAllQuietMoves(board, color);
+}
+
+// Применяет ход (из getLegalMoves) к доске, возвращает НОВУЮ доску + флаг превращения в дамку.
+window.applyMove = function(board, move) {
+    const newBoard = cloneBoard(board);
+    const piece = newBoard[move.fromRow][move.fromCol];
+    newBoard[move.fromRow][move.fromCol] = null;
+    move.captures.forEach(cp => { newBoard[cp.row][cp.col] = null; });
+    const promotionRow = piece.color === 'w' ? 0 : 9;
+    const becomesKing = !piece.king && move.finalRow === promotionRow;
+    newBoard[move.finalRow][move.finalCol] = { color: piece.color, king: piece.king || becomesKing };
+    return { board: newBoard, becomesKing };
+}
+
+
+;
+// ============ Русские шашки 8×8: правила ============
+// Доска — массив 8×8 (строка 0 — сторона чёрных, строка 7 — белых), игровые поля — тёмные: (r + c) % 2 === 1 (a1 = строка 7, столбец 0).
+// Фигура — { color: 'w' | 'b', king: bool }. Белые ходят первыми, «вперёд» для белых — к строке 0.
+// Правила (Федерация шашек России):
+//  • простая ходит на одно поле вперёд по диагонали, бьёт вперёд и назад;
+//  • дамка ходит и бьёт на любое расстояние по диагонали;
+//  • бить обязательно, но из нескольких вариантов можно выбрать ЛЮБОЙ (не обязательно самый длинный), а начатое взятие надо довести до конца;
+//  • побитые шашки снимаются после хода и мешают дальше («турецкий удар»: одну шашку дважды не бьют, через неё не проходят);
+//  • простая, дошедшая до последнего ряда во время взятия, сразу становится дамкой и продолжает бить уже как дамка;
+//  • дамка после взятия может встать на любое свободное поле за побитой шашкой, но если с какого-то из них можно бить дальше — обязана встать на такое.
+// Настройки rules позволяют включить правила английских шашек — только для проверки генератора по известным эталонам.
+(function (root) {
+  const N = 8;
+  const RUSSIAN = { manBackCapture: true, flyingKings: true, promoteContinue: true };
+  const ENGLISH = { manBackCapture: false, flyingKings: false, promoteContinue: false };
+  const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const on = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+  const isPlayable = (r, c) => (r + c) % 2 === 1;
+  const fwd = (color) => (color === 'w' ? -1 : 1);
+  const promoRow = (color) => (color === 'w' ? 0 : N - 1);
+
+  function initialBoard() {
+    const b = Array.from({ length: N }, () => Array(N).fill(null));
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (!isPlayable(r, c)) continue;
+      if (r <= 2) b[r][c] = { color: 'b', king: false };
+      else if (r >= 5) b[r][c] = { color: 'w', king: false };
+    }
+    return b;
+  }
+  const clone = (b) => b.map((row) => row.map((p) => (p ? { color: p.color, king: p.king } : null)));
+
+  // все законченные серии взятий фигурой с поля (r, c); побитые остаются на доске до конца хода
+  function captureSequences(board, r0, c0, piece, rules) {
+    const out = [], color = piece.color;
+    const work = clone(board); work[r0][c0] = null;          // поле, с которого ушли, свободно
+    const taken = new Set();
+    const key = (r, c) => r * N + c;
+    function rec(r, c, king, path, caps) {
+      let continued = false;
+      for (const [dr, dc] of DIRS) {
+        if (!king && !rules.manBackCapture && dr !== fwd(color)) continue;
+        if (king && rules.flyingKings) {
+          let y = r + dr, x = c + dc;
+          while (on(y, x) && !work[y][x]) { y += dr; x += dc; }
+          if (!on(y, x) || work[y][x].color === color || taken.has(key(y, x))) continue;
+          const ey = y, ex = x; const lands = [];
+          let ly = ey + dr, lx = ex + dc;
+          while (on(ly, lx) && !work[ly][lx]) { lands.push([ly, lx]); ly += dr; lx += dc; }
+          if (!lands.length) continue;
+          taken.add(key(ey, ex));
+          // обязана встать туда, откуда можно бить дальше, если такое поле есть
+          const cont = lands.filter(([a, b2]) => canCaptureFrom(a, b2, true));
+          for (const [a, b2] of (cont.length ? cont : lands)) {
+            continued = true;
+            rec(a, b2, true, path.concat([{ row: a, col: b2 }]), caps.concat([{ row: ey, col: ex }]));
+          }
+          taken.delete(key(ey, ex));
+        } else {
+          const y = r + dr, x = c + dc, ly = r + 2 * dr, lx = c + 2 * dc;
+          if (!on(ly, lx) || !work[y][x] || work[y][x].color === color || taken.has(key(y, x)) || work[ly][lx]) continue;
+          continued = true; taken.add(key(y, x));
+          const crowned = !king && ly === promoRow(color);
+          if (crowned && !rules.promoteContinue) {                         // английские: превращение заканчивает ход
+            out.push({ path: path.concat([{ row: ly, col: lx }]), captures: caps.concat([{ row: y, col: x }]), crowned: true });
+          } else rec(ly, lx, king || crowned, path.concat([{ row: ly, col: lx }]), caps.concat([{ row: y, col: x }]));
+          taken.delete(key(y, x));
+        }
+      }
+      if (!continued && caps.length) out.push({ path, captures: caps, crowned: !piece.king && king });
+    }
+    // можно ли с поля (r, c) продолжить взятие (дамкой) — с учётом уже побитых
+    function canCaptureFrom(r, c, king) {
+      for (const [dr, dc] of DIRS) {
+        let y = r + dr, x = c + dc;
+        if (king && rules.flyingKings) while (on(y, x) && !work[y][x]) { y += dr; x += dc; }
+        if (!on(y, x) || !work[y][x] || work[y][x].color === color || taken.has(key(y, x))) continue;
+        const ly = y + dr, lx = x + dc; if (on(ly, lx) && !work[ly][lx]) return true;
+      }
+      return false;
+    }
+    rec(r0, c0, piece.king, [], []);
+    return out;
+  }
+
+  function legalMoves(board, color, rules = RUSSIAN) {
+    const caps = [], quiet = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const p = board[r][c]; if (!p || p.color !== color) continue;
+      for (const s of captureSequences(board, r, c, p, rules)) {
+        const last = s.path[s.path.length - 1];
+        caps.push({ fromRow: r, fromCol: c, path: [{ row: r, col: c }].concat(s.path), captures: s.captures, finalRow: last.row, finalCol: last.col });      // путь — с исходной клетки, как у международных
+      }
+      if (caps.length) continue;
+      for (const [dr, dc] of DIRS) {
+        if (!p.king && dr !== fwd(color)) continue;
+        let y = r + dr, x = c + dc;
+        while (on(y, x) && !board[y][x]) {
+          quiet.push({ fromRow: r, fromCol: c, path: [{ row: r, col: c }, { row: y, col: x }], captures: [], finalRow: y, finalCol: x });
+          if (!p.king || !rules.flyingKings) break;
+          y += dr; x += dc;
+        }
+      }
+    }
+    if (!caps.length) return quiet;
+    if (rules.dedupe === false) return caps;          // как в опубликованных перфт-таблицах: разные пути одного взятия — разные ходы
+    // одинаковые для игрока ходы (то же начало, конец и набор побитых, разный порядок обхода) — один ход
+    const seen = new Set(), uniq = [];
+    for (const m of caps) { const k = m.fromRow + ',' + m.fromCol + '>' + m.finalRow + ',' + m.finalCol + ':' + m.captures.map((q) => q.row * N + q.col).sort((a, b) => a - b).join('.'); if (!seen.has(k)) { seen.add(k); uniq.push(m); } }
+    return uniq;
+  }
+
+  function applyMove(board, move) {
+    const b = clone(board), p = b[move.fromRow][move.fromCol];
+    b[move.fromRow][move.fromCol] = null;
+    for (const q of move.captures) b[q.row][q.col] = null;
+    // дамкой становится, если дошла до последнего ряда в конце хода или прошла через него во время взятия
+    const crowned = !p.king && (move.finalRow === promoRow(p.color) || move.path.slice(1).some((s) => s.row === promoRow(p.color)));
+    b[move.finalRow][move.finalCol] = { color: p.color, king: p.king || crowned };
+    return { board: b, becomesKing: crowned };
+  }
+
+  const sq = (r, c) => 'abcdefgh'[c] + (N - r);
+  // запись хода: «c3-d4» или «c3:e5:g3»
+  function notation(move) {
+    const from = sq(move.fromRow, move.fromCol);
+    if (!move.captures.length) return from + '-' + sq(move.finalRow, move.finalCol);
+    return [from].concat(move.path.slice(1).map((s) => sq(s.row, s.col))).join(':');
+  }
+  function parseSquare(s) { const c = 'abcdefgh'.indexOf(s[0]), r = N - parseInt(s.slice(1), 10); return on(r, c) ? [r, c] : null; }
+
+  // ---- ничьи (правила Федерации шашек России, упрощённо для онлайн-игры) ----
+  //  • троекратное повторение позиции при той же очереди хода;
+  //  • 15 ходов каждого только дамками, без ходов простыми и без взятий;
+  //  • три дамки (и больше) против одной дамки: если за 15 ходов (с момента такого соотношения) одинокую дамку не взяли;
+  //  • оба соперника с дамками, соотношение сил не меняется (нет взятий и превращений): 2–3 фигуры — 5 ходов, 4–5 — 30, 6–7 — 60.
+  function material(board) {
+    const s = { w: { m: 0, k: 0 }, b: { m: 0, k: 0 } };
+    for (const row of board) for (const p of row) if (p) s[p.color][p.king ? 'k' : 'm']++;
+    return s;
+  }
+  function newDrawState() { return { reps: {}, kingOnly: 0, threeVsOne: 0, eq: 0, eqKey: '' }; }
+  const posKey = (board, turn) => turn + board.map((r) => r.map((p) => (p ? (p.color === 'w' ? (p.king ? 'W' : 'w') : (p.king ? 'B' : 'b')) : '.')).join('')).join('/');
+  // учесть сделанный ход (move — тот, что привёл к board; turn — чья очередь теперь)
+  function drawStep(st, board, turn, move, moverWasKing) {
+    const k = posKey(board, turn); st.reps[k] = (st.reps[k] || 0) + 1;
+    st.kingOnly = move.captures.length === 0 && moverWasKing ? st.kingOnly + 1 : 0;
+    const s = material(board), tot = (x) => x.m + x.k;
+    const tvo = (x, y) => x.m === 0 && x.k >= 3 && y.m === 0 && y.k === 1;
+    st.threeVsOne = tvo(s.w, s.b) || tvo(s.b, s.w) ? st.threeVsOne + 1 : 0;
+    const both = s.w.k > 0 && s.b.k > 0, n = tot(s.w) + tot(s.b), mk = `${s.w.m}.${s.w.k}.${s.b.m}.${s.b.k}`;
+    if (both && n <= 7) { st.eq = mk === st.eqKey ? st.eq + 1 : 1; st.eqKey = mk; } else { st.eq = 0; st.eqKey = ''; }
+    return st;
+  }
+  function drawReason(st, board, turn) {
+    if ((st.reps[posKey(board, turn)] || 0) >= 3) return 'draw-rep';
+    if (st.kingOnly >= 30) return 'draw-kings15';
+    if (st.threeVsOne >= 30) return 'draw-3v1';
+    const s = material(board), n = s.w.m + s.w.k + s.b.m + s.b.k, lim = n <= 3 ? 10 : n <= 5 ? 60 : 120;
+    if (st.eq >= lim) return 'draw-eq';
+    return null;
+  }
+
+  const RU = { N, RUSSIAN, ENGLISH, isPlayable, initialBoard, clone, legalMoves, applyMove, notation, parseSquare, square: sq, material, newDrawState, drawStep, drawReason, posKey };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RU; else root.RU = RU;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+const PIECE_IMG = {
+'w': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MiIgZmlsbD0iI0ZCRkFGNCIgc3Ryb2tlPSIjMkEyRTI0IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSIzMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkEyRTI0IiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC41NSIvPgo8L3N2Zz4=',
+'W': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MiIgZmlsbD0iI0ZCRkFGNCIgc3Ryb2tlPSIjMkEyRTI0IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSIzMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkEyRTI0IiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC41NSIvPgogIDxwYXRoIGQ9Ik0zMCA0NSBMMzggNTggTDUwIDQyIEw2MiA1OCBMNzAgNDUgTDY2IDYyIEwzNCA2MiBaIiBmaWxsPSIjMkEyRTI0IiBvcGFjaXR5PSIwLjkiLz4KPC9zdmc+',
+'b': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MiIgZmlsbD0iIzJBMkUyNCIgc3Ryb2tlPSIjRkJGQUY0IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSIzMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkJGQUY0IiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC41NSIvPgo8L3N2Zz4=',
+'B': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MiIgZmlsbD0iIzJBMkUyNCIgc3Ryb2tlPSIjRkJGQUY0IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSIzMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkJGQUY0IiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC41NSIvPgogIDxwYXRoIGQ9Ik0zMCA0NSBMMzggNTggTDUwIDQyIEw2MiA1OCBMNzAgNDUgTDY2IDYyIEwzNCA2MiBaIiBmaWxsPSIjRkJGQUY0IiBvcGFjaXR5PSIwLjkiLz4KPC9zdmc+',
+
+};
+const pgWav = (render, dur, rate = 22050) => {
+    const n = Math.floor(dur * rate), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1;
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, render(i / rate, rnd))) * 32767 * 0.9, true);
+    const u = new Uint8Array(buf); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return 'data:audio/wav;base64,' + btoa(bin);
+};
+// ход — короткий деревянный стук; взятие — двойной, потяжелее; начало и конец партии — два мягких тона
+const pgMoveWav = pgWav((t, r) => (Math.sin(2 * Math.PI * 190 * t) * 0.8 + r() * 0.35) * Math.exp(-t * 55), 0.12);
+const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t) * 0.9 + r() * 0.5) * Math.exp(-t * 45), t2 = t - 0.05; const b = t2 > 0 ? (Math.sin(2 * Math.PI * 120 * t2) * 0.8 + r() * 0.4) * Math.exp(-t2 * 40) : 0; return a * 0.8 + b; }, 0.2);
+
+(function () {
+  const $ = (id) => document.getElementById(id), load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, wait = (ms) => new Promise((r) => setTimeout(r, ms)), pl = window.PGPl;
+  const KIND = { ru: ['Русские', '8 × 8, бить любым', 8], intl: ['Международные', '10 × 10, бить больше', 10] }, LV = ['Лёгкие', 'Средние', 'Сложные'], LS = ['2 хода', '3 хода', '4 хода и больше'], TH = { k: ['С прорывом в дамки', 'шашка проходит в дамки'], s: ['Большая жертва', 'отдать две шашки или больше'], e: ['Мало шашек', 'на доске не больше восьми фигур'] };
+  // правила берём те же, что и в самой игре
+  const RUL = { ru: { moves: (b) => (c) => RU.legalMoves(b, c), apply: (b, m) => { const r = RU.applyMove(b, m); return r.board || r; } }, intl: { moves: (b) => (c) => getLegalMoves(b, c), apply: (b, m) => applyMove(b, m).board } };
+  const files = {}, get = (k) => files[k] || (files[k] = fetch(k + '.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then((t) => t.trim().split('\n').map((l) => { const [id, pos, mv, lv, th] = l.split(','); return { id, pos, mv: mv.split('.').map((x) => x.split('-').map(Number)), lv: +lv, th }; })).catch((e) => { delete files[k]; throw e; }));
+  let prefs = Object.assign({ k: 'ru', lv: 1, th: '' }, load('draughtTaskPrefs', {})), list = [], P = null, turn = 0; if (!KIND[prefs.k]) prefs.k = 'ru'; if (!LV[prefs.lv - 1]) prefs.lv = 1; if (prefs.th !== '!' && !TH[prefs.th]) prefs.th = '';
+  const seen = () => new Set(load('draughtTaskSeen', [])), mark = (id, how) => { const a = load('draughtTaskSeen', []), v = id + how; if (!a.includes(v)) { a.push(v); store('draughtTaskSeen', a); } }, wrong = (q, s) => !s.has(q.id) && (s.has(q.id + '!') || s.has(q.id + '?')), left = (q, s) => !s.has(q.id) && !wrong(q, s);
+  const total = (s) => { const all = new Set(), clean = new Set(); for (const x of s) { const id = x.slice(0, 6); if (x[6] !== '?') all.add(id); if (!x[6] && !s.has(id + '!') && !s.has(id + '?')) clean.add(id); } return { all: all.size, clean: clean.size }; };
+
+  async function paintMenu() {
+    const my = ++turn, s = seen(), t = total(s); $('kinds').innerHTML = Object.keys(KIND).map((k) => `<button type="button" data-k="${k}" class="${prefs.k === k ? 'on' : ''}" aria-pressed="${prefs.k === k}">${KIND[k][0]}<small>${KIND[k][1]}</small></button>`).join(''); $('levels').innerHTML = LV.map((x, i) => `<button type="button" data-l="${i + 1}" class="${prefs.lv === i + 1 ? 'on' : ''}" aria-pressed="${prefs.lv === i + 1}">${x}<small>${LS[i]}</small></button>`).join('');
+    $('stats').innerHTML = t.all ? `<tr><td>Решено задач</td><td>${t.all}</td></tr><tr><td>С первой попытки</td><td>${t.clean} (${Math.round(100 * t.clean / t.all)}%)</td></tr>` : '<tr><td>Здесь появятся результаты</td><td></td></tr>';
+    let l = null; try { l = await get(prefs.k); } catch (e) {} if (my !== turn) return; if (!l) { $('theme').innerHTML = '<option>Задачи не загрузились. Проверьте интернет</option>'; $('new-btn').disabled = true; return; }
+    list = l.filter((q) => q.lv === prefs.lv); const num = (f) => list.filter((q) => f(q) && left(q, s)).length, bad = list.filter((q) => wrong(q, s)).length; if (prefs.th === '!' && !bad) prefs.th = '';
+    const opt = (v, t, k) => `<option value="${v}"${prefs.th === v ? ' selected' : ''}>${t}${k ? ` — ${k}` : ' — всё решено'}</option>`; $('theme').innerHTML = opt('', 'Любая', num(() => true)) + (bad ? opt('!', 'Мои ошибки', bad) : '') + Object.keys(TH).filter((x) => list.some((q) => q.th.includes(x))).map((x) => opt(x, TH[x][0], num((q) => q.th.includes(x)))).join(''); $('new-btn').disabled = false;
+  }
+  $('kinds').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; prefs.k = b.dataset.k; if (prefs.th === '!') prefs.th = ''; store('draughtTaskPrefs', prefs); paintMenu(); };
+  $('levels').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; prefs.lv = +b.dataset.l; if (prefs.th === '!') prefs.th = ''; store('draughtTaskPrefs', prefs); paintMenu(); }; $('theme').onchange = (e) => { prefs.th = e.target.value; store('draughtTaskPrefs', prefs); };
+  function pick() { const s = seen(), t = prefs.th, pool = t && t !== '!' ? list.filter((q) => q.th.includes(t)) : list, from = [t === '!' ? pool.filter((q) => wrong(q, s)) : pool.filter((q) => left(q, s)), pool.filter((q) => wrong(q, s)), pool].map((x) => x.filter((q) => !P || q.id !== P.q.id)).find((x) => x.length); return from && from[Math.floor(Math.random() * from.length)]; }
+  const show = (g) => { $('menu').classList.toggle('hidden', g); $('game').classList.toggle('hidden', !g); window.scrollTo(0, 0); };
+  function menu() { if (P) P.off = true; P = null; show(false); paintMenu(); } $('new-btn').onclick = () => { const q = pick(); if (q) start(q, prefs.k); }; $('menu-btn').onclick = menu;
+
+  // ---------- доска ----------
+  const B = $('board'); let els = new Map(), sel = null; const rc = (i) => { const n = P.n, r = Math.floor((i - 1) / (n / 2)), c = ((i - 1) % (n / 2)) * 2 + (r % 2 ? 0 : 1); return [r, c]; }, num = (r, c) => r * P.n / 2 + Math.floor(c / 2) + 1, nameOf = (r, c) => (P.n === 8 ? 'abcdefgh'[c] + (8 - r) : String(num(r, c)));
+  const put = (e, r, c) => { e.style.left = c * 100 / P.n + '%'; e.style.top = r * 100 / P.n + '%'; return e; }, layer = (r, c, cls) => { const e = document.createElement('i'); e.className = cls; put(e, r, c); B.appendChild(e); return e; }, wipe = (q) => B.querySelectorAll(q).forEach((e) => e.remove()), under = (r, c, cls) => { const e = layer(r, c, cls); B.insertBefore(e, B.firstChild); return e; };
+  const key = (r, c) => r * 10 + c, IMG = (p) => PIECE_IMG[p.color === 'w' ? (p.king ? 'W' : 'w') : p.king ? 'B' : 'b'];
+  function place() { els.forEach((e) => e.remove()); els = new Map(); for (let r = 0; r < P.n; r++) for (let c = 0; c < P.n; c++) if (P.b[r][c]) { const e = layer(r, c, 'p now'); e.style.backgroundImage = `url("${IMG(P.b[r][c])}")`; els.set(key(r, c), e); } requestAnimationFrame(() => els.forEach((e) => e.classList.remove('now'))); }
+  const snd = { move: new Audio(pgMoveWav), take: new Audio(pgCaptureWav) }, sound = (t) => { const a = t ? snd.take : snd.move; a.currentTime = 0; a.play().catch(() => {}); };
+  const moves = (c) => RUL[P.k].moves(P.b)(c || 'w'), at = (e) => { const r = B.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * P.n), y = Math.floor((e.clientY - r.top) / r.height * P.n); return x < 0 || y < 0 || x >= P.n || y >= P.n ? null : [y, x]; };
+  function canMark() { wipe('.can'); if (!P || P.busy || P.done || sel) return; const l = moves(); if (l[0] && l[0].captures.length) for (const k of new Set(l.map((m) => key(m.fromRow, m.fromCol)))) under(Math.floor(k / 10), k % 10, 'can'); }
+  function unselect() { sel = null; wipe('.sel, .d'); } function select(r, c) { unselect(); const l = moves().filter((m) => m.fromRow === r && m.fromCol === c); if (!l.length) { if (moves()[0].captures.length) say(task(), 'Нужно бить: бьющие шашки обведены'); canMark(); return; } wipe('.can'); sel = [r, c]; under(r, c, 'sel'); new Set(l.map((m) => key(m.finalRow, m.finalCol))).forEach((k) => layer(Math.floor(k / 10), k % 10, 'd')); }
+  let drag = null; const legal = (a, b) => moves().find((m) => m.fromRow === a[0] && m.fromCol === a[1] && m.finalRow === b[0] && m.finalCol === b[1]);
+  B.addEventListener('pointerdown', (e) => { if (!P || P.busy || P.done || e.button) return; const q = at(e); if (!q) return; e.preventDefault(); const p = P.b[q[0]][q[1]]; if (p && p.color === 'w') { const again = sel && sel[0] === q[0] && sel[1] === q[1]; select(q[0], q[1]); drag = { q, el: els.get(key(q[0], q[1])), again, x: e.clientX, y: e.clientY, id: e.pointerId, on: false }; try { B.setPointerCapture(e.pointerId); } catch (x) {} } else if (sel) { const f = sel; unselect(); const m = legal(f, q); if (m) attempt(m); else canMark(); } });
+  B.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return; drag.on = true; const r = B.getBoundingClientRect(), h = 50 / P.n; drag.el.classList.add('drag'); drag.el.style.left = (e.clientX - r.left) / r.width * 100 - h + '%'; drag.el.style.top = (e.clientY - r.top) / r.height * 100 - h + '%'; });
+  const drop = (e) => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!P) return; d.el.classList.remove('drag'); if (d.on) { const q = e.type === 'pointerup' && at(e), m = q && legal(d.q, q); if (m) { d.el.classList.add('now'); unselect(); attempt(m, true); return; } put(d.el, d.q[0], d.q[1]); } else if (d.again) { unselect(); canMark(); } }; B.addEventListener('pointerup', drop); B.addEventListener('pointercancel', drop);
+
+  // ---------- решение ----------
+  const say = (b, s, cls) => { $('say').className = cls || ''; $('say').innerHTML = `<b>${b}</b>${s ? `<span>${s}</span>` : ''}`; }, task = () => 'Ход белых', buttons = (l) => { $('btns').innerHTML = ''; for (const [t, f, c, off] of l) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; if (c) b.className = c; if (off) b.disabled = true; $('btns').appendChild(b); } }, tools = () => buttons([['Подсказка', hint], ['Показать решение', solve]]);
+  function start(q, k) {
+    if (P) P.off = true; const n = KIND[k][2]; B.innerHTML = ''; els = new Map(); sel = null; B.style.setProperty('--n', n); const b = Array.from({ length: n }, () => Array(n).fill(null)); P = { q, k, n, b, i: 0, bad: false, hint: 0, busy: false, done: false, log: [] }; [...q.pos].forEach((ch, i) => { if (ch !== '.') { const [r, c] = rc(i + 1); b[r][c] = { color: ch.toLowerCase(), king: ch < 'a' }; } });
+    show(true); if (PGS.get().nums !== false) for (let i = 1; i <= n * n / 2; i++) { const [r, c] = rc(i), e = layer(r, c, 'nm'); e.textContent = nameOf(r, c); } $('kind').innerHTML = `${KIND[k][0]}<small>${LV[q.lv - 1].toLowerCase()}: ${LS[q.lv - 1]}</small>`; $('more').innerHTML = ''; place(); say(task(), prefs.th && prefs.th !== '!' ? TH[prefs.th][0] : 'Белые начинают и выигрывают'); tools(); canMark();
+  }
+  const want = () => P.q.mv[P.i], isWant = (m) => { const w = want(); return num(m.fromRow, m.fromCol) === w[0] && num(m.finalRow, m.finalCol) === w[1]; };
+  async function step(m, fast) {      // шашка проходит весь путь взятия, потом снимаются побитые
+    const p = P, e = els.get(key(m.fromRow, m.fromCol)); wipe('.m, .ok, .no'); under(m.fromRow, m.fromCol, 'm'); under(m.finalRow, m.finalCol, 'm'); e.style.zIndex = 4; for (const s of m.path.slice(fast ? -1 : 1)) { put(e, s.row, s.col); sound(m.captures.length); await wait(fast ? 40 : m.path.length > 2 ? 210 : 230); if (p.off) return; } p.log.push(nameOf(m.fromRow, m.fromCol) + (m.captures.length ? (p.n === 8 ? ':' : 'x') : '-') + nameOf(m.finalRow, m.finalCol)); p.b = RUL[p.k].apply(p.b, m); place();
+  }
+  async function reply() { const p = P; p.busy = true; const m = moves('b').find(isWant); await wait(420); if (p.off) return; await step(m); if (p.off) return; p.i++; p.busy = false; }
+  async function attempt(m, fast) {
+    const p = P; wipe('.hl, .can'); p.busy = true; const good = isWant(m), back = p.b, n = p.log.length; await step(m, fast); if (p.off) return;
+    if (good) { p.i++; p.hint = 0; wipe('.m'); under(m.finalRow, m.finalCol, 'ok'); if (p.i >= p.q.mv.length) return finish(); say('Верно!', 'Соперник обязан бить', 'ok'); await reply(); if (p.off) return; say(task(), 'Верно, теперь следующий ход'); canMark(); return; }
+    p.bad = true; wipe('.m'); under(m.finalRow, m.finalCol, 'no'); say('Не то', 'Этот ход не выигрывает. Попробуйте ещё раз', 'no'); await wait(800); if (p.off) return; p.b = back; p.log.length = n; wipe('.no'); place(); p.busy = false; canMark();
+  }
+  function hint() { const p = P; if (!p || p.busy || p.done) return; p.bad = true; p.hint = Math.min(2, p.hint + 1); wipe('.hl'); const w = want(); layer(...rc(w[0]), 'hl'); if (p.hint > 1) layer(...rc(w[1]), 'hl'); say(task(), p.hint > 1 ? 'Вот этот ход' : 'Ходит эта шашка. Нажмите ещё раз — покажем, куда'); }
+  async function solve() { const p = P; if (!p || p.busy || p.done) return; p.bad = p.shown = p.busy = true; unselect(); wipe('.hl, .can'); buttons([]); say('Решение', ''); while (p.i < p.q.mv.length) { await step(moves(p.i % 2 ? 'b' : 'w').find(isWant)); if (p.off) return; p.i++; await wait(620); if (p.off) return; } finish(); }
+  function finish() {
+    const p = P, q = p.q, clean = !p.bad, had = seen().has(q.id); p.done = true; p.busy = false; unselect(); wipe('.hl, .can'); mark(q.id, p.shown ? '?' : clean ? '' : '!'); if (window.PGA && !p.shown && !had) PGA.event('draughtTask', { clean, level: q.lv, total: total(seen()).all });
+    const cnt = { w: 0, b: 0 }; p.b.forEach((r) => r.forEach((x) => { if (x) cnt[x.color]++; })); say(p.shown ? 'Вот решение' : clean ? 'Решено!' : 'Решено с помощью', p.shown || !clean ? 'Задача останется в «Моих ошибках»' : cnt.b ? `Осталось: белых ${cnt.w}, чёрных ${cnt.b}` : 'Все шашки соперника сняты', p.shown ? '' : 'ok');
+    let t = ''; p.log.forEach((x, i) => { t += (i % 2 ? ' ' : `${i ? ' ' : ''}${i / 2 + 1}. `) + x; }); const th = [...q.th].filter((x) => TH[x]).map((x) => `<b>${TH[x][0]}</b> — ${TH[x][1]}`); $('more').innerHTML = `<div>${t}</div>${th.length ? `<div style="margin-top:6px">${th.join('<br>')}</div>` : ''}`; buttons([['Следующая задача', next, 'go'], ['Ещё раз', () => start(q, p.k)], ['В меню', menu]]); $('btns').querySelector('.go').focus({ preventScroll: true });
+  }
+  function next() { const q = pick(); if (q) start(q, P.k); else menu(); }
+  document.addEventListener('keydown', (e) => { if (P && e.key === 'Escape' && !document.querySelector('.pg-ov, .pg-ask')) menu(); }); window.addEventListener('pgsync-applied', () => { if (!P) paintMenu(); }); if (window.PGSync) PGSync.mountRow($('sync-row'), true); paintMenu();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('../service-worker.js').catch(() => {});
+  window.__dt = { get P() { return P; }, get, start, attempt, moves, isWant, RUL, KIND };
+})();
+</script>
+</body>
+</html>

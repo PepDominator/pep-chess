@@ -39,7 +39,7 @@
       const s = J(k); if (s && Array.isArray(s[moves]) && s[moves].length && s.timers) add(g, k, NAME[g], `Ход ${Math.ceil(s[moves].length / 2)}, уровень ${s.level}`, s.at);
     }
     for (const g of ['sudoku', 'crossword', 'nonogram', 'words', 'code', 'klondike', 'spider']) {
-      const s = J(g + 'Save'), d = J(g + 'DailySave'); if (dirty(g, s)) add(g, g + 'Save', g === 'words' && s.mode === 'line' ? 'Поиск слов' : g === 'nonogram' ? 'Японский кроссворд' : g === 'crossword' ? 'Кроссворд' : NAME[g], how(g, s));
+      const s = J(g + 'Save'), d = J(g + 'DailySave'); if (dirty(g, s)) add(g, g + 'Save', g === 'words' && s.mode === 'line' ? 'Поиск слов' : g === 'nonogram' ? 'Японский кроссворд' : g === 'crossword' ? (s.ser ? `Марафон: ${s.ser.i + 1} из 5` : 'Кроссворд') : NAME[g], how(g, s));
       if (dirty(g, d) && d.dateKey) add(g, g + 'DailySave', DAY[g] + (d.dateKey === today() ? '' : ' за ' + human(d.dateKey)), how(g, d));
     }
     const x = J('sudokuVarSave'), KN = { x: 'Диагональное судоку', j: 'Фигурное судоку', k: 'Судоку «Суммы»', t: 'Судоку «Термометры»' }; if (x && KN[x.kind] && dirty('sudoku', x)) add('sudoku', 'sudokuVarSave', KN[x.kind], how('sudoku', x));
@@ -71,7 +71,7 @@
 
   // ---------- резервная копия ----------
   // Всё, что игра хранит в браузере: статистика, достижения, история, настройки, начатые партии. Служебное (вход, отметки синхронизации, код устройства, кэш) не берём
-  const MINE = /^(pg|puzzle|chess|draughts|sudoku|crossword|nonogram|words|code|five|klondike|spider|sto|ch|dr|sd|cw|ng|kl|sp)[A-Z]/, SKIP = /^(pgSync|pgDevId|pgActive|pgMyProf|pgProfState|pgInstall|pgFb|draughtsAnaKeys|pgMus|pgrFriends)|(Cache|Pending|Sent|Keys)$/;
+  const MINE = /^(pg|puzzle|draughtTask|opening|chess|draughts|sudoku|crossword|nonogram|words|code|five|klondike|spider|sto|ch|dr|sd|cw|ng|kl|sp)[A-Z]/, SKIP = /^(pgSync|pgDevId|pgActive|pgMyProf|pgProfState|pgInstall|pgFb|draughtsAnaKeys|pgMus|pgrFriends)|(Cache|Pending|Sent|Keys)$/;
   const wanted = (k) => MINE.test(k) && !SKIP.test(k), LIMIT = 8e6;
   function pack() { const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (wanted(k)) data[k] = localStorage.getItem(k); } const v = /(\d+\.\d+\.\d+) · /.exec(document.querySelector('footer') ? document.querySelector('footer').textContent : ''); return { app: 'Pep Games', format: 1, version: v ? v[1] : '', saved: new Date().toISOString(), data }; }
   function download() {

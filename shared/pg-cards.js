@@ -59,6 +59,7 @@
   // ---------- решаемые расклады: биты по номерам ----------
   const bits = (s) => { const b = atob(s), out = []; for (let i = 0; i < b.length * 8; i++) if (b.charCodeAt(i >> 3) & (128 >> (i & 7))) out.push(i); return out; };
 
+  const RNAME = ['Туз', 'Двойка', 'Тройка', 'Четвёрка', 'Пятёрка', 'Шестёрка', 'Семёрка', 'Восьмёрка', 'Девятка', 'Десятка', 'Валет', 'Дама', 'Король'], SNAME = ['пик', 'червей', 'треф', 'бубен'];
   function start(cfg) {
     const G = cfg.game === 'spider' ? Q : K, id = G.id, $ = (x) => document.getElementById(x), spider = G === Q;
     const LS = { stats: id + 'Stats', save: id + 'Save', daily: id + 'DailySave', prefs: id + 'Prefs' }, load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -129,7 +130,7 @@
       const T = $('table'); T.querySelectorAll('.cd,.slot,.cnt').forEach((e) => e.remove()); el = []; slots = []; const add = (cls, h) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = h || ''; T.appendChild(d); return d; };
       for (let i = 0; i < G.first + G.cols; i++) { if (!spider && i === 1) { slots.push(null); continue; } const s = add('slot' + (i === 0 ? ' stock' : ''), i === 0 ? (spider ? '' : '<span>↻</span>') : !spider && i < 6 ? svg(i - 2) : ''); s.dataset.p = i; slots.push(s); }
       slots[0].setAttribute('role', 'button'); slots[0].setAttribute('aria-label', 'Колода');
-      for (const p of S.P) for (const c of p.c) { const f = c % 52, r = rk(f), s = st(f), d = add(`cd s${s}${red(f) ? ' red' : ''}${r > 9 ? ' court' : ''}`, `<div class="in"><div class="f"><span class="r">${RANK[r]}</span>${svg(s, 's')}${r > 9 ? `<span class="k">${RANK[r]}</span>` : ''}${svg(s, 'm')}</div><div class="b"></div></div>`); d.dataset.c = c; el[c] = d; }
+      for (const p of S.P) for (const c of p.c) { const f = c % 52, r = rk(f), s = st(f), d = add(`cd s${s}${red(f) ? ' red' : ''}${r > 9 ? ' court' : ''}`, `<div class="in" aria-hidden="true"><div class="f"><span class="r">${RANK[r]}</span>${svg(s, 's')}${r > 9 ? `<span class="k">${RANK[r]}</span>` : ''}${svg(s, 'm')}</div><div class="b"></div></div>`); d.dataset.c = c; d.setAttribute('role', 'img'); d._nm = `${RNAME[r]} ${SNAME[s]}`; el[c] = d; }
       L = { cnt: add('cnt'), done: add('cnt') };
     }
     function sizes() {
@@ -142,7 +143,7 @@
     function layout(now) {
       if (!S) return; const z = sizes(), T = $('table'); Object.assign(L, z); T.style.setProperty('--cw', z.w + 'px'); T.style.setProperty('--ch', z.h + 'px'); if (now) { el.forEach((e) => e.classList.add('now')); }
       const px = spider ? [9, 0] : [0, 1, 3, 4, 5, 6]; L.px = px;
-      const up = (c, on) => { el[c].classList.toggle('up', on); el[c].classList.remove('hint', 'dim', 'cov'); if (!on) el[c].style.removeProperty('--rf'); };
+      const up = (c, on) => { el[c].classList.toggle('up', on); if (on !== el[c]._on) { el[c]._on = on; if (on) { el[c].removeAttribute('aria-hidden'); el[c].setAttribute('aria-label', el[c]._nm); } else { el[c].setAttribute('aria-hidden', 'true'); el[c].removeAttribute('aria-label'); } } el[c].classList.remove('hint', 'dim', 'cov'); if (!on) el[c].style.removeProperty('--rf'); };
       slots.forEach((s, i) => { if (!s) return; s.classList.remove('hint'); if (i < G.first) put(s, z.x(px[i]), z.y0, 0); else put(s, z.x(i - G.first), z.y1, 0); });
       if (spider) {
         S.P[0].c.forEach((c, k) => { up(c, false); const pile = Math.floor(k / 10); put(el[c], z.x(9) - (pile) * Math.min(9, z.w * 0.2), z.y0, k + 1); });

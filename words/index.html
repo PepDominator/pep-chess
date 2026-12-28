@@ -20,10 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=3f4a047377"></script>
+<script src="../shared/pg-sync.js?v=b1c546c19a"></script>
 <script src="../shared/pg-daily.js?v=81171c70bb"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=87038447a9"></script>
+<script src="../shared/pg-ach.js?v=6c76cf07c6"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -313,6 +313,8 @@ table.stats td { border-bottom-color:var(--border); }
 <style>/* невысокое или узкое окно: все кнопки партии помещаются */
 @media (min-width:641px) and (max-width:860px) { .side { width:clamp(230px, 36vw, 290px); } .play { gap:12px; } }
 @media (pointer:fine) and (max-height:700px) { .topbar { margin-bottom:6px; } .play { gap:8px; } .panel { padding:8px 12px; } #wlist { overflow-y:auto; } }
+#wlist.defs { display:block; } #wlist.defs span { display:block; padding:7px 2px; border-radius:0; background:none; border:none; border-bottom:1px solid var(--k-line); font-size:14px; font-weight:400; line-height:1.35; text-align:left; text-decoration:none; } #wlist.defs i { font-style:normal; color:var(--k-mu); white-space:nowrap; } #wlist.defs .f { color:var(--k-mu); opacity:.75; } #wlist.defs .f b { text-transform:lowercase; }
+#lists small { display:block; }
 </style>
 </head>
 <body>
@@ -340,7 +342,8 @@ table.stats td { border-bottom-color:var(--border); }
     </div>
     <div class="title">Тема</div>
     <select id="theme"></select>
-    <label class="chk"><input type="checkbox" id="showlist"> Показывать список слов <small>без списка — интереснее и труднее</small></label>
+    <div class="title">Что искать</div>
+    <div class="seg three" id="lists"><button type="button" data-w="1">Список слов<small>слова перед глазами</small></button><button type="button" data-w="2">Определения<small>угадайте и найдите</small></button><button type="button" data-w="0">Вслепую<small>без списка</small></button></div>
     <div class="title">Цвета найденных слов</div>
     <div class="seg" id="wpals" style="grid-template-columns:repeat(4,1fr)"></div>
     <button class="big" id="new-btn">Новый филворд</button>
@@ -369,7 +372,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.29.0 · 28 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.30.0 · 28 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -393,6 +396,7 @@ table.stats td { border-bottom-color:var(--border); }
   { const df = defCustom(); if (!['fil', 'line'].includes(prefs.mode)) prefs.mode = 'fil'; if (!prefs.custom || typeof prefs.custom !== 'object') prefs.custom = df; for (const m in df) if (!prefs.custom[m] || typeof prefs.custom[m] !== 'object') prefs.custom[m] = df[m]; }
   if (!stats.fil) stats.fil = { solved: {}, best: {} };
   const loadD = () => (D ? Promise.resolve(D) : fetch('../data/words.json').then((r) => r.json()).then((a) => (D = a.map(([w, t, l]) => ({ w, t, l })))));
+  let CL = null; const loadC = () => CL || (CL = fetch('../data/clues.json').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.json(); }).catch((e) => { CL = null; throw e; }));
   if (!prefs.custom) prefs.custom = defCustom();
   const LV = (mode, l, c) => (l === 6 ? { name: 'Свой', R: (c || prefs.custom[mode]).R, C: (c || prefs.custom[mode]).C } : (mode === 'fil' ? WS.FIL : WS.LEVELS)[l]);
   const freshStats = () => { stats = Object.assign(defStats(), load(LS.stats, stats)); if (!stats.fil) stats.fil = { solved: {}, best: {} }; };      // могла измениться в другой вкладке или прийти из облака
@@ -405,7 +409,8 @@ table.stats td { border-bottom-color:var(--border); }
       if (!p) { toast('Не получилось составить сетку, попробуйте ещё раз'); return; }
       p.kind = mode;
       S = { p, mode, found: [], time: 0, hints: 0, daily: !!o.daily, dateKey: o.daily ? o.dateKey || todayKey() : null      /* дата, для которой задание загружено: сутки могли смениться */
-       , secretDone: false, tutorial: !!o.tutorial, list: o.list != null ? o.list : prefs.list };
+       , secretDone: false, tutorial: !!o.tutorial, list: o.list != null ? o.list : prefs.list, def: !!o.def };
+      if (S.def) { const me = S; loadC().then((c) => { if (S !== me) return; S.clues = p.words.map((x) => c[x.w.toLowerCase().replace(/ё/g, 'е')] || ''); if (S.clues.filter(Boolean).length < p.words.length) S.clues = S.clues.map((q, k) => q || `Слово из ${p.words[k].w.length} букв на «${p.words[k].w[0]}»`); save(); render(); }).catch(() => { S.def = false; S.list = true; render(); toast('Определения не загрузились — показываем список слов', 3500); }); }
       openGame(); if (p.mixed) setTimeout(() => toast(`В теме «${p.theme}» мало подходящих слов — добавлено ${p.outside} из других тем`), 400);
     }).catch(() => toast('Не удалось загрузить словарь'));
   }
@@ -436,9 +441,9 @@ table.stats td { border-bottom-color:var(--border); }
   function render() {
     const p = S.p, fset = new Set(S.found), all = S.found.length === p.words.length;
     $('count').textContent = `${S.found.length} из ${p.words.length}`;
-    $('ph-t').textContent = S.list || all ? 'Найдите слова' : 'Найденные слова';
+    $('ph-t').textContent = S.def && !all ? 'Угадайте и найдите' : S.list || all ? 'Найдите слова' : 'Найденные слова';
     const show = S.list || all ? p.words.map((x, k) => [x, k]) : S.found.map((k) => [p.words[k], k]);
-    $('wlist').innerHTML = show.length ? show.map(([x, k]) => `<span class="${fset.has(k) ? 'f' : ''}">${x.w}</span>`).join('') : '<span style="color:var(--k-mu);font-weight:500">Список скрыт — ищите слова сами</span>'; fitList();
+    $('wlist').classList.toggle('defs', !!S.def); if (S.def && S.clues) $('wlist').innerHTML = p.words.map((x, k) => [x, k]).sort((a, b) => fset.has(a[1]) - fset.has(b[1])).map(([x, k]) => `<span class="${fset.has(k) ? 'f' : ''}">${fset.has(k) ? `<b>${x.w}</b> — ` : ''}${S.clues[k]}${fset.has(k) ? '' : ` <i>(${x.w.length})</i>`}</span>`).join(''); else $('wlist').innerHTML = show.length ? show.map(([x, k]) => `<span class="${fset.has(k) ? 'f' : ''}">${x.w}</span>`).join('') : '<span style="color:var(--k-mu);font-weight:500">Список скрыт — ищите слова сами</span>'; fitList();
     const ch = $('board').children;
     if (S.mode === 'fil') {
       for (const el of ch) { el.classList.remove('own'); el.style.background = ''; el.style.color = ''; }
@@ -527,7 +532,7 @@ table.stats td { border-bottom-color:var(--border); }
     const left = S.p.words.map((_, k) => k).filter((k) => !S.found.includes(k)); if (!left.length) return; const k = left[Math.floor(Math.random() * left.length)], x = S.p.words[k];
     const cells = S.mode === 'fil' ? x.cells.slice(0, 2) : [x.cells[0]];
     for (const i of cells) { const el = $('board').children[i]; el.classList.remove('hint'); void el.offsetWidth; el.classList.add('hint'); }
-    S.hints++; save(); toast(S.mode === 'fil' ? `Слово «${x.w}»: мигают первые две буквы` : `Слово «${x.w}» начинается здесь`);
+    S.hints++; save(); const nm = S.def && S.clues ? S.clues[k] : `Слово «${x.w}»`; toast(S.mode === 'fil' ? `${nm}: мигают первые две буквы` : `${nm} — начинается здесь`, S.def ? 4000 : 2000);
   }
   function giveUp() { S.p.words.forEach((_, k) => { if (!S.found.includes(k)) S.found.push(k); }); S.gaveUp = true; path = []; save(); render(); allFound(); }
   function allFound() { window.PGSfx && PGSfx.play('win'); stopClock(); if (S.mode === 'fil') { finish(); return; } setTimeout(() => { if (S && !S.secretDone) $('secret').focus(); }, 300); if (S.gaveUp) showSecret(false); }
@@ -541,7 +546,7 @@ table.stats td { border-bottom-color:var(--border); }
       freshStats(); const lv = S.p.level, st = S.mode === 'fil' ? stats.fil : stats; st.solved[lv] = (st.solved[lv] || 0) + 1; if (!st.best[lv] || S.time < st.best[lv]) st.best[lv] = S.time; if (S.secretGuessed) stats.secrets = (stats.secrets || 0) + 1;
       if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { d.results[S.dateKey] = S.time; PGDaily.streak(d, S.dateKey); d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
       store(LS.stats, stats);
-      if (window.PGA) PGA.event('words', { mode: S.mode, level: lv, time: S.time, hints: S.hints, secret: !!S.secretGuessed, daily: S.daily, streak: stats.daily.streak, words: S.p.words.length, noList: !S.list, result: 'win' });
+      if (window.PGA) PGA.event('words', { mode: S.mode, level: lv, time: S.time, hints: S.hints, secret: !!S.secretGuessed, daily: S.daily, streak: stats.daily.streak, words: S.p.words.length, noList: !S.list && !S.def, def: !!S.def, result: 'win' });
     }
     if (S.tutorial) return;      // обучение начатую игру не трогает
     try { localStorage.removeItem(slot(S)); } catch (e) {}
@@ -551,7 +556,7 @@ table.stats td { border-bottom-color:var(--border); }
       $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'fw_' + S.dateKey, { time: S.time * 1000, hints: S.hints });
       const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (S.daily && !S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), { icon: '🔍', title: 'Филворд дня', date: S.dateKey, time: S.time * 1000, hints: S.hints, streak: stats.daily.streak, path: 'words/' });
       $('win').classList.remove('hidden'); $('w-brand').textContent = S.mode === 'fil' ? 'Филворд решён' : 'Слова найдены'; $('w-time').textContent = S.gaveUp ? 'Слова открыты' : fmt(S.time);
-      $('w-lines').innerHTML = (S.mode === 'line' ? `Тайное слово: <b>${S.p.secret.w}</b>${S.secretGuessed ? ' — вы его разгадали!' : ''}<br>` : '') + `Слов: ${S.p.words.length} · подсказок: ${S.hints}${!S.list && !S.gaveUp ? ' · без списка слов' : ''}${!S.gaveUp && st.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`;
+      $('w-lines').innerHTML = (S.mode === 'line' ? `Тайное слово: <b>${S.p.secret.w}</b>${S.secretGuessed ? ' — вы его разгадали!' : ''}<br>` : '') + `Слов: ${S.p.words.length} · подсказок: ${S.hints}${S.def ? ' · по определениям' : !S.list && !S.gaveUp ? ' · без списка слов' : ''}${!S.gaveUp && st.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`;
     }, 900);
   }
   // ---------- время и сохранение ----------
@@ -576,7 +581,7 @@ table.stats td { border-bottom-color:var(--border); }
     renderCustom();
     $('wpals').innerHTML = Object.entries(WPALS).map(([k, [n]]) => `<button data-p="${k}" class="${(prefs.wpal || 'bright') === k ? 'on' : ''}">${n}<small><span style="display:inline-flex;gap:2px">${[0, 1, 2, 3].map((q) => `<i style="width:9px;height:9px;display:inline-block;background:${(WPALS[k][1])(q, 8)[0]}"></i>`).join('')}</span></small></button>`).join('');
     $('wpals').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.wpal = b.dataset.p; store(LS.prefs, prefs); renderMenu(); }; });
-    $('theme').innerHTML = THEMES.map((t) => `<option ${t === prefs.theme ? 'selected' : ''}>${t}</option>`).join(''); $('showlist').checked = !!prefs.list;
+    $('theme').innerHTML = THEMES.map((t) => `<option ${t === prefs.theme ? 'selected' : ''}>${t}</option>`).join(''); const lw = prefs.def ? '2' : prefs.list ? '1' : '0'; $('lists').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.w === lw); b.setAttribute('aria-pressed', b.dataset.w === lw); });
     $('new-btn').textContent = prefs.mode === 'fil' ? 'Новый филворд' : 'Новый поиск слов';
     const sum = (o) => [1, 2, 3, 4, 5, 6].reduce((a, l) => a + (o.solved[l] || 0), 0), cell = (o, l) => `${o.solved[l] || 0} / ${o.best[l] ? fmt(o.best[l]) : '—'}`;
     const total = sum(stats.fil) + sum(stats);
@@ -616,12 +621,12 @@ table.stats td { border-bottom-color:var(--border); }
     });
   }
   // ---------- кнопки ----------
-  $('new-btn').onclick = () => { prefs.theme = $('theme').value; prefs.list = $('showlist').checked; store(LS.prefs, prefs); if (prefs.level === 6 && prefs.mode === 'line' && prefs.custom.line.R * prefs.custom.line.C > 250) toast('Составляю большую сетку…'); setTimeout(() => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list }), 30); };
-  $('theme').onchange = () => { prefs.theme = $('theme').value; store(LS.prefs, prefs); }; $('showlist').onchange = () => { prefs.list = $('showlist').checked; store(LS.prefs, prefs); };
+  $('new-btn').onclick = () => { prefs.theme = $('theme').value; store(LS.prefs, prefs); if (prefs.level === 6 && prefs.mode === 'line' && prefs.custom.line.R * prefs.custom.line.C > 250) toast('Составляю большую сетку…'); setTimeout(() => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list, def: prefs.def }), 30); };
+  $('theme').onchange = () => { prefs.theme = $('theme').value; store(LS.prefs, prefs); }; $('lists').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; prefs.def = b.dataset.w === '2'; prefs.list = b.dataset.w === '1'; store(LS.prefs, prefs); renderMenu(); };
   $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => resume(); $('menu-btn').onclick = showMenu;
   $('hint-btn').onclick = hint; $('give-btn').onclick = () => { if (confirm('Открыть все слова? Игра не будет засчитана.')) giveUp(); };
   $('secret-btn').onclick = checkSecret; $('secret').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkSecret(); }); $('secret-show').onclick = () => showSecret(false);
-  $('w-again').onclick = () => PGFresh('words', () => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list })); $('w-menu').onclick = showMenu;
+  $('w-again').onclick = () => PGFresh('words', () => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list, def: prefs.def })); $('w-menu').onclick = showMenu;
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('wordsTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   addEventListener('resize', () => { if (S) { sizeBoard(); render(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

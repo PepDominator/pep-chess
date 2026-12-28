@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru" data-game="nonogram" data-part="color">
+<head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
+<script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF0E7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Цветные кроссворды</title>
+<meta name="description" content="Цветные японские кроссворды: сотни картинок от 10 до 25 клеток. У каждой ровно одно решение, работает без интернета.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pep Games">
+<meta property="og:title" content="Цветные японские кроссворды — Pep Games">
+<meta property="og:description" content="Сотни цветных картинок, спрятанных в числах.">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/nonogram.png">
+<script src="../../shared/pg-settings.js?v=f0ba28a908"></script>
+<script src="../../shared/pg-music.js?v=e5feee2566"></script>
+<script src="../../shared/pg-sync.js?v=b1c546c19a"></script>
+<script src="../../shared/pg-ach.js?v=6c76cf07c6"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+:root{--k-bg:#EEF0E7;--k-panel:#FDFDFA;--k-surf:#F3F2EA;--k-hover:#EAEADF;--k-line:#D9DBCC;--k-line2:#B7BAA5;--k-tx:#2A2E24;--k-mu:#6E7568;--k-mu2:#7B7F70;--k-gt:#3B5D4A;--k-rt:#A23B33;--k-nt:#2F3A56;--k-warm:#F3EEDD;--k-acc:#3B5D4A;color-scheme:light}
+html[data-theme="dark"]{--k-bg:#131815;--k-panel:#1C221E;--k-surf:#252C27;--k-hover:#2E372F;--k-line:#39443C;--k-line2:#4D5A50;--k-tx:#E5E9DE;--k-mu:#A5AC9B;--k-mu2:#7E8677;--k-gt:#8CC3A0;--k-rt:#E8887E;--k-nt:#A9B9E0;--k-warm:#2B291E;--k-acc:#3B5D4A;--bg:#131815;--panel:#1C221E;--side-bg:#1C221E;--text:#E5E9DE;--muted:#A5AC9B;--ink-muted:#A5AC9B;--border:#39443C;--highlight:#2B3A2E;--green2:#8CC3A0;color-scheme:dark}
+html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#7E6F5A;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
+html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#637680;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
+html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#637060;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
+html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;--k-surf:#F2F2F2;--k-hover:#E4E4E4;--k-line:#5C5C5C;--k-line2:#2E2E2E;--k-tx:#000000;--k-mu:#2B2B2B;--k-mu2:#444444;--k-gt:#005A2B;--k-rt:#B00000;--k-nt:#00227A;--k-warm:#FFF3BF;--k-acc:#00552A;--bg:#FFFFFF;--panel:#FFFFFF;--side-bg:#FFFFFF;--text:#000000;--muted:#2B2B2B;--ink-muted:#2B2B2B;--border:#5C5C5C;--green:#00552A;--green2:#005A2B;--navy:#00227A}
+html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
+:root { --border:var(--k-line); --muted:var(--k-mu); --text:var(--k-tx); --green:var(--k-acc); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; }
+body { background:var(--k-bg); color:var(--k-tx); min-height:100dvh; display:flex; justify-content:center; align-items:flex-start; padding:max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.hidden { display:none !important; }
+.modal { position:relative; background:var(--k-panel); width:560px; max-width:100%; padding-bottom:22px; }
+#menu { margin-top:max(0px, calc(50vh - 400px)); }
+.card { display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid var(--k-line); margin-bottom:10px; }
+.card b, .card small { display:block; } .card small { color:var(--k-mu); margin-top:2px; }
+.card button { border:none; cursor:pointer; white-space:nowrap; }
+select { width:100%; }
+.big { display:block; width:100%; border:none; cursor:pointer; color:#fff; background:var(--k-acc); margin-top:16px; }
+table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stats td { border-bottom:1px solid var(--k-line); } table.stats td:last-child { text-align:right; font-weight:650; }
+.ver, .src { font-size:12px; color:var(--k-mu); text-align:center; margin-top:14px; line-height:1.5; } .src a { color:inherit; }
+/* сообщение о достижении не должно перехватывать ходы */
+#pga-toasts .pga-toast { pointer-events:none; }
+.seg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); } .seg button { padding:11px 2px; cursor:pointer; font-size:14px; } .seg small { display:block; font-weight:400; font-size:12px; margin-top:2px; }
+.gg { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:16px; } .gg button { display:flex; flex-direction:column; align-items:center; gap:6px; border:1px solid var(--k-line); background:var(--k-surf); color:var(--k-tx); border-radius:14px; padding:10px 6px 8px; cursor:pointer; font-size:12.5px; line-height:1.25; min-width:0; } .gg button:hover { background:var(--k-hover); } .gg canvas, .gg i { width:64px; height:64px; object-fit:contain; image-rendering:pixelated; } .gg i { display:grid; place-items:center; font:750 26px Geologica,sans-serif; color:var(--k-mu); } .gg span { overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.gg canvas { background:#FDFDFA; border-radius:6px; padding:3px; box-sizing:border-box; }
+#game { width:100%; max-width:1180px; height:calc(100dvh - 24px); display:grid; gap:10px; grid-template:"top" auto "stage" minmax(0,1fr) "side" auto / minmax(0,1fr); }
+.top { grid-area:top; display:flex; align-items:center; gap:10px; } .top #kind { flex:1; text-align:center; font-weight:650; font-size:14.5px; min-width:0; } #kind small { display:block; font-weight:400; font-size:12.5px; color:var(--k-mu); } #timer { min-width:62px; text-align:right; font-weight:650; font-variant-numeric:tabular-nums; }
+.tb, .act button { border:1px solid var(--k-line); background:var(--k-panel); color:var(--k-tx); border-radius:11px; padding:9px 13px; font-size:13.5px; font-weight:600; cursor:pointer; } .tb:hover, .act button:hover { background:var(--k-hover); }
+#stage { grid-area:stage; position:relative; min-height:0; min-width:0; background:#FDFDFA; border-radius:14px; overflow:hidden; } #cv { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; display:block; }
+#side { grid-area:side; display:grid; gap:8px; } .pal { display:flex; justify-content:center; gap:7px; } .pal button { flex:1 1 0; max-width:64px; height:46px; border:2px solid var(--k-line); border-radius:12px; cursor:pointer; font:700 15px Geologica,sans-serif; background:var(--c,var(--k-panel)); color:var(--i,var(--k-tx)); padding:0; } .pal button.on { border-color:var(--k-tx); box-shadow:inset 0 0 0 2px var(--k-tx), inset 0 0 0 4px var(--k-panel); }
+.act { display:grid; grid-template-columns:auto auto auto auto; gap:6px; max-width:560px; width:100%; margin:0 auto; } .act button { padding:10px 3px; font-size:12.5px; white-space:nowrap; min-width:0; } #say { min-height:19px; text-align:center; font-size:13.5px; line-height:1.4; color:var(--k-mu); }
+@media (min-width:820px) { #game { grid-template:"top top" auto "stage side" minmax(0,1fr) / minmax(0,1fr) 250px; } #side { align-content:start; gap:14px; } .pal { flex-wrap:wrap; justify-content:flex-start; } .pal button { flex:0 0 58px; height:52px; } #say { order:3; text-align:left; } .act { grid-template-columns:1fr 1fr; } .act button { font-size:13.5px; } }
+@media (orientation:landscape) and (max-height:520px) { #game { height:calc(100dvh - 12px); gap:6px; grid-template:"top top" auto "stage side" minmax(0,1fr) / minmax(0,1fr) 210px; } body.play { padding-top:6px; padding-bottom:6px; } #side { align-content:start; gap:8px; overflow-y:auto; } .pal { flex-wrap:wrap; } .pal button { flex:0 0 40px; height:36px; } .act { grid-template-columns:1fr 1fr; } .act button { padding:7px 4px; font-size:12.5px; } }
+.ov { position:fixed; inset:0; z-index:200; background:rgba(30,36,30,.45); display:flex; align-items:center; justify-content:center; padding:16px; overflow-y:auto; } .win { background:var(--k-panel); border-radius:22px; padding:24px; width:100%; max-width:380px; text-align:center; margin:auto; } .win h3 { margin:12px 0 4px; font-size:25px; } .win p { margin:0; color:var(--k-mu); font-size:14.5px; line-height:1.5; } .win canvas { width:min(240px,60vw,40vh); image-rendering:pixelated; background:#FDFDFA; border-radius:12px; padding:10px; box-sizing:border-box; } .win .big { margin-top:10px; } .win .big.light { background:var(--k-surf) !important; color:var(--k-tx) !important; border:1px solid var(--k-line) !important; } .win .big:first-of-type { margin-top:16px; }
+</style>
+<link rel="preload" href="../../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../shared/pg-theme.css?v=a553a3ac14">
+<script src="../../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+</head>
+<body>
+<div id="menu" class="modal">
+  <div class="pg-hero"><a class="back-hub" href="../">← Японские</a><button class="pg-gear" type="button" onclick="openPgSettings()" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Цветные кроссворды</h2><p>Числа подсказывают не только длину, но и цвет</p></div><div data-art="nonogram"></div></div>
+  <div class="content">
+    <div id="resume-card" class="card hidden"><div><b>Продолжить картинку</b><small id="resume-info"></small></div><button id="resume-btn" type="button">Играть</button></div>
+    <div class="seg" id="sizes"></div>
+    <button class="big" id="new-btn" type="button">Новая картинка</button>
+    <div class="gg" id="list"></div>
+    <details style="margin-top:18px;font-size:14px;line-height:1.55;color:var(--k-mu)"><summary style="cursor:pointer;color:var(--k-tx);font-weight:600">Как решать</summary><p>Каждое число — полоска клеток своего цвета, порядок чисел совпадает с порядком полосок. Между полосками одного цвета есть хотя бы одна пустая клетка, а полоски разных цветов могут стоять вплотную.</p><p>Выберите цвет и ведите по клеткам. Повторное касание той же краской стирает клетку. Крестик помечает пустые клетки. Поле увеличивается двумя пальцами или колесом мыши.</p><p>У каждой картинки ровно одно решение, и угадывать не нужно.</p></details>
+    <div id="sync-row" style="margin-top:16px"></div>
+    <div class="ver">Версия 2.30.0 · 28 декабря 2026 · рисунки: <a href="../../licenses/" style="color:inherit">Fluent UI Emoji, MIT</a></div>
+  </div>
+</div>
+<div id="game" class="hidden">
+  <div class="top"><button class="tb" id="menu-btn" type="button">← Меню</button><div id="kind"></div><div id="timer">0:00</div></div>
+  <div id="stage"><canvas id="cv" role="application" aria-label="Поле цветного кроссворда"></canvas></div>
+  <div id="side"><div class="pal" id="pal" role="group" aria-label="Краски"></div><div class="act"><button id="undo" type="button">Отменить</button><button id="hint" type="button">Подсказка</button><button id="fit" type="button">Всё поле</button><button id="reset" type="button">Сначала</button></div><div id="say" role="status" aria-live="polite"></div></div>
+</div>
+<script>
+// ---------- решатель цветных строк: блоки одного цвета разделены хотя бы одной пустой клеткой, разных — могут стоять вплотную ----------
+const CN = (() => {
+  function clues(line) { const o = []; let i = 0; while (i < line.length) { const v = line[i]; if (!v) { i++; continue; } let j = i; while (j < line.length && line[j] === v) j++; o.push([v, j - i]); i = j; } return o; }
+  // masks[i] — какие значения ещё возможны (бит 0 — пусто, бит v — цвет v); возвращает суженные маски или null при противоречии
+  function line(cl, m) {
+    const n = m.length, k = cl.length, W = n + 1, F = new Uint8Array((k + 1) * W), B = new Uint8Array((k + 1) * W), gap = (a) => a > 0 && a < k && cl[a - 1][0] === cl[a][0] ? 1 : 0;
+    const fit = (b, s) => { const [v, l] = cl[b]; if (s < 0 || s + l > n) return false; for (let i = s; i < s + l; i++) if (!(m[i] >> v & 1)) return false; return true; };
+    // F[b][i]: первые b блоков уложены в первые i клеток
+    F[0] = 1; for (let i = 1; i <= n; i++) F[i] = F[i - 1] && m[i - 1] & 1 ? 1 : 0;
+    for (let b = 1; b <= k; b++) for (let i = 1; i <= n; i++) { let ok = F[b * W + i - 1] && m[i - 1] & 1; if (!ok) { const s = i - cl[b - 1][1]; if (fit(b - 1, s)) { if (gap(b - 1)) ok = s > 0 && m[s - 1] & 1 && F[(b - 1) * W + s - 1]; else ok = F[(b - 1) * W + s]; } } F[b * W + i] = ok ? 1 : 0; }
+    // B[b][i]: блоки с b-го до конца уложены в клетки с i-й
+    B[k * W + n] = 1; for (let i = n - 1; i >= 0; i--) B[k * W + i] = B[k * W + i + 1] && m[i] & 1 ? 1 : 0;
+    for (let b = k - 1; b >= 0; b--) for (let i = n - 1; i >= 0; i--) { let ok = B[b * W + i + 1] && m[i] & 1; if (!ok && fit(b, i)) { const e = i + cl[b][1]; if (gap(b + 1)) ok = e < n && m[e] & 1 && B[(b + 1) * W + e + 1]; else ok = B[(b + 1) * W + e]; } B[b * W + i] = ok ? 1 : 0; }
+    if (!F[k * W + n]) return null;
+    const o = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) if (m[i] & 1) for (let b = 0; b <= k; b++) if (F[b * W + i] && B[b * W + i + 1]) { o[i] |= 1; break; }
+    for (let b = 0; b < k; b++) for (let s = 0; s + cl[b][1] <= n; s++) { if (!fit(b, s)) continue; const e = s + cl[b][1], l = gap(b) ? s > 0 && m[s - 1] & 1 && F[b * W + s - 1] : F[b * W + s], r = gap(b + 1) ? e < n && m[e] & 1 && B[(b + 1) * W + e + 1] : B[(b + 1) * W + e]; if (l && r) for (let i = s; i < e; i++) o[i] |= 1 << cl[b][0]; }
+    for (let i = 0; i < n; i++) if (!o[i]) return null; return o;
+  }
+  const allClues = (g, W, H) => ({ R: Array.from({ length: H }, (_, r) => clues(g.slice(r * W, r * W + W))), C: Array.from({ length: W }, (_, c) => clues(Array.from({ length: H }, (_, r) => g[r * W + c]))) });
+  // решение одной логикой по строкам и столбцам: { ok, rounds, m }
+  function solve(cl, W, H, nc, start, once) {
+    const full = (1 << nc + 1) - 1, m = start ? start.slice() : new Array(W * H).fill(full); let rounds = 0;
+    for (;;) { let ch = false; rounds++;
+      for (let r = 0; r < H; r++) { const a = m.slice(r * W, r * W + W), o = line(cl.R[r], a); if (!o) return { ok: false, bad: true }; for (let c = 0; c < W; c++) if (o[c] !== a[c]) { m[r * W + c] = o[c]; ch = true; } if (ch && once) return { row: r, m }; }
+      for (let c = 0; c < W; c++) { const a = []; for (let r = 0; r < H; r++) a.push(m[r * W + c]); const o = line(cl.C[c], a); if (!o) return { ok: false, bad: true }; for (let r = 0; r < H; r++) if (o[r] !== a[r]) { m[r * W + c] = o[r]; ch = true; } if (ch && once) return { col: c, m }; }
+      if (!ch) break; }
+    return { ok: m.every((x) => !(x & x - 1)), rounds, m };
+  }
+  return { clues, line, allClues, solve };
+})();
+(function () {
+  const $ = (id) => document.getElementById(id), load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, sfx = (n) => { if (window.PGSfx) PGSfx.play(n); };
+  const X = 9, SIZES = [['Маленькие', '10–12 клеток', (p) => Math.max(p.w, p.h) <= 12], ['Средние', '15–18 клеток', (p) => { const n = Math.max(p.w, p.h); return n > 12 && n <= 18; }], ['Большие', '20–25 клеток', (p) => Math.max(p.w, p.h) > 18]];
+  let DATA = [], S = null, size = Math.min(2, Math.max(0, +load('nonogramColorSize', 0) || 0)), tool = 1, W = 0, H = 0, dpr = 1, view = { k: 0, x: 0, y: 0 }, mark = null, flash = null;
+  const cv = $('cv'), cx = cv.getContext('2d'), seen = () => new Set(load('nonogramColorSeen', [])), fmt = (s) => { s = Math.floor(s); return (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
+  const ink = (c) => { const n = parseInt(c, 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 > 150 ? '#1E241E' : '#FFFFFF'; };
+  const pic = (p, k) => { const c = document.createElement('canvas'); c.width = p.w * k; c.height = p.h * k; const x = c.getContext('2d'); p.g.forEach((v, i) => { if (v) { x.fillStyle = '#' + p.pal[v - 1]; x.fillRect(i % p.w * k, Math.floor(i / p.w) * k, k, k); } }); return c; };
+  function parse(t) { return t.trim().split('\n').map((l) => { const [id, name, w, h, pal, g] = l.split('|'); return { id, name, w: +w, h: +h, pal: pal.split(','), g: [...g].map(Number) }; }); }
+  // ---------- меню ----------
+  function paintMenu() {
+    const s = seen(), q = load('nonogramColor', null), sp = q && DATA.find((p) => p.id === q.id), L = DATA.filter(SIZES[size][2]); $('resume-card').classList.toggle('hidden', !sp); if (sp) { const n = [...q.c].filter((c, i) => +c && +c !== X && sp.g[i]).length, t = sp.g.filter(Boolean).length; $('resume-info').textContent = `${sp.w} × ${sp.h}, закрашено ${Math.min(100, Math.round(n / t * 100))} %, ${fmt(q.t || 0)}`; }
+    $('sizes').innerHTML = SIZES.map(([t, d, f], i) => { const a = DATA.filter(f); return `<button type="button" data-i="${i}" class="${i === size ? 'on' : ''}" aria-pressed="${i === size}">${t}<small>${a.filter((p) => s.has(p.id)).length} из ${a.length}</small></button>`; }).join('');
+    $('list').innerHTML = ''; L.forEach((p, i) => { const b = document.createElement('button'), ok = s.has(p.id); b.type = 'button'; b.setAttribute('aria-label', ok ? p.name : `Картинка ${i + 1}, не решена`); if (ok) b.appendChild(pic(p, 3)); else { const x = document.createElement('i'); x.textContent = i + 1; b.appendChild(x); } const t = document.createElement('span'); t.textContent = ok ? p.name : `${p.w} × ${p.h}`; b.appendChild(t); b.onclick = () => fresh(p); $('list').appendChild(b); });
+  }
+  $('sizes').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; size = +b.dataset.i; store('nonogramColorSize', size); paintMenu(); };
+  function next(after) { const s = seen(), L = DATA.filter(SIZES[size][2]), l = L.filter((p) => !s.has(p.id) && p.id !== after); return l.length ? l[0] : L[Math.floor(Math.random() * L.length)]; }
+  $('new-btn').onclick = () => fresh(next()); $('resume-btn').onclick = () => { const q = load('nonogramColor', null), p = q && DATA.find((x) => x.id === q.id); if (p) start(p, q); };
+  function fresh(p) { const q = load('nonogramColor', null); if (q && q.id === p.id) return start(p, q); if (q && [...q.c].some((c) => c !== '0') && window.PGAsk) return PGAsk('Начать новую картинку?', 'Начатая картинка ещё не закончена. Новая займёт её место.', 'Начать новую', () => start(p)); start(p); }
+  function show(g) { $('menu').classList.toggle('hidden', g); $('game').classList.toggle('hidden', !g); document.body.classList.toggle('play', g); window.scrollTo(0, 0); }
+  function menu() { persist(); S = null; const o = document.querySelector('.ov'); if (o) o.remove(); show(false); paintMenu(); } $('menu-btn').onclick = menu;
+  function persist() { if (S && !S.done) store('nonogramColor', { id: S.p.id, c: S.c.join(''), t: Math.round(S.t), h: S.h }); }
+  function start(p, q) {
+    S = { p, cl: CN.allClues(p.g, p.w, p.h), c: q && q.c.length === p.w * p.h ? [...q.c].map(Number) : new Array(p.w * p.h).fill(0), t: q ? q.t || 0 : 0, h: q ? q.h || 0 : 0, hist: [], done: false }; S.mr = Math.max(...S.cl.R.map((x) => x.length)); S.mc = Math.max(...S.cl.C.map((x) => x.length)); tool = 1; mark = null; size = SIZES.findIndex((z) => z[2](p)); show(true);
+    $('kind').innerHTML = `Цветной ${p.w} × ${p.h}<small id="left"></small>`; $('timer').textContent = fmt(S.t); say(q ? '' : 'Выберите краску и ведите по клеткам'); palette(); resize(); fit(); persist();
+  }
+  const say = (t) => { $('say').textContent = t; };
+  function palette() { $('pal').innerHTML = S.p.pal.map((c, i) => `<button type="button" data-v="${i + 1}" style="--c:#${c};--i:${ink(c)}" class="${tool === i + 1 ? 'on' : ''}" aria-pressed="${tool === i + 1}" aria-label="Краска ${i + 1}">${i + 1}</button>`).join('') + `<button type="button" data-v="${X}" class="${tool === X ? 'on' : ''}" aria-pressed="${tool === X}" aria-label="Крестик: пустая клетка">✕</button>`; }
+  $('pal').onclick = (e) => { const b = e.target.closest('button'); if (b) { tool = +b.dataset.v; palette(); } };
+  // ---------- рисование поля ----------
+  const slot = (k) => Math.max(12, Math.min(24, k * .9)), geo = (k) => { const s = slot(k); return { s, L: S.mr * s + 6, T: S.mc * s + 6 }; };
+  function resize() { const r = $('stage').getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  function fitK() { let k = 44; for (; k > 6; k -= .5) { const g = geo(k); if (g.L + S.p.w * k + 4 <= W && g.T + S.p.h * k + 4 <= H) break; } return k; }
+  function fit() { view = { k: fitK(), x: 0, y: 0 }; draw(); } $('fit').onclick = fit;
+  function clamp() { const g = geo(view.k), aw = W - g.L, ah = H - g.T, gw = S.p.w * view.k + 4, gh = S.p.h * view.k + 4; view.x = Math.max(0, Math.min(gw - aw, view.x)); view.y = Math.max(0, Math.min(gh - ah, view.y)); g.ox = gw < aw ? Math.floor((aw - gw) / 2) : 0; g.oy = gh < ah ? Math.floor((ah - gh) / 2) : 0; return g; }
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x[0] === b[i][0] && x[1] === b[i][1]), row = (r) => S.c.slice(r * S.p.w, r * S.p.w + S.p.w).map((v) => (v === X ? 0 : v)), col = (c) => { const a = []; for (let r = 0; r < S.p.h; r++) { const v = S.c[r * S.p.w + c]; a.push(v === X ? 0 : v); } return a; };
+  function draw() {
+    if (!S || !W) return; const { p } = S, g = clamp(), k = view.k, x0 = g.ox + g.L - view.x, y0 = g.oy + g.T - view.y; S.g = g; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#FDFDFA'; cx.fillRect(0, 0, W, H);
+    cx.save(); cx.beginPath(); cx.rect(g.ox + g.L, g.oy + g.T, W, H); cx.clip();
+    for (let i = 0; i < S.c.length; i++) { const v = S.c[i], x = x0 + i % p.w * k, y = y0 + Math.floor(i / p.w) * k; if (x > W || y > H || x + k < 0 || y + k < 0) continue; if (v && v !== X) { cx.fillStyle = '#' + p.pal[v - 1]; cx.fillRect(x, y, k + .3, k + .3); } else if (v === X) { cx.strokeStyle = '#A9AE9E'; cx.lineWidth = 1.4; const d = k * .34; cx.beginPath(); cx.moveTo(x + d, y + d); cx.lineTo(x + k - d, y + k - d); cx.moveTo(x + k - d, y + d); cx.lineTo(x + d, y + k - d); cx.stroke(); } }
+    for (let i = 0; i <= p.w; i++) { cx.strokeStyle = i % 5 && i !== p.w ? 'rgba(60,72,58,.22)' : 'rgba(40,50,40,.7)'; cx.lineWidth = i % 5 && i !== p.w ? 1 : 1.5; cx.beginPath(); cx.moveTo(x0 + i * k, y0); cx.lineTo(x0 + i * k, y0 + p.h * k); cx.stroke(); }
+    for (let i = 0; i <= p.h; i++) { cx.strokeStyle = i % 5 && i !== p.h ? 'rgba(60,72,58,.22)' : 'rgba(40,50,40,.7)'; cx.lineWidth = i % 5 && i !== p.h ? 1 : 1.5; cx.beginPath(); cx.moveTo(x0, y0 + i * k); cx.lineTo(x0 + p.w * k, y0 + i * k); cx.stroke(); }
+    if (mark) { cx.strokeStyle = '#E0851B'; cx.lineWidth = 3; for (const i of mark) cx.strokeRect(x0 + i % p.w * k + 1.5, y0 + Math.floor(i / p.w) * k + 1.5, k - 3, k - 3); } cx.restore();
+    const s = g.s, num = (v, n, x, y) => { cx.fillStyle = '#' + p.pal[v - 1]; cx.fillRect(x + .75, y + .75, s - 1.5, s - 1.5); cx.fillStyle = ink(p.pal[v - 1]); cx.font = `700 ${Math.round(s * (n > 9 ? .56 : .66))}px Geologica,sans-serif`; cx.fillText(n, x + s / 2, y + s / 2 + s * .04); }; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.save(); cx.beginPath(); cx.rect(0, g.oy + g.T, g.ox + g.L, H); cx.clip(); S.cl.R.forEach((a, r) => { cx.globalAlpha = same(a, CN.clues(row(r))) ? .28 : 1; const y = y0 + r * k + (k - s) / 2; a.forEach(([v, n], i) => num(v, n, g.ox + g.L - 4 - (a.length - i) * s, y)); }); cx.restore();
+    cx.save(); cx.beginPath(); cx.rect(g.ox + g.L, 0, W, g.oy + g.T); cx.clip(); S.cl.C.forEach((a, c) => { cx.globalAlpha = same(a, CN.clues(col(c))) ? .28 : 1; const x = x0 + c * k + (k - s) / 2; a.forEach(([v, n], i) => num(v, n, x, g.oy + g.T - 4 - (a.length - i) * s)); }); cx.restore();
+    const t = p.g.filter(Boolean).length, n = S.c.filter((v) => v && v !== X).length; if ($('left')) $('left').textContent = `закрашено ${n} из ${t}`;
+  }
+  const at = (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, g = S.g, c = Math.floor((x - g.ox - g.L + view.x) / view.k), w = Math.floor((y - g.oy - g.T + view.y) / view.k); return x < g.ox + g.L || y < g.oy + g.T || c < 0 || w < 0 || c >= S.p.w || w >= S.p.h ? null : [c, w]; };
+  function zoom(px, py, k2) { const g = S.g, k = view.k; k2 = Math.max(fitK(), Math.min(56, k2)); const gx = (px - g.ox - g.L + view.x) / k, gy = (py - g.oy - g.T + view.y) / k, n = geo(k2); view.k = k2; view.x = gx * k2 - (px - n.L); view.y = gy * k2 - (py - n.T); draw(); }
+  // ---------- ввод ----------
+  let st = null, pts = new Map(), pin = null;
+  function put(i, v) { if (S.c[i] === v || (v === X && S.c[i] && S.c[i] !== X && st && st.from !== S.c[i])) return; if (st && !st.ch.some((x) => x[0] === i)) st.ch.push([i, S.c[i]]); S.c[i] = v; }
+  function stroke([c, r]) { let [a, b] = st.last; if (st.axis === undefined && (a !== c || b !== r)) st.axis = 0; const n = Math.max(Math.abs(c - a), Math.abs(r - b), 1); for (let t = 1; t <= n; t++) { const x = Math.round(a + (c - a) * t / n), y = Math.round(b + (r - b) * t / n), i = y * S.p.w + x; if (st.v === 0 ? S.c[i] === st.from : true) put(i, st.v); } st.last = [c, r]; }
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('pointerdown', (e) => {
+    if (!S || S.done) return; pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    if (pts.size === 2) { if (st) { for (const [i, v] of st.ch) S.c[i] = v; st = null; } const [a, b] = [...pts.values()]; pin = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k: view.k, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; draw(); return; } if (pts.size > 1) return;
+    if (e.button === 1) { pin = { pan: [e.clientX, e.clientY] }; return; } const q = at(e); if (!q) return; const i = q[1] * S.p.w + q[0], t = e.button === 2 ? X : tool, from = S.c[i]; mark = null; st = { v: from === t ? 0 : t, from, last: q, ch: [], id: e.pointerId }; put(i, st.v); draw();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!S || !pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pin && pin.pan) { view.x -= e.clientX - pin.pan[0]; view.y -= e.clientY - pin.pan[1]; pin.pan = [e.clientX, e.clientY]; draw(); return; }
+    if (pin && pts.size >= 2) { const [a, b] = [...pts.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r = cv.getBoundingClientRect(); view.x -= m[0] - pin.m[0]; view.y -= m[1] - pin.m[1]; pin.m = m; zoom(m[0] - r.left, m[1] - r.top, pin.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / pin.d); return; }
+    if (st && st.id === e.pointerId) { const q = at(e); if (q && (q[0] !== st.last[0] || q[1] !== st.last[1])) { stroke(q); draw(); } }
+  });
+  const up = (e) => { pts.delete(e.pointerId); if (!pts.size) pin = null; if (st && st.id === e.pointerId) { const s = st; st = null; commit(s.ch); } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { if (!S) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.clientX - r.left, e.clientY - r.top, view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
+  function commit(ch) {      // строка или столбец собраны верно по числам — остальные клетки помечаются крестиками
+    if (!ch.length) return draw(); const { p } = S, R = new Set(ch.map(([i]) => Math.floor(i / p.w))), C = new Set(ch.map(([i]) => i % p.w)), add = (i) => { if (!S.c[i]) { if (!ch.some((x) => x[0] === i)) ch.push([i, 0]); S.c[i] = X; } }; let line = false;
+    for (const r of R) if (same(S.cl.R[r], CN.clues(row(r)))) { line = true; for (let c = 0; c < p.w; c++) add(r * p.w + c); } for (const c of C) if (same(S.cl.C[c], CN.clues(col(c)))) { line = true; for (let r = 0; r < p.h; r++) add(r * p.w + c); }
+    S.hist.push(ch); if (S.hist.length > 300) S.hist.shift(); sfx(line ? 'flip' : 'tap'); draw(); persist(); if (S.c.every((v, i) => (v === X ? 0 : v) === p.g[i])) win();
+  }
+  function undo() { if (!S || S.done || !S.hist.length) return; for (const [i, v] of S.hist.pop()) S.c[i] = v; mark = null; draw(); persist(); } $('undo').onclick = undo;
+  $('reset').onclick = () => { if (!S || S.done || !S.c.some(Boolean)) return; const ch = []; S.c.forEach((v, i) => { if (v) ch.push([i, v]); }); S.c.fill(0); S.hist.push(ch); mark = null; say('Поле очищено. Вернуть можно кнопкой «Отменить»'); draw(); persist(); };
+  // подсказка: сначала убирает ошибки, потом открывает клетки, которые уже следуют из чисел
+  $('hint').onclick = () => {
+    if (!S || S.done) return; const { p } = S, bad = []; S.c.forEach((v, i) => { if (v && (v === X ? 0 : v) !== p.g[i]) bad.push(i); }); S.h++;
+    if (bad.length) { const ch = bad.map((i) => [i, S.c[i]]); bad.forEach((i) => { S.c[i] = 0; }); mark = bad; say(`Убраны ошибки: ${bad.length}`); S.hist.push(ch); draw(); persist(); return; }
+    const full = (1 << p.pal.length + 1) - 1, m = S.c.map((v) => (v ? 1 << (v === X ? 0 : v) : full)); let got = null, name = '';
+    for (let go = true; go && !got;) { go = false; const run = (cl, ix, t) => { if (got) return; const o = CN.line(cl, ix.map((i) => m[i])); if (!o) return; ix.forEach((i, j) => { if (o[j] !== m[i]) { m[i] = o[j]; go = true; } }); const n = ix.filter((i) => !S.c[i] && !(m[i] & m[i] - 1)); if (n.some((i) => m[i] !== 1)) { got = n; name = t; } }; for (let r = 0; r < p.h; r++) run(S.cl.R[r], Array.from({ length: p.w }, (_, c) => r * p.w + c), `строка ${r + 1}`); for (let c = 0; c < p.w; c++) run(S.cl.C[c], Array.from({ length: p.h }, (_, r) => r * p.w + c), `столбец ${c + 1}`); }
+    if (!got) got = [S.c.findIndex((v, i) => !v && p.g[i])]; const ch = got.map((i) => [i, 0]); got.forEach((i) => { S.c[i] = p.g[i] || X; }); mark = got; say(name ? `${name[0].toUpperCase() + name.slice(1)}: эти клетки следуют из чисел` : 'Открыта клетка'); commit(ch);
+  };
+  function win() {
+    const { p } = S, old = seen(), first = !old.has(p.id); S.done = true; mark = null; draw(); sfx('win'); if (first) store('nonogramColorSeen', [...old, p.id]); localStorage.removeItem('nonogramColor'); if (window.PGA) PGA.event('nonoColor', { total: seen().size, hints: S.h, n: Math.max(p.w, p.h), clean: !S.h });
+    const ov = document.createElement('div'); ov.className = 'ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.innerHTML = `<div class="win"><h3>${p.name}</h3><p>${p.w} × ${p.h}, ${fmt(S.t)}${S.h ? `, подсказок: ${S.h}` : ', без подсказок'}<br>Открыто картинок: ${seen().size} из ${DATA.length}</p><button class="big" type="button" id="w-next">Следующая</button><button class="big light" type="button" id="w-menu">К картинкам</button></div>`; ov.firstChild.prepend(pic(p, 12)); document.body.appendChild(ov); $('w-next').onclick = () => { ov.remove(); start(next(p.id)); }; $('w-menu').onclick = menu; $('w-next').focus();
+  }
+  setInterval(() => { if (S && !S.done && !document.hidden) { S.t++; $('timer').textContent = fmt(S.t); if (S.t % 15 === 0) persist(); } }, 1000); window.addEventListener('pagehide', persist); document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+  const relayout = () => { if (S) { const f = Math.abs(view.k - fitK()) < .6; resize(); if (f || view.k < fitK()) fit(); else draw(); } }; if (window.ResizeObserver) new ResizeObserver(relayout).observe($('stage')); else window.addEventListener('resize', relayout);
+  document.addEventListener('keydown', (e) => { if (!S || document.querySelector('.pg-ov, .pg-ask, .ov')) return; const n = +e.key; if (n >= 1 && n <= S.p.pal.length) { tool = n; palette(); } else if (/^[0xXхХ]$/.test(e.key) && !e.ctrlKey && !e.metaKey) { tool = X; palette(); } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); undo(); } else if (e.key === 'Escape') menu(); });
+  window.addEventListener('pgsync-applied', () => { if (!S) paintMenu(); }); if (window.PGSync) PGSync.mountRow($('sync-row'), true); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
+  fetch('data.txt').then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { DATA = parse(t); paintMenu(); }).catch(() => { $('list').innerHTML = '<p style="grid-column:1/-1;color:var(--k-mu)">Картинки не загрузились. Проверьте интернет и обновите страницу.</p>'; });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('../service-worker.js').catch(() => {});
+  window.__cn = { get S() { return S; }, get DATA() { return DATA; }, start, at, get view() { return view; }, box(i) { const r = cv.getBoundingClientRect(), g = S.g, k = view.k; return [r.left + g.ox + g.L - view.x + (i % S.p.w + .5) * k, r.top + g.oy + g.T - view.y + (Math.floor(i / S.p.w) + .5) * k]; } };
+})();
+</script>
+</body>
+</html>
