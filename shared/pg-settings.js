@@ -141,7 +141,7 @@
     const ov = document.createElement('div'); ov.className = 'pg-ov'; ov.id = 'pg-ov';
     const isDr = !!window.PG_DRAUGHTS, noBoard = document.documentElement.dataset.game === 'five';      // в «Пяти буквах» нет доски и соперника — лишние строки не показываем
     const musText = (s) => (s.music && window.PGMusic && window.PGMusic.status ? window.PGMusic.status : 'Джаз-фьюжн: в каждой игре — своя мелодия. Около 4 МБ на игру, скачивается один раз');
-    const musLive = () => { const e = ov.querySelector('#pg-mus-st'), t = musText(get()); if (e && e.textContent !== t) e.textContent = t; };      // надпись меняется вместе с тем, что слышно
+    const musLive = () => { const e = ov.querySelector('#pg-mus-st'), t = musText(get()); if (e && e.textContent !== t) e.textContent = t; if (e && window.PGMusic && window.PGMusic.native) window.PGMusic.native(e.parentNode); };      // надпись меняется вместе с тем, что слышно
     function paint() {
       const s = get();
       const sw = (k) => `<button class="pg-sw ${s[k] ? 'on' : ''}" data-k="${k}" role="switch" aria-checked="${s[k]}"></button>`;
