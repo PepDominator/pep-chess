@@ -52,6 +52,7 @@
     },
     // кнопка задания дня: начатое сегодняшнее продолжается, незаконченное старое не стирается без вопроса. g: 'm' — кроссворд, 'f' — картинка, 'n' — судоку
     start(sv, k, cur, game, what, g, resume, begin) {
+      const fresh = begin; begin = () => { if (window.PGSync && window.PGSync.take && window.PGSync.take(game + (k === 'week' ? 'WeekSave' : 'DailySave'), cur)) resume(); else fresh(); };
       if (sv && sv[k] === cur) return resume(); if (!sv || !window.PGDirty(game, sv)) return begin(); const T = { m: ['закончен', 'Новый', 'новый'], f: ['закончена', 'Новая', 'новую'], n: ['закончено', 'Новое', 'новое'] }[g];
       window.PGAsk('Начать новое задание?', `${what} ещё не ${T[0]}. ${T[1]} займёт ${g === 'f' ? 'её' : 'его'} место.`, 'Начать ' + T[2], begin);
     },

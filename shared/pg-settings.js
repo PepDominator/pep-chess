@@ -325,6 +325,11 @@ window.pgInitAppCheck = function (app) {
     o.querySelector('b').textContent = title; o.querySelector('p').textContent = text; o.querySelector('.go').textContent = yes; const close = () => { o.remove(); document.removeEventListener('keydown', esc, true); }, esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     o.querySelector('.no').onclick = close; o.onclick = (e) => { if (e.target === o) close(); }; o.querySelector('.go').onclick = () => { close(); go(); }; document.addEventListener('keydown', esc, true); document.body.appendChild(o); o.querySelector('.go').focus();
   };
+  // выбор из двух равных вариантов: закрыть, не ответив, нельзя
+  window.PGChoose = (title, text, one, two) => {
+    document.querySelectorAll('.pg-ask.two').forEach((e) => e.remove()); const o = document.createElement('div'); o.className = 'pg-ask two'; o.innerHTML = '<div role="dialog" aria-modal="true"><b></b><p></p><div class="bt"><button type="button" class="go"></button><button type="button" class="no"></button></div></div>';
+    o.querySelector('b').textContent = title; o.querySelector('p').textContent = text; [['.go', one], ['.no', two]].forEach(([q, x]) => { const e = o.querySelector(q); e.textContent = x[0]; e.onclick = () => { o.remove(); x[1](); }; }); document.body.appendChild(o); o.querySelector('.go').focus();
+  };
   let pass = false;
   document.addEventListener('click', (e) => {
     const g = document.documentElement.dataset.game, b = e.target.closest && e.target.closest('#new-btn'); if (pass || !b || !SAVE[g] || g === 'klondike' || g === 'spider') return;
