@@ -1,5 +1,6 @@
 // ============ Музыка Pep Games: своя композиция в каждой игре ============
-// Джаз-фанк, босса-нова, свинг и немного латины. Темы сочинены для Pep Games; все инструменты синтезируются прямо в браузере (Web Audio), без аудиофайлов.
+// Джаз-фанк, босса-нова, свинг и немного латины. Темы сочинены для Pep Games; все инструменты синтезируются прямо в браузере (Web Audio).
+// Это запасная музыка: основная — записи из shared/music (см. FILES ниже).
 // Барабаны, бас, электропиано, гитара и вибрафон — короткие заранее рассчитанные звуки; духовые и синтезатор звучат «вживую».
 // Каждая пьеса: вступление — тема — тема с духовыми — припев — тема — соло (каждый раз новое) — припев — брейк — и по кругу.
 (function () {
@@ -207,32 +208,92 @@
     return { out, playBar, B, must, later, seek(p) { part = p; bar = 0; }, get part() { return FORM[part][0]; }, barLen: N * step, kit };
   }
 
-  // ---------- включение, громкость, строка в меню ----------
-  const T = TRACKS[page]; let ctx = null, band = null, timer = null, nextT = 0, playing = false;
-  const volSet = () => { const v = Number(window.PGS.get().musicVol); return v >= 0 && v <= 1 ? v : 0.5; }, vol = () => 1.15 * Math.pow(volSet(), 1.6);
+  // ---------- записанная музыка: альбом «Pep Games — Jazz Fusion Edition», по треку на раздел ----------
+  // Файл (около 4 МБ) скачивается, только когда музыка включена, и остаётся в хранилище браузера: дальше он играет сразу и без интернета.
+  // Если скачать не вышло или включена экономия трафика, звучит пьеса, которую браузер играет сам (TRACKS).
+  const FILES = {
+    hub: ["hub-main-street-groove.mp3", "Main Street Groove"],
+    chess: ["chess-knight-shift.mp3", "Knight Shift"],
+    draughts: ["draughts-double-jump.mp3", "Double Jump"],
+    sudoku: ["sudoku-nine-in-a-row.mp3", "Nine in a Row"],
+    crossword: ["crossword-across-down.mp3", "Across & Down"],
+    nonogram: ["nonogram-pixel-motion.mp3", "Pixel Motion"],
+    words: ["words-word-sprint.mp3", "Word Sprint"],
+    code: ["code-cipher-funk.mp3", "Cipher Funk"],
+    five: ["five-fifth-avenue.mp3", "Fifth Avenue"],
+    sto: ["sto-studio-rush.mp3", "Studio Rush"],
+    klondike: ["klondike-ace-high.mp3", "Ace High"],
+    spider: ["spider-eight-legs.mp3", "Eight Legs"]
+  };
+  const T = TRACKS[page], FILE = FILES[page], STORE = 'pep-music', DIR = new URL('music/', document.currentScript ? document.currentScript.src : location.href).href, FADE = 3;      // FADE — секунды: конец трека плавно переходит в начало
+  let ctx = null, band = null, timer = null, nextT = 0, playing = false, mode = null, loading = null, deck = null, cur = 0, bus = null;      // mode: 'file' — запись, 'synth' — браузер играет сам
+  const volSet = () => { const v = Number(window.PGS.get().musicVol); return v >= 0 && v <= 1 ? v : 0.5; }, vol = () => 1.15 * Math.pow(volSet(), mode === 'file' ? 0.85 : 1.6), out = () => (mode === 'file' ? bus : mode === 'synth' && band ? band.out : null);
+  function level(to, tau) { const o = out(); if (!o) return; o.gain.cancelScheduledValues(ctx.currentTime); o.gain.setTargetAtTime(to, ctx.currentTime, tau); }
+  const saving = () => !!(navigator.connection && navigator.connection.saveData), POS = 'pgMus:' + page;
+  async function getFile() {
+    const url = DIR + FILE[0]; let c = null; try { c = await caches.open(STORE); const hit = await c.match(url); if (hit) return await hit.blob(); } catch (e) {}
+    if (saving()) throw new Error('экономия трафика'); const r = await fetch(url); if (!r.ok || /text\/html/.test(r.headers.get('content-type') || '')) throw new Error('нет файла'); const b = await r.blob();
+    if (c) try { const own = new Set(Object.values(FILES).map((f) => DIR + f[0])); for (const q of await c.keys()) if (!own.has(q.url)) await c.delete(q); await c.put(url, new Response(b, { headers: { 'content-type': 'audio/mpeg' } })); } catch (e) {}      // нет места — просто играем
+    return b;
+  }
+  // два проигрывателя: пока один доигрывает конец, второй начинает сначала
+  const HUSH = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YZABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  function makeDeck() {      // создаём и «будим» прямо по нажатию: иначе iPhone не разрешит играть потом, когда файл скачается
+    bus = ctx.createGain(); bus.gain.value = 0; bus.connect(ctx.destination);
+    deck = [0, 1].map(() => { const el = new Audio(), g = ctx.createGain(); el.preload = 'auto'; g.gain.value = 0; ctx.createMediaElementSource(el).connect(g); g.connect(bus); el.src = HUSH; const p = el.play(); if (p && p.catch) p.catch(() => {}); return { el, g }; });
+  }
+  const curve = (up) => Float32Array.from({ length: 33 }, (_, i) => Math.sin((up ? i : 32 - i) / 32 * Math.PI / 2));
+  const flat = (d, v) => { d.g.gain.cancelScheduledValues(0); d.g.gain.setValueAtTime(v, ctx.currentTime); };
+  let turning = false;
+  function watch() {
+    if (!playing || mode !== 'file') return; const d = deck[cur], left = d.el.duration - d.el.currentTime;
+    if (d.el.ended) { d.el.currentTime = 0; d.el.play().catch(() => {}); flat(d, 1); return; }      // второй проигрыватель не запустился — начинаем сначала этим же
+    if (turning || !(left < FADE)) return; turning = true; const n = deck[1 - cur], len = Math.max(0.2, left - 0.05); n.el.currentTime = 0;
+    n.el.play().then(() => { if (!playing) { n.el.pause(); return; } const t = ctx.currentTime; flat(n, 0); n.g.gain.setValueCurveAtTime(curve(true), t + 0.01, len); flat(d, 1); d.g.gain.setValueCurveAtTime(curve(false), t + 0.01, len); cur = 1 - cur; }).catch(() => {}).then(() => setTimeout(() => { turning = false; }, FADE * 1000 + 500));
+  }
+  async function playFile() {
+    const d = deck[cur], was = deck[1 - cur]; was.el.pause(); flat(was, 0); flat(d, 1); turning = false;
+    try { const at = +sessionStorage.getItem(POS); if (at > 0 && d.el.currentTime < 1 && d.el.duration > at + 10) d.el.currentTime = at; } catch (e) {}      // вернулись в раздел — продолжаем с того же места
+    await d.el.play(); if (!playing || mode !== 'file') { d.el.pause(); return; } level(vol(), 0.4); clearInterval(timer); timer = setInterval(watch, 250);
+  }
+  function ready(b) { const url = URL.createObjectURL(b); return Promise.all(deck.map((d) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('долго')), 15000), end = (f, x) => { clearTimeout(t); d.el.onloadedmetadata = d.el.onerror = null; f(x); }; d.el.src = url; d.el.load(); d.el.onloadedmetadata = () => end(ok); d.el.onerror = () => end(no, new Error('не читается')); }))); }
   function tick() { if (!playing) return; if (nextT < ctx.currentTime - 0.2) nextT = ctx.currentTime + 0.08; while (nextT < ctx.currentTime + 0.9) nextT += band.playBar(nextT); }
   function warm(list, done) { const go = () => { if (!playing) return; const t = Date.now(); while (list.length && Date.now() - t < 9) list.shift()(); if (list.length) setTimeout(go, 12); else done(); }; go(); }
-  function start() {
-    if (playing) return; if (!ctx) { ctx = new AC({ latencyHint: 'playback' }); band = makeBand(ctx, T); band.out.gain.value = 0; band.out.connect(ctx.destination); } if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
-    playing = true;
-    warm(band.must, () => { if (timer) return; nextT = Math.max(nextT, ctx.currentTime + 0.12); const g = band.out.gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(vol(), ctx.currentTime, 0.4); tick(); timer = setInterval(tick, 250); warm(band.later, () => {}); });
+  function playSynth() {
+    if (!band) { band = makeBand(ctx, T); band.out.gain.value = 0; band.out.connect(ctx.destination); }
+    warm(band.must, () => { if (timer) return; nextT = Math.max(nextT, ctx.currentTime + 0.12); level(vol(), 0.4); tick(); timer = setInterval(tick, 250); warm(band.later, () => {}); });
   }
-  function stop() { if (!playing) return; playing = false; clearInterval(timer); timer = null; const g = band.out.gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(0, ctx.currentTime, 0.18); setTimeout(() => { if (!playing && ctx) ctx.suspend(); }, 900); }
+  const blocked = (e) => e && e.name === 'NotAllowedError';
+  function run() {
+    if (mode === 'synth') return playSynth(); if (mode === 'file') return playFile().catch((e) => { if (blocked(e)) playing = false; });      // браузер ждёт нажатия — начнём со следующего касания
+    if (loading) return; loading = getFile().then(ready).then(() => { mode = 'file'; }, () => { mode = 'synth'; }).then(() => { loading = null; paint(); if (playing) run(); });
+    paint();
+  }
+  function start() {
+    if (playing) return; if (!ctx) ctx = new AC({ latencyHint: 'playback' }); if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (!deck) makeDeck(); playing = true; run();
+  }
+  const savePos = () => { if (mode === 'file') try { sessionStorage.setItem(POS, String(Math.floor(deck[cur].el.currentTime))); } catch (e) {} };
+  function stop() { if (!playing) return; playing = false; clearInterval(timer); timer = null; savePos(); level(0, 0.18); setTimeout(() => { if (playing || !ctx) return; if (mode === 'file') deck.forEach((d) => d.el.pause()); ctx.suspend(); }, 900); }
+  window.addEventListener('pagehide', savePos);
+  // скачать не вышло, играем сами; появился интернет — при следующем включении попробуем запись ещё раз
+  window.addEventListener('online', () => { if (mode === 'synth' && !playing) mode = null; });
   const want = () => !!window.PGS.get().music && !document.hidden;
-  function sync() { if (want()) { if (armed) { start(); band.out.gain.setTargetAtTime(vol(), ctx.currentTime, 0.1); } } else stop(); paint(); }
+  function sync() { if (want()) { if (armed) { if (playing) level(vol(), 0.1); else start(); } } else stop(); paint(); }
   // браузеры разрешают звук только после действия человека — ждём первого касания или клавиши
   let armed = false; const arm = () => { armed = true; if (!want()) return; if (playing) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); } else start(); };
   ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.addEventListener(ev, arm, { passive: true }));
   document.addEventListener('visibilitychange', sync); window.addEventListener('pgs-change', sync); window.addEventListener('storage', (e) => { if (e.key === 'pgSettings') sync(); });
   function toggle() { armed = true; window.PGS.set({ music: !window.PGS.get().music }); sync(); }
-  function rowHtml(on) { return `<div class="pgm-row"><div class="pgm-tx"><b>🎵 Музыка</b><span>${on ? 'Играет «' + T.name + '»' : 'Своя мелодия в каждой игре'}</span></div>${on ? `<input class="pgm-vol" type="range" min="5" max="100" value="${Math.round(volSet() * 100)}" aria-label="Громкость музыки">` : ''}<button type="button" class="pgm-btn${on ? ' on' : ''}" aria-pressed="${on}">${on ? 'Выключить' : 'Включить'}</button></div>`; }
+  const title = () => (mode === 'synth' ? T.name : FILE[1]);
+  function rowHtml(on) { return `<div class="pgm-row"><div class="pgm-tx"><b>🎵 Музыка</b><span>${!on ? 'Своя мелодия в каждой игре' : loading ? 'Загружаем «' + title() + '»…' : 'Играет «' + title() + '»'}</span></div>${on ? `<input class="pgm-vol" type="range" min="5" max="100" value="${Math.round(volSet() * 100)}" aria-label="Громкость музыки">` : ''}<button type="button" class="pgm-btn${on ? ' on' : ''}" aria-pressed="${on}">${on ? 'Выключить' : 'Включить'}</button></div>`; }
   function paint() {
     const on = !!window.PGS.get().music;
-    document.querySelectorAll('.pgm-host').forEach((h) => { if (h.dataset.on === String(on)) { const v = h.querySelector('.pgm-vol'); const n = String(Math.round(volSet() * 100)); if (v && v.value !== n) v.value = n; return; } h.dataset.on = on; h.innerHTML = rowHtml(on); h.querySelector('.pgm-btn').onclick = toggle; const r = h.querySelector('.pgm-vol'); if (r) r.oninput = () => window.PGS.set({ musicVol: r.value / 100 }); });
+    document.querySelectorAll('.pgm-host').forEach((h) => { const key = on + '|' + !!loading + '|' + mode; if (h.dataset.on === key) { const v = h.querySelector('.pgm-vol'); const n = String(Math.round(volSet() * 100)); if (v && v.value !== n) v.value = n; return; } h.dataset.on = key; h.innerHTML = rowHtml(on); h.querySelector('.pgm-btn').onclick = toggle; const r = h.querySelector('.pgm-vol'); if (r) r.oninput = () => window.PGS.set({ musicVol: r.value / 100 }); });
   }
   function mount(host) { if (!host) return; host.classList.add('pgm-host'); paint(); }
   const st = document.createElement('style'); st.textContent = '.pgm-row { display:flex; align-items:center; gap:10px; border:1px solid var(--k-line); background:var(--k-surf); padding:10px 12px; margin:12px 0 0; font-size:13.5px; } .pgm-tx { flex:1 1 auto; min-width:0; } .pgm-row b { display:block; } .pgm-row span { color:var(--k-mu); font-size:12.5px; } .pgm-vol { flex:0 1 96px; min-width:54px; height:24px; accent-color:var(--k-acc); cursor:pointer; } .pgm-btn { border:1px solid var(--k-line); background:var(--k-panel); padding:7px 12px; font:700 13px inherit; font-family:inherit; cursor:pointer; color:var(--k-tx); white-space:nowrap; } .pgm-btn.on { background:var(--k-acc); color:#fff; border-color:var(--k-acc); }'; (document.head || document.documentElement).appendChild(st);
   const auto = () => { const s = document.getElementById('sync-row'); if (s && !document.getElementById('pgm-auto')) { const h = document.createElement('div'); h.id = 'pgm-auto'; s.parentNode.insertBefore(h, s); mount(h); } document.querySelectorAll('[data-pgm]').forEach(mount); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
-  window.PGMusic = { supported: true, start, stop, toggle, mount, get playing() { return playing; }, style: page, track: T.name, _: { TRACKS, GROOVES, makeBand, parseCh, parseMel, get ctx() { return ctx; }, get band() { return band; } } };
+  window.PGMusic = { supported: true, start, stop, toggle, mount, get playing() { return playing; }, style: page, get track() { return title(); }, _: { get mode() { return mode; }, get deck() { return deck; }, get cur() { return cur; }, get bus() { return bus; }, FILES, TRACKS, GROOVES, makeBand, parseCh, parseMel, get ctx() { return ctx; }, get band() { return band; } } };
 })();

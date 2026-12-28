@@ -1,5 +1,5 @@
 // Офлайн-кэш «Кроссвычерк». Сеть в приоритете; словарь кэшируется при первом открытии. Чистим только свои кэши (префикс pep-code-).
-const CACHE = 'pep-code-v15';
+const CACHE = 'pep-code-v16';
 const ASSETS = ['./index.html', '../data/words.json', './manifest.json', './favicon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 // общие модули страницы (site/shared/) — сохраняем сразу при установке, иначе после первого открытия без интернета их может не оказаться
 const SHARED = ['../shared/pg-theme.css', '../shared/pg-art.js', '../shared/fonts/geologica-cyrillic.woff2', '../shared/fonts/geologica-latin.woff2', '../shared/pg-settings.js', '../shared/pg-music.js', '../shared/pg-sync.js', '../shared/pg-daily.js', '../shared/pg-records.js', '../shared/pg-ach.js', '../shared/pg-rules.js', '../shared/pg-tutor.js'];
@@ -13,6 +13,7 @@ self.addEventListener('activate', (e) => {
 // страница просит докачать недостающие задания: при открытии, при возвращении на вкладку и когда появилась связь
 self.addEventListener('message', (e) => { if (e.data === 'pg-daily') e.waitUntil(PGDailySW.ensure(CROSS, false).catch(() => {})); });
 self.addEventListener('fetch', (e) => {
+  if (/\/shared\/music\//.test(e.request.url)) return;      // музыку страница хранит сама, отдельно от версии игры
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(PGDailySW.mine(e.request.url) ? PGDailySW.answer(e.request) : networkFirst(e.request));
 });

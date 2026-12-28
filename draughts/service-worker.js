@@ -1,7 +1,7 @@
 // Офлайн-кэш: тяжёлые файлы движка (8 МБ) НЕ скачиваются при установке — кэшируются при первом использовании
 // (первая партия с компьютером или фоновая докачка не на мобильном интернете) и дальше берутся из кэша сразу; остальное — сеть в приоритете,
 // чтобы обновления index.html подхватывались без ручной очистки кэша.
-const CACHE = 'pep-draughts-v19';
+const CACHE = 'pep-draughts-v20';
 const ASSETS = ['./index.html', './manifest.json',
   './favicon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 // общие модули страницы (site/shared/) — сохраняем сразу при установке, иначе после первого открытия без интернета их может не оказаться
@@ -24,6 +24,7 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const c = l.find((x) => x.id === id && here(x)) || l.find(here); return c ? c.focus() : self.clients.openWindow(self.registration.scope); }));
 });
 self.addEventListener('fetch', (e) => {
+  if (/\/shared\/music\//.test(e.request.url)) return;      // музыку страница хранит сама, отдельно от версии игры
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   if (/scan_normal\.(js|data)$/.test(e.request.url)) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); } return r; })));
