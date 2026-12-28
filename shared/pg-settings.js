@@ -337,6 +337,13 @@ window.pgInitAppCheck = function (app) {
     e.preventDefault(); e.stopPropagation(); window.PGFresh(g, () => { pass = true; b.click(); pass = false; });
   }, true);
   // страница открыта со вчера: меню обновляем, чтобы задание дня было сегодняшним
+  // приложение могло днями висеть открытым: вернулись в меню — проверяем, не вышла ли новая версия, чтобы устройства не работали на разных
+  const ver = (t) => (/(\d+\.\d+\.\d+) · \d+ [а-я]+ 20\d\d/.exec(t) || [])[1]; let asked = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || navigator.onLine === false || Date.now() - asked < 600000) return; asked = Date.now();
+    try { const mine = ver(document.documentElement.innerHTML), r = await fetch(location.pathname, { cache: 'no-cache' }), now = r.ok && ver(await r.text()), m = document.getElementById('menu') || document.getElementById('setup'), idle = /^(home|five)$/.test(document.documentElement.dataset.game) || (m && getComputedStyle(m).display !== 'none' && !document.querySelector('.finding, .waiting'));
+      if (mine && now && now !== mine && idle && !document.hidden && ![...document.querySelectorAll('.ov, .pg-ask, .pg-ov, .pga-ov, [role=dialog]')].some((e) => e.getClientRects().length)) location.reload(); } catch (e) {}
+  });
   const day = today(); document.addEventListener('visibilitychange', () => { const m = document.getElementById('menu'); if (!document.hidden && today() !== day && m && !m.classList.contains('hidden') && !document.querySelector('.ov, .pg-ask')) location.reload(); });
 })();
 

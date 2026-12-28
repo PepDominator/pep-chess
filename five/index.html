@@ -18,9 +18,9 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=702687eb53"></script>
+<script src="../shared/pg-settings.js?v=b9f82187d4"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=fd386ad11f"></script>
+<script src="../shared/pg-sync.js?v=63e3430e7f"></script>
 <script src="../shared/pg-daily.js?v=81171c70bb"></script>
 <script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
 <script src="../shared/pg-ach.js?v=009172c16a"></script>
@@ -157,7 +157,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <div class="free-bar hidden" id="free-bar"><button data-l="easy" type="button">Знакомые</button><button data-l="hard" type="button">Редкие</button><span id="free-run"></span><button id="free-next" type="button" class="hidden">Следующее слово</button></div>
 <main><div id="grid" aria-label="Поле: шесть попыток по пять букв"></div></main>
 <div id="kb" aria-label="Клавиатура"></div>
-<footer>Версия 2.26.3 · 28 декабря 2026</footer>
+<footer>Версия 2.26.4 · 28 декабря 2026</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="ov hidden" id="end-ov"><div class="card" id="end-card"></div></div>
 <script>
@@ -202,7 +202,11 @@ const mode0 = load('fiveMode', null) || (load('fiveSave', {}) || {}).mode; let s
 let mode = mode0 === 'free' ? 'free' : 'daily', G = null, cur = '', busy = false;
 const started = (g) => g.guesses.length > 0 || !!g.cur;
 // Начатое слово дня можно закончить и после полуночи, и через неделю; сегодняшнее откроется после него
-function freshDaily() { const k = todayKey(), d = save.daily; return d && d.date && (d.date === k || (d.done ? !d.counted : started(d))) ? d : { date: k, answer: dailyWord(k), guesses: [], done: false, win: false }; }
+function freshDaily() {
+  const k = todayKey(); if (!save.daily || (save.daily.date !== k && (save.daily.done ? save.daily.counted : !started(save.daily)))) {      // сегодняшнее слово могли начать на другом устройстве, пока здесь заканчивали старое
+    if (window.PGSync && PGSync.take) PGSync.take('fiveDailySave', k); const l = readSave().daily; if (l && l.date === k) save.daily = l;
+  }
+  const d = save.daily; return d && d.date && (d.date === k || (d.done ? !d.counted : started(d))) ? d : { date: k, answer: dailyWord(k), guesses: [], done: false, win: false }; }
 function freshFree() {
   if (save.free && !(save.free.done && save.free.counted)) return save.free; const list = save.lv === 'hard' ? HARD : EASY, seen = new Set(Array.isArray(save.recent) ? save.recent : []), td = dailyWord(todayKey());
   let a = null; for (let t = 0; t < 400; t++) { a = list[Math.floor(Math.random() * list.length)]; if (a !== td && !seen.has(a)) break; }
@@ -212,7 +216,7 @@ function freshFree() {
 const same = (a, b) => a && b && a.answer === b.answer && a.date === b.date;
 function persist() {
   store('fiveMode', mode); if (!started(G) && !same(save[mode], G)) return; save[mode] = G;
-  if (mode === 'daily') store('fiveDailySave', G); else storeFree();
+  if (mode === 'daily') { const l = load('fiveDailySave', null); if (!(l && l.date > G.date)) store('fiveDailySave', G); } else storeFree();      // более новое слово, пришедшее с другого устройства, старым не затираем
 }
 function storeFree() { store('fiveSave', { lv: save.lv, recent: save.recent, free: save.free }); }
 /* ---------- построение ---------- */

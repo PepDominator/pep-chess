@@ -122,8 +122,15 @@
   }
   // Какую из двух игр в одно слово дня оставить: победа важнее поражения, меньше попыток — лучше (так же считает и статистика); из неоконченных — та, где продвинулись дальше
   const fiveRank = (g) => (!g || !Array.isArray(g.guesses) ? -1 : g.done ? (g.win ? 100 - g.guesses.length : 50) : g.guesses.length);
-  // «Большая игра» одна и та же на двух устройствах: ответов (и пропусков) игрока за оба круга со временем только прибавляется, поэтому запись, где их меньше, — устаревшая, какой бы «свежей» она ни была. Прочерки, которые поставили часы, не считаем
-  const bigDone = (x, y) => { const a = (x || {}).big, b = (y || {}).big, same = a && b && Array.isArray(a.qs) && Array.isArray(a.ans) && Array.isArray(b.ans) && JSON.stringify(a.qs) === JSON.stringify(b.qs), n = (g) => g.ans.reduce((m, l) => m + (l || []).filter((r) => r && r.text && (r.text !== '—' || r.skip)).length, 0); return same ? n(a) - n(b) : 0; };
+  // «Большая игра» одна и та же на двух устройствах — складываем: первый круг берём там, где игрок успел ответить больше, второй — там, где ушёл дальше. Ничьи ответы не теряются.
+  // Прочерки, которые поставили часы, ответами не считаем. Результат не зависит от того, какое устройство складывает
+  const acts = (l) => (l || []).filter((r) => r && r.text && (r.text !== '—' || r.skip)).length;
+  function mergeBig(lv, cv) {      // null — это разные игры или обычный раунд: решает время
+    const x = parse(lv), y = parse(cv), a = (x || {}).big, b = (y || {}).big, okay = (g) => g && Array.isArray(g.qs) && Array.isArray(g.ans) && g.ans.length === 2; if (!okay(a) || !okay(b) || JSON.stringify(a.qs) !== JSON.stringify(b.qs)) return null;
+    const second = (g) => (g.pass === 1 ? 1 : 0), one = acts(a.ans[0]) - acts(b.ans[0]), two = second(a) - second(b) || acts(a.ans[1]) - acts(b.ans[1]); if (!one && !two) return null;
+    const [far, more] = two ? (two > 0 ? [lv, b] : [cv, a]) : one > 0 ? [lv, b] : [cv, a], o = parse(far), g = o.big; if (acts(more.ans[0]) <= acts(g.ans[0])) return far;
+    g.ans[0] = more.ans[0]; g.ans[1] = g.ans[1].map((r, n) => (r && r.i >= 0 && (g.ans[0][n] || {}).i === r.i ? Object.assign({}, r, { pts: 0 }) : r)); g.sum = g.ans[0].concat(g.ans[1]).reduce((n, r) => n + ((r && r.pts) || 0), 0); return JSON.stringify(o);      // повтор своего ответа во втором круге очков не даёт
+  }
   // Счётчики достижений складываются так же, как статистика. Исключения: рекорды и отметки (берём большее) и счётчики, которые игра сама пересчитывает по статистике и истории партий
   const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek|fv|fvwin|fv2|fvd_.*)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
   function mergeAch(a, b, base) {
@@ -156,17 +163,20 @@
     if (spec.m === 'lww') {
       if (cv === local) return { t: Math.max(ct, lt) };
       if (tagged(k)) {
-        const a = tagOf(k, local), b = cloud.del ? delTag(cloud) : tagOf(k, cv), tg = getTags()[k] || {}, dated = DATED.test(k);
+        const a = tagOf(k, local), b = cloud.del ? delTag(cloud) : tagOf(k, cv), dated = DATED.test(k), tg = getTags()[k] || (local != null ? { own: 1 } : {});      // отметок ещё нет (сохранение от прежней версии) — бережём, как начатое здесь
         if (local != null && cloud.del && a && b && a !== b) return dated && !tg.own && solvedOn(k, a) ? { apply: true, val: null, t: ct } : { push: true, val: local };      // там удалили другое задание — наше ни при чём
+        // удаление от версии до 2.26.3 не говорит, что именно удалили: если наше задание не решено, оно ни при чём
+        if (dated && local != null && cloud.del && a && !b) return solvedOn(k, a) || !alive(local) ? { apply: true, val: null, t: ct } : { push: true, val: local };
+        if (dated && local == null && cv != null && b && !tg.x && m.d && !solvedOn(k, b)) return { apply: true, val: cv, t: ct };
         if (local == null && cv != null && b && tg.x && tg.x !== b) return dated && solvedOn(k, b) ? { hold: true } : { apply: true, val: cv, t: ct };                       // здесь удалили другое — то, что в облаке, оставляем
         if (dated && local != null && cv != null && a && b && a !== b) {
-          if (a > b) return { push: true, val: local };                                                                                                                       // в облаке всегда самое новое задание
+          if (a > b) return m.d || m.c == null ? { push: true, val: local } : { hold: true };      // старое задание в облако пишет только прежняя версия игры: не спорим с ней при каждом её ходе, наше новое уйдёт со следующим изменением                                                                                                                       // в облаке всегда самое новое задание
           if (tg.own && alive(local) && !solvedOn(k, a)) { parked[k] = { v: cv, t: ct }; return { hold: true }; }                                                               // начатое здесь старое можно спокойно закончить
           return { apply: true, val: cv, t: ct };
         }
       }
       if (k === 'fiveDailySave' && cv && local) { const x = parse(local), y = parse(cv); if (x && y && x.date === y.date && fiveRank(x) !== fiveRank(y)) return fiveRank(y) > fiveRank(x) ? { apply: true, val: cv, t: ct } : { push: true, val: local }; }      // одно и то же слово дня на двух устройствах: начатое не затирает доведённое дальше
-      if (k === 'stoSave' && cv && local) { const d = bigDone(parse(local), parse(cv)); if (d) return d < 0 ? { apply: true, val: cv, t: Math.max(ct, lt) } : { push: true, val: local }; }
+      if (k === 'stoSave' && cv && local) { const v = mergeBig(local, cv); if (v) return { apply: v !== local, push: v !== cv, val: v, t: Math.max(ct, lt) }; }
       // позиция одна и та же, отличается только время игры: берём большее, иначе два устройства без конца пересылали бы её друг другу
       if (cv != null && local != null && (ct === lt || noClock(cv) === noClock(local))) { const a = clock(local), b = clock(cv); return (a !== b ? b > a : cv > local) ? { apply: true, val: cv, t: Math.max(ct, lt) } : { push: true, val: local }; }
       if (ct > lt) return { apply: true, val: cv, t: ct };
@@ -272,6 +282,7 @@
   async function connect(user) {
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
     if (user && user.uid === uid) return listen(uid);
+    for (const k in parked) delete parked[k];      // отложенное чужое задание следующему пользователю не достанется
     drop(); live = false;      // отложенные записи прежнего аккаунта в новый не попадут
     uid = user ? user.uid : null; setSt({ user: user ? { uid: user.uid, name: user.name } : null, status: user ? 'syncing' : 'off', error: '' });
     if (!user) return;
