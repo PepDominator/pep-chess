@@ -19,6 +19,7 @@
     wordsStats: { m: 'stats' }, wordsPrefs: { m: 'lww' }, wordsSave: { m: 'lww', slow: true },
     sudokuDailySave: { m: 'lww', slow: true }, crosswordDailySave: { m: 'lww', slow: true }, nonogramDailySave: { m: 'lww', slow: true }, codeDailySave: { m: 'lww', slow: true }, wordsDailySave: { m: 'lww', slow: true }, klondikeDailySave: { m: 'lww', slow: true }, spiderDailySave: { m: 'lww', slow: true },      // начатые задания дня — отдельно от обычных партий
     chessGameHistory: { m: 'history', limit: 100 }, draughtsHistory: { m: 'history', limit: 100 }, chessGameHistoryCleared: { m: 'max' }, draughtsHistoryCleared: { m: 'max' },      // партии объединяются; что было до «Очистить историю», не возвращается
+    puzzlePrefs: { m: 'lww' }, puzzleSeen: { m: 'set' }, puzzleStats: { m: 'stats' },      // шахматные задачи: списки решённых объединяются
     pgAch: { m: 'ach' },                                                                      // достижения: объединяются, счётчики складываются
     chessCurrent: { m: 'lww', delay: 2500, own: true }, draughtsCurrent: { m: 'lww', delay: 2500, own: true }       // идущая партия с компьютером: продолжить можно на другом устройстве
   };
@@ -122,20 +123,27 @@
   }
   // Какую из двух игр в одно слово дня оставить: победа важнее поражения, меньше попыток — лучше (так же считает и статистика); из неоконченных — та, где продвинулись дальше
   const fiveRank = (g) => (!g || !Array.isArray(g.guesses) ? -1 : g.done ? (g.win ? 100 - g.guesses.length : 50) : g.guesses.length);
-  // «Большая игра» одна и та же на двух устройствах — складываем по каждому вопросу: ответ важнее пропуска, пропуск — прочерка, который поставили часы, а из двух ответов на один вопрос остаётся лучший.
+  // «Большая игра» одна и та же на двух устройствах — складываем по каждому вопросу: ответ важнее пропуска, пропуск — прочерка, который поставили часы, а из разных ответов на один вопрос остаются те, что вместе дают больше очков.
   // Остальное (какой идёт круг, время) берём там, где ушли дальше. Результат не зависит от того, какое устройство складывает и сколько раз
-  const worth = (r) => (!r || !r.text ? 0 : r.text !== '—' ? 3 : r.skip ? 2 : 1), better = (p, q) => { const d = worth(p) - worth(q) || ((p && p.pts) || 0) - ((q && q.pts) || 0); return d ? d > 0 : JSON.stringify(canon(p || 0)) >= JSON.stringify(canon(q || 0)); };
+  const worth = (r) => (!r || !r.text ? 0 : r.text !== '—' ? 3 : r.skip ? 2 : 1);
   const acts = (l) => (l || []).filter((r) => worth(r) > 1).length;
   function mergeBig(lv, cv) {      // null — это разные игры или ответы одинаковы: решает время
     const x = parse(lv), y = parse(cv), a = (x || {}).big, b = (y || {}).big, okay = (g) => g && Array.isArray(g.qs) && Array.isArray(g.ans) && g.ans.length === 2 && g.ans.every(Array.isArray); if (!okay(a) || !okay(b) || JSON.stringify(a.qs) !== JSON.stringify(b.qs)) return null;
-    const join = (p, q) => Array.from({ length: Math.max(p.length, q.length) }, (_, n) => (better(p[n], q[n]) ? p[n] : q[n])), first = join(a.ans[0], b.ans[0]);
-    const again = (l) => l.map((r, n) => (r && r.i >= 0 && (first[n] || {}).i === r.i && r.pts ? Object.assign({}, r, { pts: 0 }) : r)), ans = [first, join(again(a.ans[1]), again(b.ans[1]))];      // повтор своего ответа во втором круге очков не даёт
+    // по каждому вопросу — лучшая пара «ответ первого круга + ответ второго» из четырёх возможных: повтор своего ответа во втором круге очков не даёт, поэтому выбирать круги порознь нельзя. Очков никогда не меньше, чем было на любом из устройств
+    const rows = Math.max(...[a, b].map((g) => Math.max(g.ans[0].length, g.ans[1].length))), two = Math.max(a.ans[1].length, b.ans[1].length), one = Math.max(a.ans[0].length, b.ans[0].length), ans = [[], []];
+    for (let n = 0; n < rows; n++) {
+      let top = null; for (const p of [a.ans[0][n], b.ans[0][n]]) for (const r of [a.ans[1][n], b.ans[1][n]]) {
+        const q = r && p && r.i >= 0 && p.i === r.i && r.pts ? Object.assign({}, r, { pts: 0 }) : r, c = [((p && p.pts) || 0) + ((q && q.pts) || 0), worth(p) + worth(q), worth(p), JSON.stringify(canon([p || 0, q || 0])), p, q];
+        const d = top ? [0, 1, 2, 3].find((m) => c[m] !== top[m]) : 0; if (!top || (d !== undefined && c[d] > top[d])) top = c;
+      }
+      if (n < one) ans[0].push(top[4]); if (n < two) ans[1].push(top[5]);
+    }
     const key = (g) => [g.pass === 1 ? 1 : 0, g.passed ? 1 : 0, g.pass === 1 ? acts(g.ans[1]) : 0, +g.k || 0, acts(g.ans[0]), +g.sum || 0], ka = key(a), kb = key(b), n = ka.findIndex((v, m) => v !== kb[m]), same = (g) => JSON.stringify(canon(g.ans)) === JSON.stringify(canon(ans));
     if (n < 0 && same(a) && same(b)) return null; const far = n < 0 ? (lv > cv ? lv : cv) : ka[n] > kb[n] ? lv : cv, o = parse(far), g = o.big; if (same(g)) return far;
     g.ans = ans; g.sum = ans[0].concat(ans[1]).reduce((m, r) => m + ((r && r.pts) || 0), 0); return JSON.stringify(o);
   }
   // Счётчики достижений складываются так же, как статистика. Исключения: рекорды и отметки (берём большее) и счётчики, которые игра сама пересчитывает по статистике и истории партий
-  const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek|fv|fvwin|fv2|fvd_.*)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
+  const ACH_MAX = /^(streak|\w+streak|cleanBest|dailysetLast|dark|install|tut_.*|chBot|drBot|sd|cw|jp|sdx|cwbig|cwweek|fv|fvwin|fv2|fvd_.*|pz\w*)$/, ACH_HIST = /^(ch|dr)(P|W|D|On)$/;
   function mergeAch(a, b, base) {
     const A = parse(a) || {}, B = parse(b) || {}, Z = base == null ? undefined : parse(base) || {}, u = {}, c = {};
     // одно и то же слово дня, решённое на двух устройствах без связи, — одна законченная игра (отметки fvd_дата)
@@ -257,6 +265,11 @@
   let quiet = false; function byClock(fn) { quiet = true; try { return fn(); } finally { quiet = false; } }
   // Начинаем задание дня, а в облаке уже лежит начатое на другом устройстве — берём его, а не начинаем с нуля. Если его тем временем решили, незаконченный вариант не возвращаем
   function take(k, tag) { const h = parked[k]; if (!h || tagOf(k, h.v) !== tag) return false; if (alive(h.v) && solvedOn(k, tag)) { delete parked[k]; return false; } applyLocal(k, h.v, h.t); return getL(k) != null; }
+  // Данные из резервной копии: складываем с тем, что есть. Это уже засчитанное прошлое, поэтому при первом входе в аккаунт к облаку они не прибавляются второй раз
+  function adopt(k, v) {
+    const l = getL(k), m = REG[k].m; if (m === 'set') return mergeSet(l, v); if (m === 'history') return mergeHistory(l, v, REG[k].limit, getL(k + 'Cleared'));
+    if (!getL(UIDK) && !getBase()[k]) putBase(k, v); return m === 'ach' ? mergeAch(l, v, undefined) : mergeStats(l, v, undefined, k);
+  }
   // Перед тем как подводить такой итог, спрашиваем облако (не дольше ms): вдруг игру уже продолжили на другом устройстве
   async function fresh(k, ms) {
     const till = Date.now() + ms; while (!uid && getL(UIDK) && navigator.onLine !== false && Date.now() < till) await new Promise((r) => setTimeout(r, 100));
@@ -358,6 +371,6 @@
     const h = () => { if (!wrap.isConnected) { window.removeEventListener('pgsync-state', h); return; } paint(); }; window.addEventListener('pgsync-state', h); paint();
   }
 
-  window.PGSync = { get state() { return Object.assign({}, st); }, signIn, signOut: signOutNow, syncNow, mountRow, start, REG, follow, FOLLOW, byClock, fresh, take, five: { read: freeRun, put: putRun }, _merge: { history: mergeHistory, stats: mergeStats, ach: mergeAch, set: mergeSet }, _reconcile: reconcile };
+  window.PGSync = { get state() { return Object.assign({}, st); }, signIn, signOut: signOutNow, syncNow, mountRow, start, REG, follow, FOLLOW, byClock, fresh, take, adopt, five: { read: freeRun, put: putRun }, _merge: { history: mergeHistory, stats: mergeStats, ach: mergeAch, set: mergeSet }, _reconcile: reconcile };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 0)); else setTimeout(start, 0);
 })();

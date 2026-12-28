@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=5014452692"></script>
+<script src="../shared/pg-settings.js?v=960d61b50f"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=973066bc6a"></script>
+<script src="../shared/pg-sync.js?v=4ed07b41ea"></script>
 <script src="../shared/pg-daily.js?v=81171c70bb"></script>
-<script src="../shared/pg-records.js?v=bf1eeb30ef"></script>
-<script src="../shared/pg-ach.js?v=009172c16a"></script>
+<script src="../shared/pg-records.js?v=91f2eb640b"></script>
+<script src="../shared/pg-ach.js?v=3bfa091a9e"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -77,6 +77,10 @@ select { width:100%; padding:11px 12px; border:1px solid var(--border); backgrou
 .stat-row { display:flex; gap:14px; justify-content:center; font-size:13px; color:var(--muted); padding-top:6px; flex-shrink:0; } .stat-row b { color:var(--text); }
 .card.offer { background:#FBF3D6; border-color:#D9C58E; } :root[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2F3A56; color:#fff; padding:10px 18px; font-size:14px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.3); opacity:0; pointer-events:none; transition:opacity .2s; z-index:300; } #toast.on { opacity:1; }
+.gal { position:relative; background:var(--k-panel); border:1px solid var(--k-line); border-radius:22px; width:100%; max-width:720px; max-height:calc(100dvh - 32px); display:flex; flex-direction:column; padding:22px 22px 0; color:var(--k-tx); } .gal h3 { margin:0 0 14px; font-size:25px; } .gx { position:absolute; right:14px; top:14px; width:40px; height:40px; border:none; background:none; color:var(--k-tx); font-size:18px; cursor:pointer; border-radius:10px; } .gx:hover { background:var(--k-hover); }
+.gt { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); flex:none; } .gt button { padding:9px 4px; cursor:pointer; font-size:14px; } .gt small { display:block; font-weight:400; font-size:12px; margin-top:2px; }
+.gg { overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:14px 10px; padding:16px 0 20px; align-content:start; } .gg p { grid-column:1/-1; margin:10px 0 20px; color:var(--k-mu); font-size:14.5px; line-height:1.5; } .gg button { display:flex; flex-direction:column; gap:7px; border:none; background:none; padding:0; color:var(--k-tx); font:500 12.5px/1.25 Geologica,system-ui,sans-serif; text-align:left; cursor:pointer; min-width:0; overflow-wrap:anywhere; } .gg span { display:flex; align-items:center; justify-content:center; aspect-ratio:1; background:var(--k-surf); border-radius:12px; padding:9px; } .gg button:hover span { background:var(--k-hover); } .gg canvas, .gp canvas { max-width:100%; max-height:100%; image-rendering:pixelated; }
+.gal.one { max-width:400px; padding:22px; text-align:center; overflow-y:auto; } .gal.one h3 { margin:14px 0 4px; font-size:22px; } .gal.one p { margin:0 0 4px; color:var(--k-mu); font-size:14px; } .gal.one .big { margin-top:10px; flex:none; } .gp { background:var(--k-surf); border-radius:14px; padding:14px; }
 .ov { position:fixed; inset:0; z-index:200; background:rgba(42,46,36,.4); display:flex; align-items:center; justify-content:center; padding:16px; }
 .win { background:var(--k-panel); border:1px solid var(--border); width:100%; max-width:400px; text-align:center; padding:26px 26px 22px; box-shadow:0 30px 80px rgba(42,46,36,.3); animation:pop .35s cubic-bezier(.3,1.4,.5,1); } @keyframes pop { from { transform:scale(.88); opacity:0; } to { transform:none; opacity:1; } }
 .win h3 { margin:0 0 4px; font:700 28px Geologica,system-ui,sans-serif; } .win .big-t { font-family:Geologica,system-ui,sans-serif; font-size:36px; font-weight:700; margin:8px 0 4px; } .win .sub { color:var(--muted); font-size:13.5px; line-height:1.6; margin-bottom:14px; }
@@ -139,7 +143,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=ff8d950e01">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=a553a3ac14">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 </head>
 <body>
@@ -150,6 +154,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     <div id="resume-card" class="card hidden"><div><b>Продолжить головоломку</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div id="daily-card" class="card"><div><b>Картинка дня</b><small id="daily-info"></small></div><button id="daily-btn">Играть</button></div>
     <button class="rec-btn" id="pgr-btn" type="button">🏆 Таблица рекордов</button>
+    <button class="rec-btn" id="gal-btn" type="button" style="margin-top:-8px"></button>
     <button class="rec-btn" data-rules="nonogram" type="button" style="margin-top:-8px">📖 Правила и советы</button>
     <button class="rec-btn" id="tut-btn" type="button" style="margin-top:-8px">🎓 Обучение: как решать (2 минуты)</button>
     <div id="tut-offer" class="card offer hidden"><div><b>Впервые решаете японские кроссворды?</b><small>Короткое обучение на маленькой картинке — 2 минуты, всё по шагам</small></div><div style="display:flex;gap:6px"><button id="tut-start">Начать</button><button id="tut-later" style="background:none;color:var(--k-mu);border:1px solid var(--k-line)">Не сейчас</button></div></div>
@@ -2378,7 +2383,7 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.26.5 · 28 декабря 2026';
+const BUILD = '2.28.0 · 28 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
 const LS = { save: 'nonogramSave', daily: 'nonogramDailySave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };
@@ -2654,7 +2659,24 @@ function catNote() {
   const list = ic ? NG.ICONS.filter((q) => q.N <= 30) : bg ? NG.BIG : NG.PICS, seen = new Set(seenPics()), n = list.filter((q) => seen.has(q.id)).length;
   el.textContent = (ic ? 'Рисунки бывают на 15, 20, 25 и 30 клеток — возьмём ближайший к выбранному размер.' : bg ? 'Рисунки бывают на 40, 50, 60 и 70 клеток — возьмём ближайший к выбранному размер. Решать можно частями: всё сохраняется.' : 'У сюжетных картинок свой размер — примерно 30–40 клеток.') + ' Решено: ' + n + ' из ' + list.length + '.';
 }
+// ---------- галерея решённых готовых картинок ----------
+const GAL = [['Рисунки', () => NG.ICONS.filter((q) => q.N <= 30)], ['Большие', () => NG.BIG], ['Сюжетные', () => NG.PICS]];
+function thumb(q, side) { const P = q.data ? NG.iconGrid(q) : q, k = Math.max(1, Math.floor(side / Math.max(P.W, P.H))), c = document.createElement('canvas'); c.width = P.W * k; c.height = P.H * k; const x = c.getContext('2d'); for (let r = 0; r < P.H; r++) for (let i = 0; i < P.W; i++) if (P.g[r * P.W + i]) { x.fillStyle = inkAt(r, i, P.H); x.fillRect(i * k, r * k, k, k); } return c; }
+function galCount() { const seen = new Set(seenPics()); return NG.ICONS.concat(NG.PICS).filter((q) => seen.has(q.id)).length; }
+function gallery() {
+  if ($('gal')) return; readColors(); const seen = new Set(seenPics()), sets = GAL.map(([t, f]) => { const all = f(); return { t, all: all.length, got: all.filter((q) => seen.has(q.id)) }; }), ov = document.createElement('div'), back = document.activeElement; ov.className = 'ov'; ov.id = 'gal'; let cur = Math.max(0, sets.findIndex((s) => s.got.length)), one = null;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', key, true); if (back && back.focus) back.focus(); }, key = (e) => { if (e.key !== 'Escape') return; e.stopPropagation(); if (one) { one = null; draw(); } else close(); };
+  function draw() {
+    if (one) { const q = one; ov.innerHTML = `<div class="gal one" role="dialog" aria-modal="true" aria-label="${q.name}"><div class="gp"></div><h3>${q.name}</h3><p>${q.W} × ${q.H}</p><button class="big" type="button" data-a="again">Решить ещё раз</button><button class="big light" type="button" data-a="back">К галерее</button></div>`; ov.querySelector('.gp').appendChild(thumb(q, 300)); ov.querySelector('[data-a=back]').onclick = () => { one = null; draw(); }; ov.querySelector('[data-a=again]').onclick = () => PGFresh('nonogram', () => { close(); startNew({ rows: q.H, cols: q.W, cat: 'Всё', pic: q.id, level: prefs.level }); }); ov.querySelector('[data-a=again]').focus(); return; }
+    const s = sets[cur]; ov.innerHTML = `<div class="gal" role="dialog" aria-modal="true" aria-label="Галерея"><button class="gx" type="button" aria-label="Закрыть">✕</button><h3>Галерея</h3><div class="seg gt">${sets.map((x, i) => `<button type="button" data-i="${i}" class="${i === cur ? 'on' : ''}">${x.t}<small>${x.got.length} из ${x.all}</small></button>`).join('')}</div><div class="gg">${s.got.length ? '' : '<p>Здесь появятся решённые картинки. Чтобы они попадались, выберите в меню раздел «' + s.t + '».</p>'}</div></div>`;
+    const g = ov.querySelector('.gg'); s.got.forEach((q) => { const b = document.createElement('button'); b.type = 'button'; b.title = q.name; b.innerHTML = '<span></span>'; b.appendChild(document.createTextNode(q.name)); b.querySelector('span').appendChild(thumb(q, 140)); b.onclick = () => { one = q; draw(); }; g.appendChild(b); });
+    ov.querySelector('.gx').onclick = close; ov.querySelectorAll('.gt button').forEach((b) => { b.onclick = () => { cur = +b.dataset.i; draw(); }; });
+  }
+  ov.onclick = (e) => { if (e.target === ov) close(); }; document.addEventListener('keydown', key, true); document.body.appendChild(ov); draw(); const f = ov.querySelector('.gx'); if (f) f.focus();
+}
+$('gal-btn').onclick = gallery;
 function renderMenu() {
+  { const n = galCount(); $('gal-btn').textContent = '🖼️ Галерея решённых картинок' + (n ? ': ' + n : ''); }
   PGDaily.move(LS.save, LS.daily);
   const sv = readSave(), rc = $('resume-card'); rc.classList.toggle('hidden', !sv);
   const solvedAny = Object.values(stats.solved || {}).some((v) => v > 0) || Object.keys((stats.daily || {}).results || {}).length > 0; let later = false; try { later = !!localStorage.getItem('ngTutorLater'); } catch (e) {}

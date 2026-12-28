@@ -19,6 +19,7 @@
       async get(board, uid) { const s = await F.getDoc(F.doc(db, 'leaderboards', board, 'entries', uid)); return s.exists() ? s.data() : null; },
       async put(board, uid, d) { await F.setDoc(F.doc(db, 'leaderboards', board, 'entries', uid), { name: String(d.name || 'Игрок').slice(0, 40), photo: d.photo || null, time: Math.round(d.time), hints: d.hints | 0, at: F.serverTimestamp() }); },
       async top(board, n) { const s = await F.getDocs(F.query(F.collection(db, 'leaderboards', board, 'entries'), F.orderBy('time', 'asc'), F.limit(n))); return s.docs.map((d) => ({ uid: d.id, ...d.data() })); },
+      async friends(uid) { const s = await F.getDocs(F.collection(db, 'friends', uid, 'list')); return s.docs.map((d) => d.id); },
       // следующая страница таблицы: after — отметка, на которой остановились
       async page(board, n, after) { const s = await F.getDocs(F.query(...[F.collection(db, 'leaderboards', board, 'entries'), F.orderBy('time', 'asc')].concat(after ? [F.startAfter(after)] : [], [F.limit(n)]))); return { rows: s.docs.map((d) => ({ uid: d.id, ...d.data() })), after: s.docs.length === n ? s.docs[n - 1] : null }; }
     };
@@ -58,6 +59,11 @@
     do { const p = await b.page(board, 100, after); seen += p.rows.length; out.push(...p.rows.filter((x) => !x.hints)); after = p.after; } while (after && out.length < n && seen < 3000);
     return keep(k, out.slice(0, n));
   }
+  // Только друзья и я: берём результат каждого отдельно — в общей таблице друг может стоять ниже полусотни первых
+  let pals = null; async function topFriends(board) {
+    const k = board + ':fr', c = hit(k); if (c) return c; const b = await getBackend(), me = user.uid; if (!pals || pals.me !== me || Date.now() - pals.at > 300000) pals = { me, at: Date.now(), list: (await b.friends(me)).slice(0, 200) };
+    const rows = await Promise.all([...new Set([me].concat(pals.list))].map((u) => b.get(board, u).then((r) => r && Object.assign({ uid: u }, r)))); const out = rows.filter(Boolean).sort((x, y) => x.time - y.time); out.friends = pals.list.length; return keep(k, out);
+  }
   async function submit(board, d) {
     if (!user) return { status: 'guest' }; const b = await getBackend();
     let mine = null; try { mine = await b.get(board, user.uid); } catch (e) {}
@@ -80,22 +86,25 @@
   const avatar = (n, p) => `<span class="pgr-av">${p ? `<img src="${esc(p)}" alt="" referrerpolicy="no-referrer">` : esc((n || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
   async function open() {
     if (document.getElementById('pgr-ov')) return; const ov = document.createElement('div'); ov.className = 'pgr-ov'; ov.id = 'pgr-ov';
-    const boards = cfg.boards(); let cur = 0, clean = false, turn = 0; const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('pgr-user', refresh); clearInterval(every); }; const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const boards = cfg.boards(); let cur = 0, clean = false, turn = 0, fr = false; try { fr = localStorage.getItem('pgrFriends') === '1'; } catch (e) {} const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('pgr-user', refresh); clearInterval(every); }; const onKey = (e) => { if (e.key === 'Escape') close(); };
     async function draw() {
       const tabs = boards.map((b, i) => `<button type="button" data-i="${i}" class="${i === cur ? 'on' : ''}">${esc(b.title)}</button>`).join('');
-      ov.innerHTML = `<div class="pgr-panel" role="dialog"><button class="pgr-x" aria-label="Закрыть">✕</button><h3>Рекорды</h3><div class="pgr-tabs">${tabs}</div><div class="pgr-opt"><span>${esc(boards[cur].sub || '')} <button type="button" class="pgr-re" title="Обновить" aria-label="Обновить таблицу">↻</button></span><label><input type="checkbox" id="pgr-clean" ${clean ? 'checked' : ''}>Без подсказок</label></div><div id="pgr-list"><div class="pgr-empty">Загрузка…</div></div><div class="pgr-note">В таблицу попадает первое решение задания. «Без подсказок» — игра сама ничего не открывала; проверка ошибок подсказкой не считается. Результаты отправляют сами игроки, поэтому таблица на доверии.</div></div>`;
-      ov.querySelector('.pgr-x').onclick = close; ov.querySelector('.pgr-re').onclick = () => { cache = {}; paintList(); }; ov.querySelectorAll('.pgr-tabs button').forEach((b) => { b.onclick = () => { cur = +b.dataset.i; draw(); }; }); ov.querySelector('#pgr-clean').onchange = (e) => { clean = e.target.checked; paintList(); };
+      ov.innerHTML = `<div class="pgr-panel" role="dialog"><button class="pgr-x" aria-label="Закрыть">✕</button><h3>Рекорды</h3><div class="pgr-tabs">${tabs}</div><div class="pgr-tabs pgr-who" role="group" aria-label="Чьи результаты"><button type="button" data-f="0" class="${fr ? '' : 'on'}">Все игроки</button><button type="button" data-f="1" class="${fr ? 'on' : ''}">Я и друзья</button></div><div class="pgr-opt"><span>${esc(boards[cur].sub || '')} <button type="button" class="pgr-re" title="Обновить" aria-label="Обновить таблицу">↻</button></span><label><input type="checkbox" id="pgr-clean" ${clean ? 'checked' : ''}>Без подсказок</label></div><div id="pgr-list"><div class="pgr-empty">Загрузка…</div></div><div class="pgr-note">В таблицу попадает первое решение задания. «Без подсказок» — игра сама ничего не открывала; проверка ошибок подсказкой не считается. Результаты отправляют сами игроки, поэтому таблица на доверии.</div></div>`;
+      ov.querySelector('.pgr-x').onclick = close; ov.querySelector('.pgr-re').onclick = () => { cache = {}; paintList(); }; ov.querySelectorAll('.pgr-tabs [data-i]').forEach((b) => { b.onclick = () => { cur = +b.dataset.i; draw(); }; }); ov.querySelectorAll('.pgr-who button').forEach((b) => { b.onclick = () => { fr = b.dataset.f === '1'; try { localStorage.setItem('pgrFriends', fr ? '1' : '0'); } catch (e) {} draw(); }; }); ov.querySelector('#pgr-clean').onchange = (e) => { clean = e.target.checked; paintList(); };
       await paintList();
     }
     // quiet — фоновое обновление: без надписи «Загрузка» и без повторной отправки своего результата
     async function paintList(quiet) {
-      const host = ov.querySelector('#pgr-list'); if (!host) return; const bd = boards[cur], my = ++turn, only = clean; let list;      // пока грузилось, могли переключить вкладку или галочку — старый ответ не показываем
+      const host = ov.querySelector('#pgr-list'); if (!host) return; const bd = boards[cur], my = ++turn, only = clean, own = fr; let list;      // пока грузилось, могли переключить вкладку или галочку — старый ответ не показываем
       if (user && !quiet) { const loc = cfg.local(bd.id); if (loc) { try { await submit(bd.id, loc); } catch (e) {} } }
-      if (my !== turn) return; if (only && !quiet) host.innerHTML = '<div class="pgr-empty">Загрузка…</div>';
-      try { list = await (only ? topClean : top)(bd.id, 50); } catch (e) { if (my !== turn || quiet) return; host.innerHTML = '<div class="pgr-empty">Не удалось загрузить таблицу. Проверьте интернет.</div>'; return; }
+      if (own && !user) { host.innerHTML = '<div class="pgr-empty">Чтобы видеть результаты друзей, войдите в аккаунт.<br><button class="pgr-b" id="pgr-in" type="button">Войти через Google</button></div>'; host.querySelector('#pgr-in').onclick = () => { if (window.PGSync && PGSync.signIn) PGSync.signIn().catch(() => {}); }; return; }
+      if (my !== turn) return; if ((only || own) && !quiet) host.innerHTML = '<div class="pgr-empty">Загрузка…</div>';
+      try { list = own ? await topFriends(bd.id) : await (only ? topClean : top)(bd.id, 50); } catch (e) { if (my !== turn || quiet) return; host.innerHTML = '<div class="pgr-empty">Не удалось загрузить таблицу. Проверьте интернет.</div>'; return; }
       if (my !== turn) return;
+      const alone = own && !list.friends ? '<div class="pgr-empty">Друзей пока нет. Добавить их можно на главной странице, в разделе «Друзья».</div>' : ''; if (own && only) list = list.filter((x) => !x.hints);
+      if (own && !list.length) { host.innerHTML = alone || `<div class="pgr-empty">${only ? 'Среди вас и друзей пока никто не решил без подсказок.' : 'Ни вы, ни друзья ещё не решили это задание.'}</div>`; return; }
       if (!list.length) { host.innerHTML = `<div class="pgr-empty">${only ? 'Нет результатов без подсказок.' : 'Пока никто не решил это задание. Станьте первым!'}${user ? '' : '<br><button class="pgr-b" id="pgr-in" type="button">Войти через Google</button>'}</div>`; const bi = host.querySelector('#pgr-in'); if (bi) bi.onclick = () => { if (window.PGSync && PGSync.signIn) PGSync.signIn().catch(() => {}); }; return; }
-      host.innerHTML = list.map((x, i) => `<div class="pgr-row${user && x.uid === user.uid ? ' me' : ''}" data-uid="${esc(x.uid)}"><span class="pgr-pos">${i + 1}</span>${avatar(x.name, x.photo)}<span class="pgr-name">${esc(x.name)}</span><span class="pgr-t">${fmt(x.time)}</span><span class="pgr-h">${x.hints ? '💡' + x.hints : ''}</span></div>`).join('') + (user ? '' : '<div class="pgr-empty"><button class="pgr-b" id="pgr-in" type="button">Войти через Google, чтобы попасть в таблицу</button></div>');
+      host.innerHTML = list.map((x, i) => `<div class="pgr-row${user && x.uid === user.uid ? ' me' : ''}" data-uid="${esc(x.uid)}"><span class="pgr-pos">${i + 1}</span>${avatar(x.name, x.photo)}<span class="pgr-name">${esc(x.name)}</span><span class="pgr-t">${fmt(x.time)}</span><span class="pgr-h">${x.hints ? '💡' + x.hints : ''}</span></div>`).join('') + (user ? '' : '<div class="pgr-empty"><button class="pgr-b" id="pgr-in" type="button">Войти через Google, чтобы попасть в таблицу</button></div>') + alone;
       const bi = host.querySelector('#pgr-in'); if (bi) bi.onclick = () => { if (window.PGSync && PGSync.signIn) PGSync.signIn().catch(() => {}); };
     }
     const every = setInterval(() => { if (!document.hidden && navigator.onLine !== false && document.body.contains(ov)) { cache = {}; paintList(true); } }, 60000);      // пока таблица открыта, раз в минуту подтягиваем новые результаты

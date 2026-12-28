@@ -1,0 +1,7 @@
+{
+  "name": "pep-games-tests",
+  "private": true,
+  "description": "Автоматические проверки сайта Pep Games",
+  "scripts": { "test": "node run.js" },
+  "dependencies": { "playwright": "1.63.0" }
+}

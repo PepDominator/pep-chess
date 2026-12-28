@@ -65,6 +65,12 @@
     ['chmini', 'Шахматы', '⚡', 'Миниатюра', 'Выиграйте у компьютера уровня 3 или выше меньше чем за 15 ходов', 1, (c) => Math.min(1, C(c, 'chMini'))],
     ['chlong', 'Шахматы', '🏔️', 'Затяжная партия', 'Доиграйте шахматную партию до 60-го хода', 1, (c) => Math.min(1, C(c, 'chLong'))],
     ['ch50', 'Шахматы', '🎲', 'Полсотни партий', 'Сыграйте 50 партий в шахматы', 50, (c) => C(c, 'chP')],
+    ['pz1', 'Шахматы', '🧩', 'Первая задача', 'Решите шахматную задачу', 1, (c) => Math.min(1, C(c, 'pz'))],
+    ['pz100', 'Шахматы', '🎯', 'Тактик', 'Решите 100 шахматных задач', 100, (c) => C(c, 'pz')],
+    ['pz1000', 'Шахматы', '🏛️', 'Тысяча комбинаций', 'Решите 1000 шахматных задач', 1000, (c) => C(c, 'pz')],
+    ['pzrun', 'Шахматы', '🔥', 'Десять подряд', 'Решите 10 шахматных задач подряд с первой попытки', 10, (c) => C(c, 'pzrun')],
+    ['pzx', 'Шахматы', '🧠', 'Глубокий расчёт', 'Решите с первой попытки шахматную задачу уровня «Эксперт»', 1, (c) => Math.min(1, C(c, 'pzx'))],
+    ['pzday7', 'Шахматы', '📅', 'Неделя задач', 'Решайте шахматную задачу дня 7 дней подряд', 7, (c) => Math.min(7, C(c, 'pzstreak'))],
     ['dr1', 'Шашки', '⛀', 'Первая победа', 'Выиграйте партию в шашки', 1, (c) => Math.min(1, C(c, 'drW'))],
     ['dr5', 'Шашки', '⛁', 'Сильный соперник', 'Победите компьютер уровня 5 или выше', 5, (c) => C(c, 'drBot')],
     ['dr8', 'Шашки', '👑', 'Покоритель Scan', 'Победите компьютер самого сильного уровня (8)', 8, (c) => C(c, 'drBot')],
@@ -293,6 +299,7 @@
     if (game === 'code') { inc('kw'); if (d.level >= 3) inc('kwhard'); if (d.level >= 2 && !d.hints && !d.checks) inc('kwclean'); if (d.daily) max('kwstreak', d.streak || 1); }
     if (game === 'words') { inc('ws'); if (d.level >= 4) inc('wsexp'); if (d.secret) inc('wssecret'); if (d.daily) max('wsstreak', d.streak || 1); if (d.mode === 'fil' && d.noList && d.level >= 2 && !d.hints) inc('wsnolist'); }
     if (game === 'sto') { inc('sto'); if (d.full) inc('stofull'); if (d.bigWin) inc('stobig'); }
+    if (game === 'puzzle') { max('pz', Math.max(d.total || 0, 1)); max('pzrun', d.run); if (d.clean && d.level === 5) max('pzx', 1); if (d.daily) max('pzstreak', d.streak || 1); }      // шахматные задачи
     if (game === 'tutor') { inc('tutor'); if (d.id) max('tut_' + d.id, 1); }
     if (game === 'friend') inc('friend');
     if (game === 'challenge') inc('chal');

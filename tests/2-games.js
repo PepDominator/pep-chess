@@ -1,0 +1,30 @@
+// Каждая игра открывается, начинается, сохраняется и продолжается с главной; порядок карточек; резервная копия
+const fs = require('fs'), os = require('os'), path = require('path'), { GAMES, page, wait } = require('./lib');
+const START = { chess: '#start-btn', draughts: '#start-btn', sto: '#play-btn', five: '#m-daily' }, SAVES = { sto: 'stoSave', five: 'fiveDailySave' };
+module.exports = async ({ b, url, report }) => {
+  const p = await page(b, report), snap = {};
+  await p.open(url); report(await p.locator('.games .game').count() === GAMES.length + 1, 'главная: все игры на месте'); report(await p.isHidden('#cont'), 'главная: без начатых игр блока «Продолжить» нет');
+  for (const d of ['licenses/', 'profile/']) { await p.open(url + d, 400); report((await p.evaluate(() => document.body.innerText.trim().length)) > 40, 'страница открывается: ' + d); }
+  for (const g of GAMES) {
+    await p.open(url + g + '/', 900); const s = START[g] || '#new-btn'; if (!report(await p.isVisible(s), g + ': меню открылось')) continue; await p.click(s); await wait(1500); await p.tidy();
+    if (g === 'chess' || g === 'draughts') { report(!(await p.isVisible(s)), g + ': партия началась'); continue; }
+    await p.evaluate((g) => { if (g === 'klondike' || g === 'spider') for (let i = 0; i < 3; i++) __cards.doMove('d'); if (g === 'five') { for (const c of 'книга') __five.press(c); __five.press('Enter'); } }, g); await wait(g === 'five' ? 2500 : 300);
+    await p.goto(url + 'licenses/'); const k = SAVES[g] || g + 'Save'; report(await p.evaluate((k) => localStorage.getItem(k) !== null, k), g + ': игра сохраняется');
+    await p.evaluate(([k, g]) => { const s = JSON.parse(localStorage.getItem(k)); if (!s) return; if (g === 'sto') s.round = 2; else if ('time' in s) s.time = /words|code|klondike|spider/.test(g) ? 125 : 125000; localStorage.setItem(k, JSON.stringify(s)); }, [k, g]); snap[g] = k;
+  }
+  await p.evaluate(() => { const T = { w: 500, b: 500 }, at = Date.now(); localStorage.setItem('chessCurrent', JSON.stringify({ v: 1, id: 't1', dev: 'x', userCol: 'w', level: 2, inc: 5, timers: T, san: ['e4', 'e5', 'Nf3'], at })); localStorage.setItem('draughtsCurrent', JSON.stringify({ v: 1, variant: 'intl', id: 't2', dev: 'x', userColor: 'w', level: 2, timed: true, incSec: 5, timers: T, hub: ['32-28', '19-23'], at })); }); snap.chess = 'chessCurrent'; snap.draughts = 'draughtsCurrent';
+  const all = await p.evaluate(() => JSON.stringify(localStorage));
+  for (const g of GAMES) {
+    await p.goto(url + 'licenses/'); await p.evaluate((s) => { localStorage.clear(); Object.assign(localStorage, JSON.parse(s)); }, all); await p.open(url, 500); if (await p.locator('#cont-more').count()) await p.click('#cont-more');
+    const a = p.locator(`.cont[href*="continue=${snap[g]}"]`); if (!report(await a.count() === 1, g + ': есть в блоке «Продолжить»')) continue; await a.click(); await wait(1700); const v = await p.evaluate((k) => ({ menu: ['resume-btn', 'new-btn', 'play-btn', 'start-btn'].some((i) => { const e = document.getElementById(i); return e && e.getClientRects().length > 0; }), ask: !!document.querySelector('.pg-ask'), save: localStorage.getItem(k) !== null }), snap[g]); report(!v.menu && !v.ask && v.save, g + ': продолжается с главной', v);
+  }
+  // шахматные задачи: решаем три подряд, ошибаемся, смотрим галочку задачи дня
+  await p.open(url + 'chess/puzzles/'); const solve = async () => { for (let i = 0; i < 200; i++) { const s = await p.evaluate(() => { const P = __pz.P; return P && { busy: P.busy, done: P.done, u: P.q.mv[P.i] }; }); if (s && s.done) return true; if (s && !s.busy) await p.evaluate((u) => __pz.attempt(u.slice(0, 2), u.slice(2, 4), u[4]), s.u); await wait(60); } return false; };
+  await p.click('#new-btn'); let done = 0; for (let i = 0; i < 3; i++) { if (await solve()) done++; await p.click('#btns .go'); await wait(100); } report(done === 3 && await p.evaluate(() => JSON.parse(localStorage.getItem('puzzleSeen')).length) === 3, 'шахматные задачи решаются и засчитываются', done);
+  await p.open(url + 'chess/puzzles/?daily'); report(await solve(), 'задача дня решается'); await p.open(url); report(/✓/.test(await p.innerText('#day-chess')), 'решённая задача дня отмечена на главной');
+  await p.open(url + 'nonogram/'); await p.evaluate(() => localStorage.setItem('nonogramSeen', JSON.stringify(__ng.NG.ICONS.slice(0, 4).map((q) => q.id)))); await p.reload(); await wait(900); await p.tidy(); await p.click('#gal-btn'); report(await p.locator('.gg button').count() === 4, 'галерея показывает решённые картинки');
+  await p.open(url); await p.click('#ord-btn'); await p.click('#ord li[data-g="sudoku"] .st'); await p.click('#ord li[data-g="chess"] .dn'); await p.click('#ord .ok'); await p.reload(); await wait(500); const ord = await p.evaluate(() => [...document.querySelectorAll('.games .game')].map((a) => a.dataset.g).join()); report(ord.startsWith('sudoku,draughts,chess,') && ord.endsWith('random'), 'любимые игры и порядок карточек запоминаются', ord);
+  await p.evaluate(() => { localStorage.setItem('sudokuStats', JSON.stringify({ solved: { '9-1': 5 }, best: { '9-1': 90000 } })); openPgSettings(); }); const [dl] = await Promise.all([p.waitForEvent('download'), p.click('.pg-bak .sv')]), f = path.join(os.tmpdir(), 'pep-games-test.json'); await dl.saveAs(f); const j = JSON.parse(fs.readFileSync(f, 'utf8')); report(!!j.data.sudokuStats && !Object.keys(j.data).some((k) => /^pg(Sync|Dev)/.test(k)), 'резервная копия сохраняется в файл');
+  const q = await page(b, report); for (let i = 0; i < 2; i++) { await q.open(url); await q.evaluate(() => openPgSettings()); const [fc] = await Promise.all([q.waitForEvent('filechooser'), q.click('.pg-bak .rs')]); await fc.setFiles(f); await q.waitForSelector('.pg-ask .go'); await Promise.all([q.waitForNavigation(), q.click('.pg-ask .go')]); await wait(500); }
+  report(await q.evaluate(() => JSON.parse(localStorage.getItem('sudokuStats')).solved['9-1']) === 5 && await q.evaluate(() => localStorage.getItem('klondikeSave') !== null), 'резервная копия восстанавливается, повторное восстановление ничего не удваивает');
+};

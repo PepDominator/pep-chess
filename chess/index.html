@@ -65,13 +65,13 @@ html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;-
 html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
-    <script src="../shared/pg-settings.js?v=5014452692"></script>
+    <script src="../shared/pg-settings.js?v=960d61b50f"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-turn.js?v=611d1cdc34"></script>
-<script src="../shared/pg-sync.js?v=973066bc6a"></script>
+<script src="../shared/pg-sync.js?v=4ed07b41ea"></script>
 <script src="../shared/pg-friends.js?v=1119fd9aea"></script>
-<script src="../shared/pg-ach.js?v=009172c16a"></script>
+<script src="../shared/pg-ach.js?v=3bfa091a9e"></script>
 <script src="../shared/pg-rules.js?v=8850813bd5"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
     <link rel="manifest" href="manifest.json">
@@ -2159,6 +2159,7 @@ if (typeof define !== 'undefined')
             position: absolute; left: 0; width: 100%; height: 1px; background: rgba(42,46,36,0.3); top: 50%;
         }
 
+        .pz-link { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; border:1px solid; color:var(--k-tx); text-decoration:none; } .pz-link b, .pz-link small { display:block; } .pz-link small { color:var(--k-mu); margin-top:2px; } .pz-go { padding:10px 16px; border-radius:11px; background:var(--a); color:#fff; font-size:14px; font-weight:600; } .pz-link:hover { background:var(--k-hover) !important; }
         /* Доска */
         #board-container { position: relative; }
         #pieces-layer {
@@ -2422,7 +2423,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 .side-btn.active .king-icon { color:#fff; }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=ff8d950e01">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=a553a3ac14">
 <script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
 <style>/* невысокое или узкое окно: все кнопки партии помещаются */
 @media (max-width:760px) {
@@ -2461,6 +2462,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
         </div>
         <div class="setup-content">
 
+            <a class="card pz-link" href="puzzles/"><span><b>Шахматные задачи</b><small>Маты, вилки, жертвы из настоящих партий</small></span><span class="pz-go">Решать</span></a>
             <div class="mode-tabs">
                 <button class="mode-tab active" id="mode-tab-bot" onclick="setGameModeUI('bot')">Компьютер</button>
                 <button class="mode-tab" id="mode-tab-online" onclick="setGameModeUI('online')">Играть по сети</button>
@@ -4823,7 +4825,7 @@ function createLive(cfg) {
 
         // Показывает ошибку сети прямо в интерфейсе (не только в консоли разработчика) —
         // чтобы было видно даже без DevTools, что именно и почему не отправилось.
-        const BUILD = '2.26.5 · 28 декабря 2026';
+        const BUILD = '2.28.0 · 28 декабря 2026';
         document.getElementById('ver').innerText = 'Версия ' + BUILD;
         function identityChanged() { const o = window.OnlineChess; return !!(gameMode === 'online' && onlineAuthUid && o && o.authUid && o.authUid !== onlineAuthUid); }
         window.addEventListener('onlinechess-auth-changed', () => { if (identityChanged() && !gameOver) { const b = document.getElementById('online-banner'); b.style.display = 'flex'; b.innerHTML = '<span style="color:var(--k-rt)">Ваш вход в аккаунт изменился во время партии (например, вы вошли или вышли в другой вкладке). Продолжить эту партию нельзя: выйдите кнопкой «← Меню» и начните новую.</span>'; } });

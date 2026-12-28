@@ -160,6 +160,7 @@
         ${noBoard ? '' : `<div class="pg-row"><div><b>Подтверждать ход</b><span class="d">После хода появляется кнопка «Подтвердить» — удобно на телефоне, чтобы не ходить случайно</span></div>${sw('confirm')}</div>
         <div class="pg-row"><div><b>Чат в партии</b><span class="d">Кнопка чата и сообщения соперника в онлайн-партиях. Выключите, если не хотите видеть сообщения</span></div>${sw('chat')}</div>`}
         <div id="pg-sync-row"></div>
+        <div id="pg-bak-row"></div>
         ${noBoard ? '' : `<div class="pg-row"><div><b>Показывать мои партии другим</b><span class="d">Ваши онлайн-партии (когда оба игрока вошли через Google и согласны) видны в профиле и в списке «Идущие партии». Действует на новые партии</span></div>${sw('showGames')}</div>`}
                 ${isDr ? `<div class="pg-row"><div><b>Номера клеток</b><span class="d">Стандартная нумерация 1–50 на тёмных клетках</span></div>${sw('nums')}</div>` : ''}
         <div class="pg-row" id="pg-hide-row" style="display:none"><div><b>Скрыть прошлые партии</b><span class="d">Удалить публичные копии ваших прошлых партий (в профиле и по ссылкам)</span></div><button class="pg-small" id="pg-hide-btn">Скрыть</button></div>
@@ -167,7 +168,7 @@
         <div class="pg-themes">${Object.entries(THEMES).map(([k, t]) => `<button class="pg-th ${s.board === k ? 'on' : ''}" data-b="${k}"><i style="background:linear-gradient(135deg,${t.l} 50%,${t.d} 50%)"></i>${t.n}</button>`).join('')}</div>`}
         <button class="pg-close">Готово</button></div>`;
       window.PGS.mountThemeRow(ov.querySelector('#pg-theme-row')); window.PGS.install.mountRow(ov.querySelector('#pg-install-row'));
-      if (window.PGSync) window.PGSync.mountRow(ov.querySelector('#pg-sync-row'));
+      if (window.PGSync) window.PGSync.mountRow(ov.querySelector('#pg-sync-row')); if (window.PGHome) window.PGHome.row(ov.querySelector('#pg-bak-row'));
       ov.querySelectorAll('.pg-sw').forEach((b) => { b.onclick = () => { const k = b.dataset.k; set({ [k]: !get()[k] }); paint(); }; });
       const mv = ov.querySelector('.pg-vol input'); if (mv) mv.oninput = () => set({ musicVol: mv.value / 100 });
       ov.querySelectorAll('.pg-th').forEach((b) => { b.onclick = () => { set({ board: b.dataset.b }); paint(); }; });
@@ -325,6 +326,12 @@ window.pgInitAppCheck = function (app) {
     o.querySelector('b').textContent = title; o.querySelector('p').textContent = text; o.querySelector('.go').textContent = yes; const close = () => { o.remove(); document.removeEventListener('keydown', esc, true); }, esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     o.querySelector('.no').onclick = close; o.onclick = (e) => { if (e.target === o) close(); }; o.querySelector('.go').onclick = () => { close(); go(); }; document.addEventListener('keydown', esc, true); document.body.appendChild(o); o.querySelector('.go').focus();
   };
+  // Ссылка «Продолжить» с главной: ?continue=ключ сохранения — сразу открываем эту игру теми же кнопками, что и в меню
+  (() => {
+    const m = /[?&]continue=(\w+)/.exec(location.search); if (!m) return; const k = m[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    const ids = /WeekSave$/.test(k) ? ['old-week-btn', 'week-btn'] : k === 'fiveDailySave' ? ['m-daily'] : k === 'fiveSave' ? ['m-free'] : /DailySave$/.test(k) ? ['old-daily-btn', 'daily-btn'] : ['resume-btn'], shown = (e) => e && !e.disabled && e.getClientRects().length > 0; let n = 0;
+    const go = () => { if (localStorage.getItem(k) === null) return; const b = ids.map((i) => document.getElementById(i)).find(shown); if (b && b.onclick !== null || (b && b.getAttribute('onclick'))) { b.click(); return; } if (n++ < 60) setTimeout(go, 100); }; const run = () => setTimeout(go, 60); if (document.readyState === 'complete') run(); else window.addEventListener('load', run);
+  })();
   // выбор из двух равных вариантов: закрыть, не ответив, нельзя
   window.PGChoose = (title, text, one, two) => {
     document.querySelectorAll('.pg-ask.two').forEach((e) => e.remove()); const o = document.createElement('div'); o.className = 'pg-ask two'; o.innerHTML = '<div role="dialog" aria-modal="true"><b></b><p></p><div class="bt"><button type="button" class="go"></button><button type="button" class="no"></button></div></div>';
