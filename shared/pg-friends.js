@@ -127,7 +127,7 @@
       if (!user) { ov.innerHTML = '<div class="pgf-panel"><button class="pgf-x" aria-label="Закрыть">✕</button><h3>Друзья</h3><p class="pgf-sub">Войдите через Google, чтобы добавлять друзей по ссылке, вызывать их на партию и видеть общий счёт.</p><button class="pgf-b" id="pgf-signin">Войти через Google</button></div>'; ov.querySelector('#pgf-signin').onclick = () => { const b = document.getElementById('acc-in'); if (b) b.click(); close(); }; }
       else {
         ov.innerHTML = `<div class="pgf-panel"><button class="pgf-x" aria-label="Закрыть">✕</button><h3>Друзья</h3><p class="pgf-sub">Отправьте другу свою ссылку. Когда он её откроет и добавит вас, вы окажетесь в списках друг у друга и сможете вызывать друг друга на партии.</p>
-          <div class="pgf-box"><b>Ваша ссылка-приглашение</b><div class="pgf-link"><input id="pgf-link" readonly value="${esc(inviteLink())}"><button class="pgf-b" id="pgf-copy">Копировать</button>${navigator.share ? '<button class="pgf-b alt" id="pgf-share">Отправить</button>' : ''}</div></div>
+          <div class="pgf-box"><b>Ваша ссылка-приглашение</b><div class="pgf-link"><input id="pgf-link" readonly value="${esc(inviteLink())}"><button class="pgf-b" id="pgf-copy">Копировать</button>${window.PGShare ? '<button class="pgf-b alt" id="pgf-share">Отправить</button>' : ''}</div></div>
           <div class="pgf-h"><span>Мои друзья · ${friends.length}</span><span style="font-weight:400;font-size:11.5px;color:var(--k-mu)">счёт: победы–ничьи–поражения</span></div><div id="pgf-list"></div></div>`;
         const list = ov.querySelector('#pgf-list');
         if (!friends.length) list.innerHTML = '<div class="pgf-empty">Пока никого. Скопируйте ссылку выше и отправьте другу, а ещё можно открыть ссылку друга: она сама предложит добавить его.</div>';
@@ -139,7 +139,7 @@
           list.appendChild(row);
         });
         const copy = ov.querySelector('#pgf-copy'); if (copy) copy.onclick = async () => { const inp = ov.querySelector('#pgf-link'); try { await navigator.clipboard.writeText(inp.value); } catch (e) { inp.select(); document.execCommand && document.execCommand('copy'); } copy.textContent = 'Скопировано ✓'; setTimeout(() => { copy.textContent = 'Копировать'; }, 1600); };
-        const sh = ov.querySelector('#pgf-share'); if (sh) sh.onclick = () => navigator.share({ title: 'Pep Games', text: 'Добавь меня в друзья в Pep Games', url: inviteLink() }).catch(() => {});
+        const sh = ov.querySelector('#pgf-share'); if (sh) sh.onclick = () => window.PGShare.send('Добавь меня в друзья в Pep Games\n' + inviteLink(), 'Пригласить друга');
       }
       ov.querySelector('.pgf-x').onclick = close; const np = ov.querySelector('.pgf-panel'); if (np) np.scrollTop = top;
     }

@@ -18,10 +18,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=f0ba28a908"></script>
+<script src="../shared/pg-settings.js?v=72e7b7b3c3"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=5127ac90e7"></script>
-<script src="../shared/pg-daily.js?v=81171c70bb"></script>
+<script src="../shared/pg-sync.js?v=dc9f5e52d8"></script>
+<script src="../shared/pg-daily.js?v=53e136c8aa"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
@@ -490,14 +490,14 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12, makeVAR, makeVarPuzzle } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12, makeVAR, makeVarPuzzle };')();      // 9×9 и 12×12
-const BUILD = '2.35.0 · 29 декабря 2026';
+const BUILD = '2.36.0 · 29 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const KN = { x: 'Диагональное', j: 'Фигурное', k: 'Суммы', t: 'Термометры' }, KH = { x: 'Цифры не повторяются ещё и на двух больших диагоналях.', j: 'Вместо квадратов — фигуры из девяти клеток. В каждой фигуре цифры от 1 до 9.', k: 'Пунктиром обведены группы. Цифры в группе в сумме дают число в её углу и не повторяются.', t: 'На каждом термометре цифры растут от шарика к концу.' };      // виды судоку
-const LS = { vr: 'sudokuVarSave', save: 'sudokuSave', daily: 'sudokuDailySave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };
+const LS = { vr: 'sudokuVarSave', save: 'sudokuSave', daily: 'sudokuDailySave', arch: 'sudokuArchSave', stats: 'sudokuStats', prefs: 'sudokuPrefs' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 // повреждённое сохранение не должно ломать меню: проверяем его, прежде чем показать «Продолжить»
-const slot = (s) => (s.daily ? LS.daily : s.kind ? LS.vr : LS.save);      // задание дня хранится отдельно от обычной партии
+const slot = (s) => (s.arch ? LS.arch : s.daily ? LS.daily : s.kind ? LS.vr : LS.save);      // задание дня хранится отдельно от обычной партии
 PGDaily.move(LS.save, LS.daily);
 const readSave = (k) => { const d = load(k || LS.save, null), n = d && (d.size || 9) ** 2, ok = d && [d.puz, d.sol, d.val, d.notes].every((a) => Array.isArray(a) && a.length === n) && DIFF[d.diff] && (k !== LS.vr || (KN[d.kind] && (d.kind === 'x' || Array.isArray(d.ext)))); if (ok && !Array.isArray(d.hinted)) d.hinted = new Array(n).fill(false); return ok ? d : null; };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -563,19 +563,19 @@ function generate(diff, seed, size, kind) {
 }
 function showLoading(on) { let el = $('loading'); if (on && !el) { el = document.createElement('div'); el.id = 'loading'; el.className = 'loading'; el.textContent = 'Готовим головоломку…'; document.body.appendChild(el); } else if (!on && el) el.remove(); }
 
-async function startNew(diff, daily, size, kind) {
+async function startNew(diff, daily, size, kind, arch) {
   if (daily) kind = ''; if (kind) size = 9; const sz = daily ? 9 : (size || menuSize || 9); if ((sz === 12 || kind) && diff === 'expert') diff = 'hard';      // судоку дня — всегда 9×9; в 12×12 три уровня
-  showLoading(true); const dateKey = daily ? todayKey() : null;
+  showLoading(true); const dateKey = daily ? arch || todayKey() : null;
   const seed = daily ? (Number(dateKey.replace(/-/g, '')) ^ 0x5bd1e995) >>> 0 : (Math.random() * 4294967296) >>> 0;
   let p = null; if (daily) try { p = await PGDaily.get('sd', dateKey); } catch (e) { showLoading(false); toast(PGDaily.LOST, 4000); return; }      // своё задание вместо общего не составляем: таблица рекордов у всех одна
   if (!p) p = await generate(daily ? 'medium' : diff, seed, sz, kind); showLoading(false);
   const puz = Array.from(p.puzzle, Number), sol = Array.from(p.solution, Number);
-  S = { kind: kind || '', ext: p.ext || null, size: sz, diff: daily ? 'medium' : diff, daily: !!daily, dateKey, puz, sol, val: puz.slice(), notes: new Array(sz * sz).fill(0), hinted: new Array(sz * sz).fill(false), sel: -1, notesMode: false, time: 0, mistakes: 0, hints: 0, hist: [], redo: [], paused: false, done: false, checked: false };
+  S = { kind: kind || '', ext: p.ext || null, size: sz, diff: daily ? 'medium' : diff, daily: !!daily, dateKey, arch: arch ? true : undefined, puz, sol, val: puz.slice(), notes: new Array(sz * sz).fill(0), hinted: new Array(sz * sz).fill(false), sel: -1, notesMode: false, time: 0, mistakes: 0, hints: 0, hist: [], redo: [], paused: false, done: false, checked: false };
   openGame(); persist();
 }
 
 /* ---------- сохранение ---------- */
-function persist() { if (!S || S.done || S.tutorial) return; store(slot(S), { v: 1, kind: S.kind || undefined, ext: S.ext || undefined, size: S.size || 9, diff: S.diff, daily: S.daily, dateKey: S.dateKey, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints, hist: PGHist.cut(S.hist, (h) => h.changes.length, 1500), redo: PGHist.cut(S.redo, (h) => h.changes.length, 500) }); }
+function persist() { if (!S || S.done || S.tutorial) return; store(slot(S), { v: 1, kind: S.kind || undefined, ext: S.ext || undefined, size: S.size || 9, diff: S.diff, daily: S.daily, dateKey: S.dateKey, arch: S.arch || undefined, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints, hist: PGHist.cut(S.hist, (h) => h.changes.length, 1500), redo: PGHist.cut(S.redo, (h) => h.changes.length, 500) }); }
 function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'sudoku', sv ? 'Судоку дня за ' + PGDaily.human(sv.dateKey) : '', 'n', () => resume(LS.daily), () => startNew('medium', true)); }
 function resume(k) {
   const d = readSave(k); if (!d) return false;
@@ -646,7 +646,8 @@ function win() {
   stats.solved[sk] = (stats.solved[sk] || 0) + 1; const noAid = S.hints === 0;
   if (!stats.best[sk] || t < stats.best[sk]) stats.best[sk] = t;
   let extra = '', firstDaily = false;
-  if (S.daily) {
+  if (S.arch) { PGDaily.archDone(stats, S.dateKey, t); extra = `<br>Из архива: ${PGDaily.human(S.dateKey)}`; }
+  else if (S.daily) {
     const d = stats.daily; d.hints = d.hints || {}; if (!d.results[S.dateKey]) { firstDaily = true; d.hints[S.dateKey] = S.hints; d.results[S.dateKey] = t; PGDaily.streak(d, S.dateKey); }
     extra = `<br>Серия дней подряд: <b>${d.streak}</b>` + (firstDaily ? '<div class="pgr-line" id="pgr-win"></div>' : '');
   }
@@ -656,9 +657,9 @@ function win() {
     <button class="big" id="w-again">${S.daily ? 'Новая игра' : 'Ещё одно (' + DIFF[S.diff].toLowerCase() + ')'}</button><button class="big light" id="w-menu">В меню</button></div>`;
   document.body.appendChild(ov);
   $('w-again').onclick = () => PGFresh('sudoku', () => { ov.remove(); startNew(S.daily ? level : S.diff, false, S.daily ? menuSize : S.size, S.kind); }); $('w-menu').onclick = () => { ov.remove(); showMenu(); };
-  if (window.PGA) PGA.event('sudoku', { kind: S.kind || '', size: S.size || 9, diff: S.diff, time: t, hints: S.hints, mistakes: S.mistakes, daily: S.daily, streak: stats.daily.streak });
+  if (window.PGA) PGA.event('sudoku', { kind: S.kind || '', size: S.size || 9, diff: S.diff, time: t, hints: S.hints, mistakes: S.mistakes, daily: S.daily && !S.arch, streak: stats.daily.streak });
   if (firstDaily && window.PGRec) PGRec.winLine(document.getElementById('pgr-win'), 'sd_' + S.dateKey, { time: t, hints: S.hints });
-  if (S.daily && window.PGShare) PGShare.attach(document.getElementById('pgr-win'), { icon: '🔢', title: 'Судоку дня', date: S.dateKey, time: t, hints: S.hints, streak: (() => { try { return stats.daily.streak || 0; } catch (e) { return 0; } })(), path: 'sudoku/' });
+  if (S.daily && !S.arch && window.PGShare) PGShare.attach(document.getElementById('pgr-win'), { icon: '🔢', title: 'Судоку дня', date: S.dateKey, time: t, hints: S.hints, streak: (() => { try { return stats.daily.streak || 0; } catch (e) { return 0; } })(), path: 'sudoku/' });
 }
 
 /* ---------- отрисовка ---------- */
@@ -718,6 +719,7 @@ function renderMenu() {
   const tk = todayKey(), d = stats.daily, dsv = readSave(LS.daily), prog = (s) => `заполнено ${s.val.filter(Boolean).length} из ${s.val.length} · ${fmt(s.time)}`, dcur = dsv && dsv.dateKey === tk;
   PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Судоку дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончено: ' + prog(dsv) : '', () => { if (!resume(LS.daily)) renderMenu(); });
   $('daily-info').innerHTML = dcur ? 'Идёт решение: ' + prog(dsv) : d.results[tk] != null ? `Решено сегодня за ${fmt(d.results[tk])} ✓ · серия: ${d.streak}` : (d.streak && d.last === dayBefore(tk) ? `Не прерывайте серию: ${d.streak} дн. подряд` : 'Одна и та же головоломка для всех, каждый день новая');
+  PGDaily.archMenu({ game: 'sudoku', title: 'Судоку прошлых дней', what: 'Судоку дня', g: 'n', stats: () => stats, daily: dsv, saved: readSave(LS.arch), prog, resume: (own) => { if (!resume(own ? LS.daily : LS.arch)) renderMenu(); }, begin: (k) => startNew('medium', true, 9, '', k) });
   $('daily-btn').textContent = dcur ? 'Продолжить' : d.results[tk] != null ? 'Ещё раз' : 'Играть';
   $('level-hint').textContent = menuKind ? KH[menuKind] : HINTS[level]; const three = menuSize === 12 || !!menuKind;
   document.querySelectorAll('#levels button').forEach((b) => { b.classList.toggle('on', b.dataset.d === (three && level === 'expert' ? 'hard' : level)); b.style.display = three && b.dataset.d === 'expert' ? 'none' : ''; });

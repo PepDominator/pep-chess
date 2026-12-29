@@ -41,6 +41,7 @@
     for (const g of ['sudoku', 'crossword', 'nonogram', 'words', 'code', 'klondike', 'spider']) {
       const s = J(g + 'Save'), d = J(g + 'DailySave'); if (dirty(g, s)) add(g, g + 'Save', g === 'words' && s.mode === 'line' ? 'Поиск слов' : g === 'nonogram' ? 'Японский кроссворд' : g === 'crossword' ? (s.ser ? `Марафон: ${s.ser.i + 1} из 5` : 'Кроссворд') : NAME[g], how(g, s));
       if (dirty(g, d) && d.dateKey) add(g, g + 'DailySave', DAY[g] + (d.dateKey === today() ? '' : ' за ' + human(d.dateKey)), how(g, d));
+      const a = J(g + 'ArchSave'); if (dirty(g, a) && a.dateKey) add(g, g + 'ArchSave', DAY[g] + ' за ' + human(a.dateKey), how(g, a));
     }
     const x = J('sudokuVarSave'), KN = { x: 'Диагональное судоку', j: 'Фигурное судоку', k: 'Судоку «Суммы»', t: 'Судоку «Термометры»' }; if (x && KN[x.kind] && dirty('sudoku', x)) add('sudoku', 'sudokuVarSave', KN[x.kind], how('sudoku', x));
     const w = J('crosswordWeekSave'); if (dirty('crossword', w)) add('crossword', 'crosswordWeekSave', 'Суперкроссворд недели', how('crossword', w)); const kw = J('codeWeekSave'); if (dirty('code', kw)) add('code', 'codeWeekSave', 'Ключворд недели', how('code', kw)); const t = J('stoSave'); if (dirty('sto', t)) add('sto', 'stoSave', NAME.sto, how('sto', t));

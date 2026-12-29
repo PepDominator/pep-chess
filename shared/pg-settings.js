@@ -238,16 +238,32 @@
     lines.push(SITE + (d.path || ''));
     return lines.join('\n');
   }
-  async function share(d, btn) {
-    const t = text(d);
-    try { if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { await navigator.share({ text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) {} ta.remove(); }
-    if (btn) { const o = btn.textContent; btn.textContent = '✓ Скопировано — вставьте в чат'; setTimeout(() => { btn.textContent = o; }, 2200); }
+  // Отправка текста. На телефоне — системное меню «Поделиться». На компьютере оно ненадёжно (в Windows может просто не появиться, и ошибки при этом нет),
+  // поэтому там всегда показываем своё окно: текст уже скопирован, рядом кнопки мессенджеров
+  const PHONE = () => !!navigator.share && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1));
+  async function copy(t) {
+    try { await Promise.race([navigator.clipboard.writeText(t), new Promise((_, no) => setTimeout(() => no(new Error('time')), 1500))]); return true; } catch (e) {}
+    const ta = document.createElement('textarea'), was = document.activeElement; ta.value = t; ta.readOnly = true; ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0;'; (document.querySelector('.pgs-sheet') || document.body).appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); if (was && was.focus) was.focus({ preventScroll: true }); return ok;
   }
+  function sheet(t, title) {
+    const old = document.querySelector('.pgs-sheet'); if (old) old.remove(); const back = document.activeElement, m = t.match(/https?:\/\/\S+\s*$/), url = m ? m[0].trim() : SITE, body = m ? t.slice(0, m.index).trim() : t, E = encodeURIComponent;
+    const o = document.createElement('div'); o.className = 'pgs-sheet'; o.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="pgs-sh-t"><h3 id="pgs-sh-t"></h3><p role="status"></p><pre></pre><div class="r"><a target="_blank" rel="noopener" href="https://t.me/share/url?url=${E(url)}&text=${E(body)}">Telegram</a><a target="_blank" rel="noopener" href="https://wa.me/?text=${E(t)}">WhatsApp</a><a href="viber://forward?text=${E(t)}">Viber</a></div><button type="button" class="m">Скопировать</button><button type="button" class="x">Закрыть</button></div>`;
+    o.querySelector('h3').textContent = title || 'Поделиться результатом'; o.querySelector('pre').textContent = t; document.body.appendChild(o);
+    const say = o.querySelector('p'), btn = o.querySelector('.m'), close = () => { o.remove(); window.removeEventListener('keydown', esc, true); if (back && back.focus && document.contains(back)) back.focus({ preventScroll: true }); };
+    const esc = (e) => { if (!document.contains(o)) return window.removeEventListener('keydown', esc, true); if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+      if (e.key === 'Tab') { const f = [...o.querySelectorAll('a,button')], i = f.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); return; } e.stopImmediatePropagation(); };      // игра под окном нажатий не получает
+    const run = async () => { const ok = await copy(t); say.textContent = ok ? 'Текст скопирован. Вставьте его в сообщение или выберите приложение:' : 'Выделите текст и скопируйте его или выберите приложение:'; btn.textContent = ok ? 'Скопировано ✓' : 'Скопировать'; if (ok) setTimeout(() => { btn.textContent = 'Скопировать ещё раз'; }, 1800); };
+    window.addEventListener('keydown', esc, true); o.onclick = (e) => { if (e.target === o) close(); }; btn.onclick = run; o.querySelector('.x').onclick = close; btn.focus({ preventScroll: true }); run();
+  }
+  async function send(t, title) {
+    if (!PHONE()) return sheet(t, title); const at = Date.now();
+    try { await navigator.share({ text: t }); } catch (e) { if (!(e && e.name === 'AbortError' && Date.now() - at > 700)) sheet(t, title); }      // отказ «мгновенно» — меню не открылось, показываем своё окно
+  }
+  const share = (d) => send(text(d));
   // кнопка под строкой рекордов в окне победы
   function attach(host, d) {
     if (!host) return; let b = host.parentNode.querySelector('.pgs-share'); if (b) b.remove();
-    b = document.createElement('button'); b.type = 'button'; b.className = 'pgs-share'; b.textContent = '📤 Поделиться результатом'; b.onclick = () => share(d, b);
+    b = document.createElement('button'); b.type = 'button'; b.className = 'pgs-share'; b.textContent = '📤 Поделиться результатом'; b.onclick = () => share(d);
     host.parentNode.insertBefore(b, host.nextSibling);
   }
   // ---- сезонное оформление на главной: зимой снежинки, весной лепестки, осенью листья ----
@@ -262,6 +278,7 @@
     document.body.appendChild(box);
   }
   const css = '.pgs-share { display:block; margin:10px auto 0; border:1px solid var(--k-line,var(--k-line)); background:var(--k-panel,var(--k-panel)); color:var(--k-tx,var(--k-tx)); padding:10px 16px; font:700 14px "Noto Sans",system-ui,sans-serif; cursor:pointer; } .pgs-share:hover { background:var(--k-hover,var(--k-hover)); }'
+    + ' .pgs-sheet { position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.5); } .pgs-sheet > div { box-sizing:border-box; width:100%; max-width:400px; max-height:100%; overflow-y:auto; padding:20px; border:1px solid var(--k-line); border-radius:14px; background:var(--k-panel); color:var(--k-tx); font:400 14.5px/1.45 Geologica,"Noto Sans",system-ui,sans-serif; } .pgs-sheet h3 { margin:0 0 6px; font-size:20px; } .pgs-sheet p { margin:0 0 12px; min-height:42px; } .pgs-sheet pre { margin:0 0 12px; padding:12px; max-height:210px; overflow:auto; border:1px solid var(--k-line); border-radius:10px; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; } .pgs-sheet .r { display:flex; gap:8px; } .pgs-sheet :is(a,button) { box-sizing:border-box; display:block; flex:1; width:100%; min-height:44px; margin:0 0 8px; padding:11px 6px; border:1px solid var(--k-line); border-radius:10px; background:var(--k-panel); color:var(--k-tx); font:600 14px Geologica,"Noto Sans",system-ui,sans-serif; text-align:center; text-decoration:none; cursor:pointer; } .pgs-sheet button.m { background:var(--k-tx); color:var(--k-panel); } .pgs-sheet button.x { margin:0; } .pgs-sheet :is(a,button):hover { filter:brightness(1.08); }'
     + ' .pgs-season { position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; } .pgs-season i { position:absolute; top:-40px; font-style:normal; animation:pgsFall linear infinite; } .pgs-season.snow i { color:#fff; text-shadow:0 0 1px #5E9DBF, 0 0 3px #8FC3DD; } @keyframes pgsFall { 0% { transform:translate(0,-40px) rotate(0deg); } 50% { transform:translate(30px,50vh) rotate(160deg); } 100% { transform:translate(-10px,105vh) rotate(320deg); } }';
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
   // Новый год: 15 декабря — 14 января. Гирлянда и ёлка — в отдельном файле, в остальное время он не загружается
@@ -270,7 +287,7 @@
   const seasonAll = () => { season(); newYear(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', seasonAll); else seasonAll();
   let seasonOn = window.PGS.get().seasonal !== false; window.addEventListener('pgs-change', () => { const v = window.PGS.get().seasonal !== false; if (v !== seasonOn) { seasonOn = v; season(); } });      // переключатель действует сразу
-  window.PGShare = { text, share, attach };
+  window.PGShare = { text, share, send, copy, attach };
 })();
 
 // ============ App Check: Firebase принимает запросы только с нашего сайта (защита квоты от чужих скриптов) ============
@@ -331,7 +348,7 @@ window.pgInitAppCheck = function (app) {
   // Ссылка «Продолжить» с главной: ?continue=ключ сохранения — сразу открываем эту игру теми же кнопками, что и в меню
   (() => {
     const m = /[?&]continue=(\w+)/.exec(location.search); if (!m) return; const k = m[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    const ids = /VarSave$/.test(k) ? ['var-btn'] : /WeekSave$/.test(k) ? ['old-week-btn', 'week-btn'] : k === 'fiveDailySave' ? ['m-daily'] : k === 'fiveSave' ? ['m-free'] : /DailySave$/.test(k) ? ['old-daily-btn', 'daily-btn'] : ['resume-btn'], shown = (e) => e && !e.disabled && e.getClientRects().length > 0; let n = 0;
+    const ids = /VarSave$/.test(k) ? ['var-btn'] : /ArchSave$/.test(k) ? ['old-arch-btn'] : /WeekSave$/.test(k) ? ['old-week-btn', 'week-btn'] : k === 'fiveDailySave' ? ['m-daily'] : k === 'fiveSave' ? ['m-free'] : /DailySave$/.test(k) ? ['old-daily-btn', 'daily-btn'] : ['resume-btn'], shown = (e) => e && !e.disabled && e.getClientRects().length > 0; let n = 0;
     const go = () => { if (localStorage.getItem(k) === null) return; const b = ids.map((i) => document.getElementById(i)).find(shown); if (b && b.onclick !== null || (b && b.getAttribute('onclick'))) { b.click(); return; } if (n++ < 60) setTimeout(go, 100); }; const run = () => setTimeout(go, 60); if (document.readyState === 'complete') run(); else window.addEventListener('load', run);
   })();
   // выбор из двух равных вариантов: закрыть, не ответив, нельзя

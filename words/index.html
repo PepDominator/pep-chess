@@ -18,10 +18,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=f0ba28a908"></script>
+<script src="../shared/pg-settings.js?v=72e7b7b3c3"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=5127ac90e7"></script>
-<script src="../shared/pg-daily.js?v=81171c70bb"></script>
+<script src="../shared/pg-sync.js?v=dc9f5e52d8"></script>
+<script src="../shared/pg-daily.js?v=53e136c8aa"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
@@ -375,8 +375,8 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.35.0 · 29 декабря 2026';
-  const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', prefs: 'wordsPrefs' };
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.36.0 · 29 декабря 2026';
+  const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', arch: 'wordsArchSave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 1900); };
@@ -411,24 +411,24 @@ table.stats td { border-bottom-color:var(--border); }
       const p = o.ready || (mode === 'fil' ? WS.generateFil(D, { level: o.level, theme: o.theme, seed, custom }) : WS.generate(D, { level: o.level, theme: o.theme, seed, custom }));
       if (!p) { toast('Не получилось составить сетку, попробуйте ещё раз'); return; }
       p.kind = mode;
-      S = { p, mode, found: [], time: 0, hints: 0, daily: !!o.daily, dateKey: o.daily ? o.dateKey || todayKey() : null      /* дата, для которой задание загружено: сутки могли смениться */
+      S = { p, mode, found: [], time: 0, hints: 0, daily: !!o.daily, arch: o.arch ? true : undefined, dateKey: o.daily ? o.dateKey || todayKey() : null      /* дата, для которой задание загружено: сутки могли смениться */
        , secretDone: false, tutorial: !!o.tutorial, list: o.list != null ? o.list : prefs.list, def: !!o.def };
       if (S.def) { const me = S; loadC().then((c) => { if (S !== me) return; S.clues = p.words.map((x) => { const w = x.w.toLowerCase().replace(/ё/g, 'е'); return c[w + '|' + p.theme] || c[w] || ''; }); if (S.clues.filter(Boolean).length < p.words.length) S.clues = S.clues.map((q, k) => q || `Слово из ${p.words[k].w.length} букв на «${p.words[k].w[0]}»`); save(); render(); }).catch(() => { S.def = false; S.list = true; render(); toast('Определения не загрузились — показываем список слов', 3500); }); }
       openGame(); if (p.mixed) setTimeout(() => toast(`В теме «${p.theme}» мало подходящих слов — добавлено ${p.outside} из других тем`), 400);
     }).catch(() => toast('Не удалось загрузить словарь'));
   }
-  const slot = (s) => (s.daily ? LS.daily : LS.save);      // задание дня хранится отдельно от обычной партии
+  const slot = (s) => (s.arch ? LS.arch : s.daily ? LS.daily : LS.save);      // задание дня хранится отдельно от обычной партии
   PGDaily.move(LS.save, LS.daily);
-  function newDaily() {
-    const k = todayKey(); let h = 0; for (const ch of 'filword' + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    PGDaily.get('fw', k).then((ready) => startNew({ mode: 'fil', level: 2, theme: 'Всё', seed: h, daily: true, dateKey: k, ready, list: true }), () => toast(PGDaily.LOST, 4000));
+  function newDaily(day) {
+    const arch = typeof day === 'string', k = arch ? day : todayKey(); let h = 0; for (const ch of 'filword' + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    PGDaily.get('fw', k).then((ready) => startNew({ mode: 'fil', level: 2, theme: 'Всё', seed: h, daily: true, arch, dateKey: k, ready, list: true }), () => toast(PGDaily.LOST, 4000));
   }
-  function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'words', sv ? 'Филворд дня за ' + PGDaily.human(sv.dateKey) : '', 'm', () => resume(LS.daily), newDaily); }
+  function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'words', sv ? 'Филворд дня за ' + PGDaily.human(sv.dateKey) : '', 'm', () => resume(LS.daily), () => newDaily()); }
   const readSave = (k) => { const d = load(k || LS.save, null), P = d && d.p; return P && Array.isArray(P.words) && P.words.length && Array.isArray(d.found) && (!d.mode || MODES[d.mode]) && P.level ? d : null; };      // повреждённое сохранение не показываем
   function resume(k) { const sv = readSave(k); if (!sv) return; loadD().then(() => { S = sv; if (!S.mode) S.mode = S.p.kind || 'line'; openGame(); }); }
   function openGame() {
     $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden');
-    const L = LV(S.mode, S.p.level, S.p.custom); $('lv').innerHTML = `${S.daily ? 'Филворд дня' : MODES[S.mode].name + ' · ' + L.name}<small>${S.p.theme === 'Всё' ? 'все темы' : S.p.theme} · ${S.p.R} × ${S.p.C}</small>`;
+    const L = LV(S.mode, S.p.level, S.p.custom); $('lv').innerHTML = `${S.daily ? 'Филворд дня' + (S.arch ? ' · ' + PGDaily.human(S.dateKey) : '') : MODES[S.mode].name + ' · ' + L.name}<small>${S.p.theme === 'Всё' ? 'все темы' : S.p.theme} · ${S.p.R} × ${S.p.C}</small>`;
     path = []; pending = null; buildBoard(); render(); startClock();
   }
   // ---------- поле ----------
@@ -547,9 +547,10 @@ table.stats td { border-bottom-color:var(--border); }
   function finish() {
     if (!S.tutorial && !S.gaveUp) {
       freshStats(); const lv = S.p.level, st = S.mode === 'fil' ? stats.fil : stats; st.solved[lv] = (st.solved[lv] || 0) + 1; if (!st.best[lv] || S.time < st.best[lv]) st.best[lv] = S.time; if (S.secretGuessed) stats.secrets = (stats.secrets || 0) + 1;
-      if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { d.results[S.dateKey] = S.time; PGDaily.streak(d, S.dateKey); d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
+      if (S.arch) PGDaily.archDone(stats, S.dateKey, S.time);
+      else if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { d.results[S.dateKey] = S.time; PGDaily.streak(d, S.dateKey); d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
       store(LS.stats, stats);
-      if (window.PGA) PGA.event('words', { mode: S.mode, level: lv, time: S.time, hints: S.hints, secret: !!S.secretGuessed, daily: S.daily, streak: stats.daily.streak, words: S.p.words.length, noList: !S.list && !S.def, def: !!S.def, result: 'win' });
+      if (window.PGA) PGA.event('words', { mode: S.mode, level: lv, time: S.time, hints: S.hints, secret: !!S.secretGuessed, daily: S.daily && !S.arch, streak: stats.daily.streak, words: S.p.words.length, noList: !S.list && !S.def, def: !!S.def, result: 'win' });
     }
     if (S.tutorial) return;      // обучение начатую игру не трогает
     try { localStorage.removeItem(slot(S)); } catch (e) {}
@@ -557,7 +558,7 @@ table.stats td { border-bottom-color:var(--border); }
     const me = S; setTimeout(() => {
       if (S !== me) return;      // уже вышли в меню или начали новую игру
       $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'fw_' + S.dateKey, { time: S.time * 1000, hints: S.hints });
-      const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (S.daily && !S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), { icon: '🔍', title: 'Филворд дня', date: S.dateKey, time: S.time * 1000, hints: S.hints, streak: stats.daily.streak, path: 'words/' });
+      const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (S.daily && !S.arch && !S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), { icon: '🔍', title: 'Филворд дня', date: S.dateKey, time: S.time * 1000, hints: S.hints, streak: stats.daily.streak, path: 'words/' });
       $('win').classList.remove('hidden'); $('w-brand').textContent = S.mode === 'fil' ? 'Филворд решён' : 'Слова найдены'; $('w-time').textContent = S.gaveUp ? 'Слова открыты' : fmt(S.time);
       $('w-lines').innerHTML = (S.mode === 'line' ? `Тайное слово: <b>${S.p.secret.w}</b>${S.secretGuessed ? ' — вы его разгадали!' : ''}<br>` : '') + `Слов: ${S.p.words.length} · подсказок: ${S.hints}${S.def ? ' · по определениям' : !S.list && !S.gaveUp ? ' · без списка слов' : ''}${!S.gaveUp && st.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`;
     }, 900);
@@ -576,6 +577,7 @@ table.stats td { border-bottom-color:var(--border); }
     if (sv) { const m = sv.mode || 'line'; $('resume-info').textContent = `${sv.daily ? 'Филворд дня' : MODES[m].name + ' · ' + LV(m, sv.p.level, sv.p.custom).name} · ${sv.found.length === sv.p.words.length ? 'осталось тайное слово' : `найдено ${sv.found.length} из ${sv.p.words.length}`} · ${fmt(sv.time)}`; }
     const dsv = readSave(LS.daily), dcur = dsv && dsv.dateKey === todayKey(), prog = (s) => `найдено ${s.found.length} из ${s.p.words.length} · ${fmt(s.time)}`;
     PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Филворд дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончен: ' + prog(dsv) : '', () => resume(LS.daily));
+    PGDaily.archMenu({ game: 'words', title: 'Филворды прошлых дней', what: 'Филворд дня', g: 'm', stats: () => stats, daily: dsv, saved: readSave(LS.arch), prog, resume: (own) => resume(own ? LS.daily : LS.arch), begin: newDaily });
     const dr = stats.daily.results[todayKey()]; $('daily-btn').textContent = dcur ? 'Продолжить' : dr != null ? 'Ещё раз' : 'Играть'; $('daily-info').textContent = dcur ? 'Идёт решение: ' + prog(dsv) : dr != null ? `Решён сегодня за ${fmt(dr)} · серия ${stats.daily.streak} дн.` : 'Один и тот же для всех, средний уровень';
     $('mode-sub').textContent = MODES[prefs.mode].sub;
     $('modes').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.m === prefs.mode); b.onclick = () => { prefs.mode = b.dataset.m; store(LS.prefs, prefs); renderMenu(); }; });

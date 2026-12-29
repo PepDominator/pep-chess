@@ -51,13 +51,42 @@
       let n = 0, c = d.last; while (d.results[c] != null && !(zeroIsLoss && !d.results[c])) { n++; c = before(c); } d.streak = Math.max(d.streak || 0, n);
     },
     // кнопка задания дня: начатое сегодняшнее продолжается, незаконченное старое не стирается без вопроса. g: 'm' — кроссворд, 'f' — картинка, 'n' — судоку
-    start(sv, k, cur, game, what, g, resume, begin) {
-      const fresh = begin; begin = () => { if (window.PGSync && window.PGSync.take && window.PGSync.take(game + (k === 'week' ? 'WeekSave' : 'DailySave'), cur)) resume(); else fresh(); };
+    start(sv, k, cur, game, what, g, resume, begin, arch) {
+      const fresh = begin; begin = () => { if (!arch && window.PGSync && window.PGSync.take && window.PGSync.take(game + (k === 'week' ? 'WeekSave' : 'DailySave'), cur)) resume(); else fresh(); };
       if (sv && sv[k] === cur) return resume(); if (!sv || !window.PGDirty(game, sv)) return begin(); const T = { m: ['закончен', 'Новый', 'новый'], f: ['закончена', 'Новая', 'новую'], n: ['закончено', 'Новое', 'новое'] }[g];
       window.PGAsk('Начать новое задание?', `${what} ещё не ${T[0]}. ${T[1]} займёт ${g === 'f' ? 'её' : 'его'} место.`, 'Начать ' + T[2], begin);
     },
     // карточка «закончить старое задание»
     old(id, show, title, info, go) { let c = document.getElementById(id); if (!show) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.id = id; c.className = 'card'; c.innerHTML = `<div><b></b><small></small></div><button type="button" id="${id}-btn">Продолжить</button>`; const rc = document.getElementById('resume-card'); rc.parentNode.insertBefore(c, rc.nextSibling); } c.querySelector('b').textContent = title; c.querySelector('small').textContent = info; c.querySelector('button').onclick = go; }
   };
+  // ---- архив: задания прошлых дней. Результат — в stats.arch.best, отдельно от серии дней и таблицы рекордов ----
+  D.archDone = (st, k, v) => { const a = st.arch = st.arch && typeof st.arch === 'object' ? st.arch : {}, b = a.best = a.best || {}; if (!b[k] || v < b[k]) b[k] = v; };
+  // календарь. o: title, stats, pick(дата), lost(значение) — «сыграно, но не решено», now — дата начатого задания из архива
+  D.archive = (o) => {
+    const T = today(), last = before(T), R = (o.stats.daily || {}).results || {}, B = (o.stats.arch || {}).best || {}, val = (k) => (B[k] != null ? B[k] : R[k]), lost = o.lost || (() => false), NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    let m = (last < FROM ? FROM : last).slice(0, 7), all = 0, done = 0; for (let k = last; k >= FROM; k = before(k)) { all++; if (val(k) != null && !lost(val(k))) done++; }
+    const ov = document.createElement('div'), was = document.activeElement; ov.className = 'pgd-arch'; ov.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="pgd-t"><h3 id="pgd-t"></h3><p></p><div class="nav"><button type="button" data-m="-1" aria-label="Предыдущий месяц">‹</button><b aria-live="polite"></b><button type="button" data-m="1" aria-label="Следующий месяц">›</button></div><div class="cal"></div><button type="button" class="x">Закрыть</button></div>';
+    ov.querySelector('h3').textContent = o.title; ov.querySelector('p').textContent = `Решено ${done} из ${all}. На серию дней и таблицу рекордов архив не влияет.`;
+    const shift = (n) => { const [y, q] = m.split('-').map(Number); return key(new Date(y, q - 1 + n, 1)).slice(0, 7); };
+    const paint = () => {
+      const [y, q] = m.split('-').map(Number), n = new Date(y, q, 0).getDate(), lead = (new Date(y, q - 1, 1).getDay() + 6) % 7; ov.querySelector('.nav b').textContent = NAMES[q - 1] + ' ' + y;
+      ov.querySelector('[data-m="-1"]').disabled = m <= FROM.slice(0, 7); ov.querySelector('[data-m="1"]').disabled = m >= last.slice(0, 7);
+      let h = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map((d) => `<i>${d}</i>`).join('') + '<span></span>'.repeat(lead);
+      for (let d = 1; d <= n; d++) { const k = m + '-' + pad(d), v = val(k), c = v == null ? '' : lost(v) ? 'lost' : 'done', off = k < FROM || k > last; h += `<button type="button" data-k="${k}" class="${c}${k === T ? ' today' : ''}${k === o.now ? ' now' : ''}"${off ? ' disabled' : ''} aria-label="${human(k)}${k === T ? ', сегодня' : c === 'done' ? ', решено' : c ? ', не решено' : k === o.now ? ', начато' : ''}">${d}<small>${c === 'done' ? '✓' : c ? '✕' : k === o.now ? '…' : ''}</small></button>`; }
+      ov.querySelector('.cal').innerHTML = h;
+    };
+    const close = () => { ov.remove(); document.removeEventListener('keydown', esc, true); if (was && was.isConnected) was.focus({ preventScroll: true }); };
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); return close(); } if (e.key === 'Tab') { const f = [...ov.querySelectorAll('button:not(:disabled)')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } e.stopPropagation(); };
+    ov.onclick = (e) => { const b = e.target.closest('button'); if (e.target === ov || (b && b.className === 'x')) return close(); if (!b || b.disabled) return; if (b.dataset.m) { m = shift(+b.dataset.m); paint(); if (b.disabled) ov.querySelector('.x').focus(); } else { close(); o.pick(b.dataset.k); } };
+    paint(); document.addEventListener('keydown', esc, true); document.body.appendChild(ov); ov.querySelector('.x').focus({ preventScroll: true });
+  };
+  // меню игры: кнопка архива под карточкой дня и карточка начатого. o: game, title, what, g, stats, daily, saved, prog(s), resume(старое место?), begin(дата)
+  D.archMenu = (o) => {
+    let b = document.getElementById('arch-btn'); const has = o.saved && window.PGDirty(o.game, o.saved);
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'arch-btn'; b.className = 'rec-btn'; b.textContent = '📅 Архив: задания прошлых дней'; const c = document.getElementById('daily-btn').parentElement; c.parentElement.insertBefore(b, c.nextSibling); }
+    D.old('old-arch', has, has ? `${o.what} за ${human(o.saved.dateKey)}` : '', has ? 'Из архива: ' + o.prog(o.saved) : '', () => o.resume(false));
+    b.onclick = () => D.archive({ title: o.title, stats: o.stats(), now: has ? o.saved.dateKey : '', pick: (k) => { if (o.daily && o.daily.dateKey === k) return o.resume(true); D.start(o.saved, 'dateKey', k, o.game, o.saved ? `${o.what} за ${human(o.saved.dateKey)}` : '', o.g, () => o.resume(false), () => o.begin(k), true); } });
+  };
+  { const st = document.createElement('style'); st.textContent = '.pgd-arch { position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.5); } .pgd-arch > div { box-sizing:border-box; width:100%; max-width:400px; max-height:100%; overflow-y:auto; padding:20px; border:1px solid var(--k-line); border-radius:14px; background:var(--k-panel); color:var(--k-tx); } .pgd-arch h3 { margin:0 0 6px; font-size:20px; } .pgd-arch p { margin:0 0 14px; color:var(--k-mu); font-size:14px; line-height:1.45; } .pgd-arch .nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; } .pgd-arch button { font:inherit; color:inherit; cursor:pointer; border:1px solid var(--k-line); border-radius:10px; background:var(--k-surf); } .pgd-arch button:disabled { opacity:.35; cursor:default; } .pgd-arch .nav button { width:44px; height:40px; font-size:20px; } .pgd-arch .cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; } .pgd-arch .cal i { font-style:normal; font-size:12px; text-align:center; color:var(--k-mu); } .pgd-arch .cal button { position:relative; aspect-ratio:1; padding:0; font-size:15px; font-weight:600; } .pgd-arch .cal small { position:absolute; right:4px; bottom:1px; font-size:11px; line-height:1.2; } .pgd-arch .cal .done { background:color-mix(in srgb, #3F8F5B 28%, var(--k-surf)); border-color:#3F8F5B; } .pgd-arch .cal .lost { background:color-mix(in srgb, #B5524A 22%, var(--k-surf)); } .pgd-arch .cal .now { outline:2px solid var(--k-tx); } .pgd-arch .cal .today { opacity:1; border-style:dashed; } .pgd-arch .cal button:not(:disabled):hover { filter:brightness(1.08); } .pgd-arch .x { display:block; width:100%; min-height:44px; margin-top:14px; font-weight:600; }'; document.head.appendChild(st); }
   window.PGDaily = D;
 })();
