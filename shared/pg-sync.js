@@ -13,7 +13,7 @@
     sudokuVarSave: { m: 'lww', slow: true }, sudokuStats: { m: 'stats' }, crosswordStats: { m: 'stats' },
     nonogramPrefs: { m: 'lww' }, nonogramSave: { m: 'lww', slow: true }, nonogramStats: { m: 'stats' }, nonogramSeen: { m: 'set' },      // решённые рисунки: списки объединяются
     stoStats: { m: 'stats' }, stoTheme: { m: 'lww' }, stoSave: { m: 'lww', slow: true, own: true },
-    codeStats: { m: 'stats' }, codePrefs: { m: 'lww' }, codeSetDone: { m: 'set' }, codeSave: { m: 'lww', slow: true },
+    codeStats: { m: 'stats' }, codePrefs: { m: 'lww' }, codeSetDone: { m: 'set' }, codeSave: { m: 'lww', slow: true }, codeWeekSave: { m: 'lww', slow: true },
     fivePrefs: { m: 'lww' }, fiveStats: { m: 'stats' }, fiveSave: { m: 'lww', slow: true }, fiveDailySave: { m: 'lww', slow: true },      // «Пять букв»: статистика, игра без ограничений и — отдельно — слово дня
     klondikeStats: { m: 'stats' }, klondikePrefs: { m: 'lww' }, klondikeTasks: { m: 'set' }, klondikeSave: { m: 'lww', slow: true }, spiderStats: { m: 'stats' }, spiderPrefs: { m: 'lww' }, spiderSave: { m: 'lww', slow: true },      // пасьянсы
     wordsStats: { m: 'stats' }, wordsPrefs: { m: 'lww' }, wordsSave: { m: 'lww', slow: true },
@@ -62,7 +62,7 @@
   const dayBefore = (key) => { const [y, m, d] = key.split('-').map(Number); return keyOf(new Date(y, m - 1, d - 1)); };
   const recId = (r) => r.gameId || r.cid || r.date;      // одна и та же партия с двух устройств — одна запись
   // Задание дня (недели) помнит свою дату, партия с компьютером — свой номер. Удаление тоже помнит, что именно удалили: законченное вчерашнее задание не трогает сегодняшнее
-  const DATED = /^(\w+DailySave|crosswordWeekSave)$/, GAME = /^(chess|draughts)Current$/, TAGK = 'pgSyncTags', tagged = (k) => DATED.test(k) || GAME.test(k);
+  const DATED = /^(\w+DailySave|crosswordWeekSave|codeWeekSave)$/, GAME = /^(chess|draughts)Current$/, TAGK = 'pgSyncTags', tagged = (k) => DATED.test(k) || GAME.test(k);
   const tagOf = (k, v) => { const o = tagged(k) ? parse(v) : null; return !isObj(o) ? '' : String((DATED.test(k) ? o.dateKey || o.week || o.date : o.id) || ''); }, delTag = (c) => (c && c.del && /^tag:/.test(c.v || '') ? c.v.slice(4) : '');
   const getTags = () => parse(getL(TAGK)) || {}, putTag = (k, t) => { const o = getTags(); if (JSON.stringify(o[k]) === JSON.stringify(t)) return; o[k] = t; try { rawSet.call(ls, TAGK, JSON.stringify(o)); } catch (e) {} };      // own — в сохранении есть сделанное здесь, x — что здесь удалили последним
   const solvedOn = (k, tag) => { const s = parse(getL(k.replace(/(Daily|Week)Save$/, 'Stats'))) || {}, r = ((/Week/.test(k) ? s.weekly : s.daily) || {}).results || {}; return r[tag] != null; };
