@@ -18,7 +18,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="shared/pg-settings.js?v=529a36d6d1"></script>
+<script src="shared/pg-settings.js?v=b84f6f8714"></script>
 <script src="shared/pg-music.js?v=e5feee2566"></script>
 <script src="shared/pg-sync.js?v=301908697f"></script>
 <script src="shared/pg-friends.js?v=f91f412592"></script>
@@ -304,7 +304,7 @@ html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="c
 
   <footer>
     <div>Pep Games · бесплатно, без рекламы</div>
-    <div style="margin-top:6px;font-size:11px;color:var(--k-mu2)">Версия 2.37.1 · 29 декабря 2026</div><div style="font-size:11px;color:var(--k-mu2)"><a href="#" id="fb-open" style="color:inherit">Обратная связь</a> · <a href="licenses/" style="color:inherit">Лицензии и авторы</a></div><div style="margin-top:4px;font-size:11px;color:var(--k-mu2)">Сайт защищён reCAPTCHA: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:inherit">конфиденциальность</a> и <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:inherit">условия</a> Google</div>
+    <div style="margin-top:6px;font-size:11px;color:var(--k-mu2)">Версия 2.37.2 · 29 декабря 2026</div><div style="font-size:11px;color:var(--k-mu2)"><a href="#" id="fb-open" style="color:inherit">Обратная связь</a> · <a href="licenses/" style="color:inherit">Лицензии и авторы</a></div><div style="margin-top:4px;font-size:11px;color:var(--k-mu2)">Сайт защищён reCAPTCHA: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:inherit">конфиденциальность</a> и <a href="https://policies.google.com/terms" target="_blank" rel="noopener" style="color:inherit">условия</a> Google</div>
   </footer>
 </div>
 
@@ -525,8 +525,10 @@ const PF = (() => {
     $('pf-heat').innerHTML = h;
     const pts = []; for (let k = 29; k >= 0; k--) { const dt = new Date(today); dt.setDate(today.getDate() - k); pts.push([dt, d[keyOf(dt)] ? d[keyOf(dt)].n | 0 : 0]); }
     const mx = Math.max(3, ...pts.map((p) => p[1])), W = 600, H = 150, bw = W / 30;
-    $('pf-perday').innerHTML = totalN ? `<svg class="pf-chart" viewBox="0 0 ${W} ${H + 22}"><line class="ax" x1="0" y1="${H}" x2="${W}" y2="${H}"/>` + pts.map(([dt, n], i) => `<rect class="bar2" x="${i * bw + 3}" y="${H - (n / mx) * (H - 10)}" width="${bw - 6}" height="${(n / mx) * (H - 10)}"><title>${dt.getDate()} ${months[dt.getMonth()]}: ${n}</title></rect>` + (i % 5 === 0 || i === 29 ? `<text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle">${dt.getDate()}.${String(dt.getMonth() + 1).padStart(2, '0')}</text>` : '')).join('') + `<text x="2" y="12">${mx}</text></svg>` : '<div class="pf-empty">Пока пусто — сыграйте во что-нибудь.</div>';
-    const cnt = GAMES.map(([bit, id, , n]) => [n, Object.values(d).filter((x) => (x.g | 0) & bit).length, id]).sort((a, b) => b[1] - a[1]), top = Math.max(1, cnt[0][1]);
+    $('pf-perday').innerHTML = totalN ? `<svg class="pf-chart" viewBox="-10 0 ${W + 20} ${H + 22}"><line class="ax" x1="0" y1="${H}" x2="${W}" y2="${H}"/>` + pts.map(([dt, n], i) => `<rect class="bar2" x="${i * bw + 3}" y="${H - (n / mx) * (H - 10)}" width="${bw - 6}" height="${(n / mx) * (H - 10)}"><title>${dt.getDate()} ${months[dt.getMonth()]}: ${n}</title></rect>` + (i % 5 === 0 || i === 29 ? `<text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle">${dt.getDate()}.${String(dt.getMonth() + 1).padStart(2, '0')}</text>` : '')).join('') + `<text x="2" y="12">${mx}</text></svg>` : '<div class="pf-empty">Пока пусто — сыграйте во что-нибудь.</div>';
+    // поля графика — по самим подписям: на телефоне шрифт крупнее, и крайние даты иначе обрезались бы
+    const fit = (g) => { if (!g) return; const v = g.viewBox.baseVal; let l = v.x, r = v.x + v.width, b = v.y + v.height, t = v.y; g.querySelectorAll('text').forEach((e) => { const q = e.getBBox(); l = Math.min(l, q.x - 2); r = Math.max(r, q.x + q.width + 2); b = Math.max(b, q.y + q.height + 1); t = Math.min(t, q.y); }); g.setAttribute('viewBox', [l, t, r - l, b - t].map((x) => Math.round(x * 10) / 10).join(' ')); };
+    fit($('pf-perday').querySelector('svg')); const cnt = GAMES.map(([bit, id, , n]) => [n, Object.values(d).filter((x) => (x.g | 0) & bit).length, id]).sort((a, b) => b[1] - a[1]), top = Math.max(1, cnt[0][1]);
     $('pf-fav').innerHTML = cnt[0][1] ? cnt.filter((x) => x[1]).map(([n, v, id]) => `<div data-g="${id}"><span>${n}</span><span class="b"><i style="width:${Math.round(100 * v / top)}%;background:var(--g)"></i></span><span>${v} ${pl(v, 'день', 'дня', 'дней')}</span></div>`).join('') : '<div class="pf-empty">Здесь появятся игры, в которые вы играете чаще всего.</div>';
     const st = (k) => load(k, {}), sto = st('stoStats'), ws = st('wordsStats'), code = st('codeStats'), five = st('fiveStats'), kl = st('klondikeStats'), sp = st('spiderStats'), cardRows = (q, id) => { const v = Object.values(PGCardWins(id, q)), w = v.reduce((a, x) => a + num(x.w), 0), p = v.reduce((a, x) => a + num(x.p), 0), d = num(PGStreak(q.daily)); return [['Собрано', num(w)], ['Начато', num(p)], ['Серия расклада дня', `${d} ${pl(d, 'день', 'дня', 'дней')}`]]; };
     const pct = (w, p) => (p ? Math.round(100 * w / p) + '%' : '—'), sumS = (o) => Object.values((o && o.solved) || {}).reduce((a, b) => a + (+b || 0), 0);
@@ -551,7 +553,7 @@ const PF = (() => {
     if (list.length < 2) $('pf-dchart').innerHTML = `<div class="pf-empty">${list.length ? 'Решите ещё хотя бы одну ежедневную головоломку — и появится график.' : 'Решайте ежедневную головоломку — здесь появится график вашего времени.'}</div>`;
     else { const W2 = 600, H2 = 160, mxT = Math.max(...list.map((x) => x[1])) * 1.15, step = W2 / (list.length - 1), y = (t) => H2 - (t / mxT) * (H2 - 14);
       const avg = list.reduce((a, x) => a + x[1], 0) / list.length, best = Math.min(...list.map((x) => x[1]));
-      $('pf-dchart').innerHTML = `<svg class="pf-chart" viewBox="-30 0 ${W2 + 50} ${H2 + 24}"><line class="ax" x1="0" y1="${H2}" x2="${W2}" y2="${H2}"/><polyline class="ln" points="${list.map(([, t], i) => `${i * step},${y(t)}`).join(' ')}"/>` + list.map(([k, t], i) => `<circle class="pt" cx="${i * step}" cy="${y(t)}" r="4"><title>${+k.slice(8)} ${months[+k.slice(5, 7) - 1]}: ${fmt(t)}</title></circle>` + (i % 3 === 0 || i === list.length - 1 ? `<text x="${i * step}" y="${H2 + 17}" text-anchor="middle">${+k.slice(8)}.${k.slice(5, 7)}</text>` : '')).join('') + `<text x="-28" y="${y(mxT / 1.15) + 4}">${fmt(mxT / 1.15)}</text></svg><div class="pf-empty">Среднее время — ${fmt(avg)}, лучшее — ${fmt(best)}.</div>`; }
+      $('pf-dchart').innerHTML = `<svg class="pf-chart" viewBox="-30 0 ${W2 + 50} ${H2 + 24}"><line class="ax" x1="0" y1="${H2}" x2="${W2}" y2="${H2}"/><polyline class="ln" points="${list.map(([, t], i) => `${i * step},${y(t)}`).join(' ')}"/>` + list.map(([k, t], i) => `<circle class="pt" cx="${i * step}" cy="${y(t)}" r="4"><title>${+k.slice(8)} ${months[+k.slice(5, 7) - 1]}: ${fmt(t)}</title></circle>` + ((i % 3 === 0 && i < list.length - 2) || i === list.length - 1 ? `<text x="${i * step}" y="${H2 + 17}" text-anchor="middle">${+k.slice(8)}.${k.slice(5, 7)}</text>` : '')).join('') + `<text x="-8" y="${y(mxT / 1.15) + 4}" text-anchor="end">${fmt(mxT / 1.15)}</text></svg><div class="pf-empty">Среднее время — ${fmt(avg)}, лучшее — ${fmt(best)}.</div>`; fit($('pf-dchart').querySelector('svg')); }
   }
   return { overview, stats, fill };
 })();

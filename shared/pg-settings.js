@@ -413,3 +413,41 @@ window.PGFx = function () {
     for (const p of P) { p.vx *= Math.pow(0.985, k); p.vy = Math.min(4.2, p.vy + 0.36 * k); p.x += p.vx * k; p.y += p.vy * k; p.a += p.va * k; p.t += 0.16 * k; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.scale(1, Math.cos(p.t)); x.fillStyle = p.c; if (ny && p.c === '#8CC8EE') { x.font = p.h * 1.9 + 'px sans-serif'; x.fillText('❄', -p.h * 0.9, p.h * 0.6); } else x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
     if (T < 170) requestAnimationFrame(step); else cv.remove(); }; requestAnimationFrame(step);
 };
+
+// ============ Незаметное обновление открытой страницы ============
+// При каждом открытии сайт и так берёт свежие файлы. Здесь — про вкладку, которая висит давно, и приложение, которое свернули и развернули.
+// Узнаём из version.json, что вышла новая версия, и перезагружаем страницу, только когда это никому не мешает: открыто меню, нет окон, музыки, ожидания соперника и набранного текста.
+// Лучше всего — пока вкладка скрыта; иначе — сразу при возвращении, пока ничего не нажали, или после двух минут без действий. Идущую игру не трогаем никогда
+window.PGVersion = '2.37.2';
+(function () {
+  const src = (document.currentScript || {}).src || ''; if (!src || window.PGUpdate) return; const FILE = src.replace(/shared\/pg-settings\.js.*$/, 'version.json'), KEY = 'pgUpdate', IDLE = 120000;
+  let fresh = null, last = 0, input = Date.now(), back = 0, going = false;
+  const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+  const seen = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  function quiet() {
+    try {
+      if (window.PGQuiet) { if (!window.PGQuiet()) return false; } else { const m = document.getElementById('menu') || document.getElementById('setup'), g = document.getElementById('game') || document.getElementById('game-ui'); if ((m && !seen(m)) || seen(g)) return false; }
+      if (['setup-view-waiting', 'setup-view-join-prompt', 'lobby'].some((i) => seen(document.getElementById(i)))) return false;
+      if (window.PGMusic && window.PGMusic.state !== 'off') return false; if (window.PGTutor && window.PGTutor.active && window.PGTutor.active()) return false;
+      if ([...document.querySelectorAll('[role="dialog"], .pg-ov, .pg-ask, .ov, .pga-ov, .pgf-ov, .pgi-ov, .pgl-ov, .pgs-sheet')].some(seen)) return false;
+      const a = document.activeElement; if (a && (a.isContentEditable || /^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range)$/.test(a.type)))) return false;
+      if ([...document.querySelectorAll('textarea')].some((t) => t.value && seen(t))) return false;
+      for (let e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') { const r = e.getBoundingClientRect(); if (r.width > innerWidth * 0.6 && r.height > innerHeight * 0.6 && e.id !== 'menu' && e.id !== 'setup') return false; }      // поверх меню открыто окно
+      return true;
+    } catch (e) { return false; }
+  }
+  function apply() {
+    if (!fresh || going || navigator.onLine === false) return; const now = Date.now(); if (!document.hidden && !(back && input < back && now - back < 6000) && now - Math.max(input, back) < (window.__pgIdle || IDLE)) return; if (!quiet()) return;
+    // GitHub раздаёт новые файлы не мгновенно: если после перезагрузки версия прежняя, повторяем не чаще раза в десять минут и не больше трёх раз
+    try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'), n = o.v === fresh ? o.n : 0; if (n && (n >= 3 || now - o.t < 600000)) return; sessionStorage.setItem(KEY, JSON.stringify({ v: fresh, n: n + 1, t: now })); if (!sessionStorage.getItem(KEY)) return; } catch (e) { return; }
+    going = true; location.reload();
+  }
+  async function check() {
+    if (going || navigator.onLine === false || Date.now() - last < (window.__pgUpdGap || 60000)) return apply(); last = Date.now();
+    try { const r = await fetch(FILE, { cache: 'no-store' }), v = r.ok && (await r.json()).version; if (/^\d+\.\d+\.\d+$/.test(v || '') && newer(v, window.PGVersion)) fresh = v; } catch (e) {} apply();
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input'].forEach((n) => window.addEventListener(n, () => { input = Date.now(); }, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) back = Date.now(); check(); }); window.addEventListener('pageshow', (e) => { if (e.persisted) { back = Date.now(); check(); } }); window.addEventListener('online', () => setTimeout(check, 3000));
+  setInterval(() => { if (Date.now() - last > 600000) check(); else apply(); }, 15000); setTimeout(check, 8000);
+  window.PGUpdate = { check, quiet, newer, get found() { return fresh; } };
+})();

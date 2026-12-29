@@ -1,5 +1,5 @@
 // Офлайн-кэш судоку. Сеть в приоритете (обновления подхватываются сами); чистим только свои кэши (префикс pep-nonogram-).
-const CACHE = 'pep-nonogram-v36';
+const CACHE = 'pep-nonogram-v37';
 const ASSETS = ['./index.html', './manifest.json', './favicon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 // общие модули страницы (site/shared/) — сохраняем сразу при установке, иначе после первого открытия без интернета их может не оказаться
 const COLOR = ['./color/index.html', './color/data.txt'];      // цветные кроссворды
