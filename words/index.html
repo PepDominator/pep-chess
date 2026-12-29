@@ -57,10 +57,12 @@
     const L = o.custom ? (() => { const c = o.custom, d = [].concat(DIRS.line, c.diag ? [SE, NE] : [], c.back ? [W, N] : [], c.diag && c.back ? [NW, SW] : []); const area = c.R * c.C; return { name: 'Свой', R: c.R, C: c.C, dirs: d, maxL: c.maxL, maxLen: Math.min(c.max, Math.max(c.R, c.C)), secret: area > 220 ? [6, 12] : area > 120 ? [5, 10] : [4, 8] }; })() : LEVELS[o.level || 2], R = L.R, C = L.C, rnd = mulberry32((o.seed >>> 0) || 1);
     const minLen = o.custom ? Math.max(3, o.custom.min) : 4, ok = (x) => x.l <= L.maxL && x.w.length >= minLen && x.w.length <= L.maxLen, all = !o.theme || o.theme === 'Всё';
     const clean = (a) => [...new Set(a.map((x) => norm(x.w)))].filter((w) => /^[А-Я]+$/.test(w));
-    const pool0 = clean(dict.filter((x) => ok(x) && (all || x.t === o.theme))), extra = all ? [] : clean(dict.filter((x) => ok(x) && x.t !== o.theme));
+    const own = clean(dict.filter((x) => ok(x) && (all || x.t === o.theme))), pool0 = own.length < 150 && !all ? [...new Set(own.concat(clean(dict.filter((x) => ok(x) && x.s && x.s.includes(o.theme)))))] : own;      // своих слов мало — берём и те, у которых эта тема вторая
+    const inPool = new Set(pool0), extra = all ? [] : clean(dict.filter((x) => ok(x) && x.t !== o.theme)).filter((w) => !inPool.has(w));
     const secretPool = [...new Set(dict.filter((x) => x.l <= 2).map((x) => norm(x.w)))].filter((w) => /^[А-Я]+$/.test(w));
-    for (let attempt = 0; attempt < 40; attempt++) {
-      const mixed = !all && attempt >= 15;            // в теме мало слов — после 15 попыток добираем словами из других тем
+    const mixAt = pool0.length < 150 ? 15 : 25;      // когда добирать словами из других тем: если в теме слов много, неудача — дело случая, пробуем дольше
+    for (let attempt = 0; attempt < mixAt + 25; attempt++) {
+      const mixed = !all && attempt >= mixAt;
       const grid = new Array(R * C).fill(''), placed = [], pool = shuffle(pool0.slice(), rnd).concat(mixed ? shuffle(extra.slice(), rnd) : []);
       const empty = () => grid.reduce((n, ch) => n + (ch ? 0 : 1), 0);
       const clash = (w) => placed.some((p) => p.w.includes(w) || w.includes(p.w) || (L.dirs.length > 4 && (p.w.includes([...w].reverse().join('')) || w.includes([...p.w].reverse().join('')))));
@@ -154,6 +156,7 @@
     const ok = (x) => x.l <= L.maxL && x.w.length >= L.min && x.w.length <= L.max;
     const byLen = (arr) => { const m = {}; for (const w of [...new Set(arr.map((x) => norm(x.w)))].filter((w) => /^[А-Я]+$/.test(w))) (m[w.length] = m[w.length] || []).push(w); return m; };
     const theme = byLen(dict.filter((x) => ok(x) && (all || x.t === o.theme))), other = all ? {} : byLen(dict.filter((x) => ok(x) && x.t !== o.theme));
+    if (!all) { const near = byLen(dict.filter((x) => ok(x) && x.s && x.s.includes(o.theme))); for (const n in near) if (!theme[n] || theme[n].length < 15) theme[n] = [...new Set((theme[n] || []).concat(near[n]))]; }      // коротких или длинных слов мало — добавляем слова, у которых эта тема вторая
     let twins = 0;
     for (let attempt = 0; attempt < 80; attempt++) {
       const path = hamPath(R, C, rnd), lens = cutLengths(R * C, L.min, L.max, rnd); if (!lens) continue;
@@ -372,7 +375,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.34.0 · 29 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.35.0 · 29 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -395,7 +398,7 @@ table.stats td { border-bottom-color:var(--border); }
   let D = null, S = null, prefs = Object.assign({ level: 1, theme: 'Всё', mode: 'fil', list: true, custom: defCustom() }, load(LS.prefs, {})), stats = Object.assign(defStats(), load(LS.stats, {}));
   { const df = defCustom(); if (!['fil', 'line'].includes(prefs.mode)) prefs.mode = 'fil'; if (!prefs.custom || typeof prefs.custom !== 'object') prefs.custom = df; for (const m in df) if (!prefs.custom[m] || typeof prefs.custom[m] !== 'object') prefs.custom[m] = df[m]; }
   if (!stats.fil) stats.fil = { solved: {}, best: {} };
-  const loadD = () => (D ? Promise.resolve(D) : fetch('../data/words.json').then((r) => r.json()).then((a) => (D = a.map(([w, t, l]) => ({ w, t, l })))));
+  const loadD = () => (D ? Promise.resolve(D) : fetch('../data/words.json').then((r) => r.json()).then((a) => (D = a.map(([w, t, l, s]) => ({ w, t, l, s })))));
   let CL = null; const loadC = () => CL || (CL = fetch('../data/clues.json').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.json(); }).catch((e) => { CL = null; throw e; }));
   if (!prefs.custom) prefs.custom = defCustom();
   const LV = (mode, l, c) => (l === 6 ? { name: 'Свой', R: (c || prefs.custom[mode]).R, C: (c || prefs.custom[mode]).C } : (mode === 'fil' ? WS.FIL : WS.LEVELS)[l]);
@@ -410,7 +413,7 @@ table.stats td { border-bottom-color:var(--border); }
       p.kind = mode;
       S = { p, mode, found: [], time: 0, hints: 0, daily: !!o.daily, dateKey: o.daily ? o.dateKey || todayKey() : null      /* дата, для которой задание загружено: сутки могли смениться */
        , secretDone: false, tutorial: !!o.tutorial, list: o.list != null ? o.list : prefs.list, def: !!o.def };
-      if (S.def) { const me = S; loadC().then((c) => { if (S !== me) return; S.clues = p.words.map((x) => c[x.w.toLowerCase().replace(/ё/g, 'е')] || ''); if (S.clues.filter(Boolean).length < p.words.length) S.clues = S.clues.map((q, k) => q || `Слово из ${p.words[k].w.length} букв на «${p.words[k].w[0]}»`); save(); render(); }).catch(() => { S.def = false; S.list = true; render(); toast('Определения не загрузились — показываем список слов', 3500); }); }
+      if (S.def) { const me = S; loadC().then((c) => { if (S !== me) return; S.clues = p.words.map((x) => { const w = x.w.toLowerCase().replace(/ё/g, 'е'); return c[w + '|' + p.theme] || c[w] || ''; }); if (S.clues.filter(Boolean).length < p.words.length) S.clues = S.clues.map((q, k) => q || `Слово из ${p.words[k].w.length} букв на «${p.words[k].w[0]}»`); save(); render(); }).catch(() => { S.def = false; S.list = true; render(); toast('Определения не загрузились — показываем список слов', 3500); }); }
       openGame(); if (p.mixed) setTimeout(() => toast(`В теме «${p.theme}» мало подходящих слов — добавлено ${p.outside} из других тем`), 400);
     }).catch(() => toast('Не удалось загрузить словарь'));
   }
