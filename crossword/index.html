@@ -20,10 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=b1c546c19a"></script>
+<script src="../shared/pg-sync.js?v=53fb848666"></script>
 <script src="../shared/pg-daily.js?v=81171c70bb"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=6c76cf07c6"></script>
+<script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -443,7 +443,7 @@ const $ = (id) => document.getElementById(id);
 const CW = new Function($('cw-engine').textContent + '\nreturn CW;')();
 let DICT = null, DICT_TEXT = '';              // словарь подгружается отдельным файлом после открытия страницы (и хранится для офлайна)
 const dictReady = fetch('dict.json').then((r) => { if (!r.ok) throw new Error('dict'); return r.text(); }).then((s) => { DICT_TEXT = s; DICT = JSON.parse(s); return DICT; });
-const BUILD = '2.30.0 · 28 декабря 2026';
+const BUILD = '2.31.0 · 29 декабря 2026';
 const SIZE = { small: 'Малый', medium: 'Средний', large: 'Большой', huge: 'Огромный', super: 'Супербольшой', mega: 'Суперкроссворд' };
 const LVL = { 1: 'Очень лёгкий', 2: 'Лёгкий', 3: 'Средний', 4: 'Сложный', 5: 'Эксперт' };
 const LVL_INFO = { 1: 'Самые знакомые слова, простые вопросы', 2: 'Знакомые слова, прямые вопросы', 3: 'Разные слова, как в обычном кроссворде', 4: 'Редкие слова, вопросы с намёком', 5: 'Редкие и узкие слова, вопросы с подвохом' };

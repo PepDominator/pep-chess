@@ -7,10 +7,10 @@ const probe = () => {
   if (box) { const q = box.querySelector('.pg-panel') || box.firstElementChild, r = q && q.getBoundingClientRect(); let ok = false; for (let a = q; a; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowY)) ok = true; if (r && (r.top < -1 || r.bottom > vh + 1) && !ok) bad.push('окно не помещается и не прокручивается'); } return bad;
 };
 module.exports = async ({ b, url, report }) => {
-  for (const g of [''].concat(GAMES, 'chess/puzzles', 'chess/openings', 'draughts/tasks', 'nonogram/color')) {
+  for (const g of [''].concat(GAMES, 'chess/puzzles', 'chess/openings', 'chess/endgames', 'sudoku/learn', 'draughts/tasks', 'nonogram/color')) {
     const p = await page(b, report), found = {}; await p.open(url + (g ? g + '/' : ''));
     for (const st of ['меню', 'игра', 'настройки']) {
-      if (st === 'игра') { if (!g) continue; await p.click({ chess: '#start-btn', draughts: '#start-btn', sto: '#play-btn', five: '#m-free', 'chess/openings': '.op' }[g] || '#new-btn'); await wait(1600); await p.tidy(); } if (st === 'настройки') { await p.evaluate(() => openPgSettings()); await wait(200); }
+      if (st === 'игра') { if (!g) continue; await p.click({ chess: '#start-btn', draughts: '#start-btn', sto: '#play-btn', five: '#m-free', 'chess/openings': '.op', 'chess/endgames': '#list button', 'sudoku/learn': '[data-k]' }[g] || '#new-btn'); await wait(1600); await p.tidy(); } if (st === 'настройки') { await p.evaluate(() => openPgSettings()); await wait(200); }
       for (const [width, height] of SIZES) { await p.setViewportSize({ width, height }); await wait(130); for (const x of await p.evaluate(probe)) (found[st + ': ' + x] ||= []).push(width + '×' + height); }
     }
     const l = Object.entries(found); report(!l.length, (g || 'главная') + ': всё помещается', l.slice(0, 4).map(([k, v]) => `${k} (${v.join(', ')})`).join('; ')); await p.context().close();

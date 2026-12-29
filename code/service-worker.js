@@ -1,12 +1,12 @@
 // Офлайн-кэш «Кроссвычерк». Сеть в приоритете; словарь кэшируется при первом открытии. Чистим только свои кэши (префикс pep-code-).
-const CACHE = 'pep-code-v29';
+const CACHE = 'pep-code-v30';
 const ASSETS = ['./index.html', '../data/words.json', './manifest.json', './favicon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 // общие модули страницы (site/shared/) — сохраняем сразу при установке, иначе после первого открытия без интернета их может не оказаться
 const SHARED = ['../shared/pg-theme.css', '../shared/pg-art.js', '../shared/fonts/geologica-cyrillic.woff2', '../shared/fonts/geologica-latin.woff2', '../shared/pg-settings.js', '../shared/pg-music.js', '../shared/pg-sync.js', '../shared/pg-daily.js', '../shared/pg-records.js', '../shared/pg-ach.js', '../shared/pg-rules.js', '../shared/pg-tutor.js'];
 // готовые задания дня хранятся отдельно от версии игры — см. shared/pg-daily-sw.js
 importScripts('../shared/pg-daily-sw.js');
 const CROSS = false;
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.concat(SHARED))).then(() => PGDailySW.adopt().catch(() => {})).then(() => PGDailySW.ensure(CROSS, true).catch(() => {})).then(() => self.skipWaiting())); });
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.concat(SHARED, ['./hard.txt']))).then(() => PGDailySW.adopt().catch(() => {})).then(() => PGDailySW.ensure(CROSS, true).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(PGDailySW.adopt().catch(() => {}).then(() => caches.keys()).then((ks) => Promise.all(ks.filter((k) => k.startsWith('pep-code-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });

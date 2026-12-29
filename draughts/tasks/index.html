@@ -15,8 +15,8 @@
 <meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/draughts.png">
 <script src="../../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../../shared/pg-sync.js?v=b1c546c19a"></script>
-<script src="../../shared/pg-ach.js?v=6c76cf07c6"></script>
+<script src="../../shared/pg-sync.js?v=53fb848666"></script>
+<script src="../../shared/pg-ach.js?v=2d2cd2d045"></script>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
 <link rel="apple-touch-icon" href="../icon-192.png">
@@ -45,6 +45,9 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
 .ver, .src { font-size:12px; color:var(--k-mu); text-align:center; margin-top:14px; line-height:1.5; } .src a { color:inherit; }
 /* сообщение о достижении не должно перехватывать ходы */
 #pga-toasts .pga-toast { pointer-events:none; }
+.rt { display:grid; grid-template-columns:auto minmax(0,1fr); gap:18px; align-items:center; background:var(--g); color:var(--gi); border-radius:16px; padding:15px 18px; margin:16px 0 10px; } .rt small, .rt b, .rt span { display:block; } .rt small { font-size:13px; opacity:.85; } .rt b { font-size:40px; line-height:1.05; font-weight:750; letter-spacing:-.04em; } .rt span { font-size:12.5px; opacity:.85; margin-top:2px; } .rt svg { width:100%; height:60px; overflow:visible; } .rt polyline { fill:none; stroke:#FFD766; stroke-width:2.5; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.s3 { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } #rated-btn { margin-top:10px; } .sep { padding-top:20px; margin-top:26px !important; border-top:1px solid var(--k-line); font-size:17px !important; } .big.light { background:var(--k-panel); color:var(--k-tx); border:1px solid var(--k-line); }
+.dl { font-weight:700; } .dl.up { color:#1E7F45; } .dl.dn { color:var(--k-rt); } html[data-theme="dark"] .dl.up { color:#7FD3A0; }
 /* ---------- доска ---------- */
 #game { --s:min(calc((100vw - 24px) / 8), calc((100dvh - 250px) / 8), 80px); display:grid; grid-template-columns:auto; gap:12px; justify-content:center; }
 #board { position:relative; width:calc(var(--s) * 8); height:calc(var(--s) * 8); border-radius:6px; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; background-image:conic-gradient(var(--sq-dark,#6BA688) 25%, var(--sq-light,#E4EFD9) 0 50%, var(--sq-dark,#6BA688) 0 75%, var(--sq-light,#E4EFD9) 0); background-size:calc(var(--s) * 2) calc(var(--s) * 2); transform:scaleX(1); }
@@ -68,7 +71,7 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
 @media (prefers-reduced-motion:reduce) { #board .p { transition-duration:.01s; } }
 @media (max-width:420px) { #levels { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 
-.seg.s2 { grid-template-columns:repeat(2,minmax(0,1fr)); } .seg.s3 { grid-template-columns:repeat(3,minmax(0,1fr)); } .seg small { display:block; font-size:12px; font-weight:400; }
+.seg.s2 { grid-template-columns:repeat(2,minmax(0,1fr)); } .seg.s3 { grid-template-columns:repeat(3,minmax(0,1fr)); } .seg.s4 { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } @media (max-width:520px) { .seg.s4 { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } } .seg small { display:block; font-size:12px; font-weight:400; }
 #board { --n:8; background-size:calc(var(--s) * 16 / var(--n)) calc(var(--s) * 16 / var(--n)); background-image:conic-gradient(var(--sq-dark,#CF7462) 25%, var(--sq-light,#FBE9DA) 0 50%, var(--sq-dark,#CF7462) 0 75%, var(--sq-light,#FBE9DA) 0); }
 #board i { width:calc(100% / var(--n)); height:calc(100% / var(--n)); } #board .p { transition:left .22s ease, top .22s ease; } #board .can { box-shadow:inset 0 0 0 3px #FFD766; } #board .nm { font:600 calc(var(--s) * 8 / var(--n) * .17)/1 Geologica,system-ui,sans-serif; color:rgba(255,255,255,.8); padding:3px 4px; }
 </style>
@@ -81,16 +84,20 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
   <div class="pg-hero"><a class="back-hub" href="../">← Шашки</a><button class="pg-gear" type="button" onclick="openPgSettings()" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Задачи по шашкам</h2><p>Белые начинают и выигрывают</p></div><div data-art="draughts"></div></div>
   <div class="content">
     <div class="seg s2" id="kinds" role="group" aria-label="Вид шашек"></div>
+    <div class="card" id="day-card" style="margin-top:14px"><div><b>Задача дня</b><small id="day-info"></small></div><button id="day-btn" type="button">Решать</button></div>
+    <div class="rt"><div><small id="rt-k"></small><b id="rt-n"></b><span id="rt-i"></span></div><svg id="rt-g" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <button class="big" id="rated-btn" type="button">Решать на рейтинг</button>
+    <div class="title sep">Выбрать самому</div>
     <div class="title">Уровень</div>
-    <div class="seg s3" id="levels"></div>
+    <div class="seg s4" id="levels"></div>
     <div class="title"><label for="theme">Тема</label></div>
     <select id="theme"></select>
-    <button class="big" id="new-btn" type="button">Решать задачи</button>
+    <button class="big light" id="new-btn" type="button">Решать задачи</button>
     <div class="title">Ваша статистика</div>
     <table class="stats" id="stats"></table>
     <div id="sync-row" style="margin-top:16px"></div>
-    <div class="src">Позиции составлены и проверены программой: на каждом шаге выигрывает только один ход</div>
-    <div class="ver">Версия 2.30.0 · 28 декабря 2026</div>
+    <div class="src">Позиции составлены и проверены программой: на каждом шаге к цели ведёт только один ход</div>
+    <div class="ver">Версия 2.31.0 · 29 декабря 2026</div>
   </div>
 </div>
 <div id="game" class="hidden">
@@ -449,19 +456,36 @@ const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t
 
 (function () {
   const $ = (id) => document.getElementById(id), load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, wait = (ms) => new Promise((r) => setTimeout(r, ms)), pl = window.PGPl;
-  const KIND = { ru: ['Русские', '8 × 8, бить любым', 8], intl: ['Международные', '10 × 10, бить больше', 10] }, LV = ['Лёгкие', 'Средние', 'Сложные'], LS = ['2 хода', '3 хода', '4 хода и больше'], TH = { k: ['С прорывом в дамки', 'шашка проходит в дамки'], s: ['Большая жертва', 'отдать две шашки или больше'], e: ['Мало шашек', 'на доске не больше восьми фигур'] };
+  const KIND = { ru: ['Русские', '8 × 8, бить любым', 8], intl: ['Международные', '10 × 10, бить больше', 10] }, LV = ['Лёгкие', 'Средние', 'Сложные', 'Окончания'], LS = ['2 хода', '3 хода', '4 хода и больше', 'мало фигур'], TH = { k: ['С прорывом в дамки', 'шашка проходит в дамки'], s: ['Большая жертва', 'отдать две шашки или больше'], e: ['Мало шашек', 'на доске не больше восьми фигур'], g: ['Выиграть окончание', 'к победе ведёт только один ход'], n: ['Спасти ничью', 'все остальные ходы проигрывают'] };
   // правила берём те же, что и в самой игре
   const RUL = { ru: { moves: (b) => (c) => RU.legalMoves(b, c), apply: (b, m) => { const r = RU.applyMove(b, m); return r.board || r; } }, intl: { moves: (b) => (c) => getLegalMoves(b, c), apply: (b, m) => applyMove(b, m).board } };
-  const files = {}, get = (k) => files[k] || (files[k] = fetch(k + '.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then((t) => t.trim().split('\n').map((l) => { const [id, pos, mv, lv, th] = l.split(','); return { id, pos, mv: mv.split('.').map((x) => x.split('-').map(Number)), lv: +lv, th }; })).catch((e) => { delete files[k]; throw e; }));
+  // трудность оценивает программа: длина комбинации, жертвы, число фигур. Рейтинг игрока считается так же, как в шахматных задачах, отдельно для каждого вида шашек
+  const RT = (mv, pos, th, k) => { const n = (mv.split('.').length + 1) / 2, m = pos.replace(/\./g, '').length; return Math.round(Math.max(700, Math.min(2300, 850 + (n - 2) * 330 + (th.includes('s') ? 130 : 0) + (th.includes('k') ? 40 : 0) + (m - 12) * 14 + (k === 'intl' ? 60 : 0)))); };
+  function glicko(o, op, won) {      // op — рейтинг задачи; её собственная неточность мала и одинакова
+    const K = 173.7178, mu = (o.r - 1500) / K, ph = o.d / K, mj = (op - 1500) / K, pj = 80 / K, g = 1 / Math.sqrt(1 + 3 * pj * pj / Math.PI ** 2), E = 1 / (1 + Math.exp(-g * (mu - mj))), v = 1 / (g * g * E * (1 - E)), dl = v * g * (won - E), a = Math.log(o.v * o.v), T = 0.5, f = (x) => { const e = Math.exp(x), q = ph * ph + v + e; return e * (dl * dl - q) / (2 * q * q) - (x - a) / (T * T); };
+    let A = a, B = dl * dl > ph * ph + v ? Math.log(dl * dl - ph * ph - v) : (() => { let k = 1; while (f(a - k * T) < 0 && k < 50) k++; return a - k * T; })(), fa = f(A), fb = f(B); for (let i = 0; i < 60 && Math.abs(B - A) > 1e-6; i++) { const C = A + (A - B) * fa / (fb - fa), fc = f(C); if (fc * fb <= 0) { A = B; fa = fb; } else fa /= 2; B = C; fb = fc; }
+    const sg = Math.min(0.1, Math.exp(A / 2)), ps = Math.sqrt(ph * ph + sg * sg), pn = 1 / Math.sqrt(1 / (ps * ps) + 1 / v), mn = mu + pn * pn * g * (won - E); return { r: Math.max(400, Math.min(3300, mn * K + 1500)), d: Math.max(45, Math.min(350, pn * K)), v: sg };
+  }
+  const RK = () => (prefs.k === 'ru' ? 'draughtTaskRatingRu' : 'draughtTaskRatingIntl'), readR = (k) => { const o = load(k || RK(), null); return o && o.r > 0 && o.d > 0 && o.v > 0 ? o : { r: 1200, d: 350, v: 0.06, n: 0, h: [] }; };
+  function rate(won) { const p = P; if (!p || !p.rated || p.delta != null) return; const k = p.k === 'ru' ? 'draughtTaskRatingRu' : 'draughtTaskRatingIntl', o = readR(k), was = Math.round(o.r); Object.assign(o, glicko(o, p.q.rt, won ? 1 : 0), { n: (o.n || 0) + 1 }); o.h = (Array.isArray(o.h) ? o.h : []).concat(Math.round(o.r)).slice(-200); if (o.n >= 10) o.top = Math.max(o.top || 0, Math.round(o.r)); store(k, o); p.delta = Math.round(o.r) - was; p.now = Math.round(o.r); }
+  function paintR() { const o = readR(), h = (o.h || []).slice(-60), sure = o.d < 110; $('rt-k').textContent = 'Рейтинг: ' + KIND[prefs.k][0].toLowerCase(); $('rt-n').textContent = Math.round(o.r) + (sure ? '' : '?'); $('rt-i').textContent = o.n ? `${o.n} ${pl(o.n, 'задача', 'задачи', 'задач')}${o.top ? ', лучший ' + o.top : sure ? '' : ', уточняется'}` : 'Начальный, быстро уточнится'; const a = Math.min(...h), z = Math.max(...h), w = Math.max(60, z - a); $('rt-g').innerHTML = h.length > 1 ? `<polyline points="${h.map((v, i) => `${(i * 200 / (h.length - 1)).toFixed(1)},${(52 - (v - a) / w * 48).toFixed(1)}`).join(' ')}"/>` : ''; }
+  let all = []; function pickRated() { const t = readR().r, s = seen(), l = all.filter((q) => q.lv < 4 && left(q, s) && !(P && P.q.id === q.id)).sort((a, b) => Math.abs(a.rt - t) - Math.abs(b.rt - t)).slice(0, 40); return l[Math.floor(Math.random() * l.length)]; }
+  // задача дня одна для всех: из каждой пары «день + номер задачи» получается число, выигрывает наименьшее. По чётным дням русские шашки, по нечётным международные
+  const dkey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, today = () => dkey(new Date()), dayKind = () => (new Date().getDate() % 2 ? 'intl' : 'ru'), hash = (x) => { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return (h ^ h >>> 13) >>> 0; };
+  const readDay = () => Object.assign({ last: '', streak: 0, best: 0, ok: false }, load('draughtTaskDay', {})), dayStreak = (o) => { const y = new Date(); y.setDate(y.getDate() - 1); return o.last === today() || o.last === dkey(y) ? o.streak : 0; };
+  function paintDay() { const o = readDay(), n = dayStreak(o); $('day-info').textContent = (o.last === today() ? (o.ok ? 'Решена' : 'Решена с помощью') : KIND[dayKind()][0] + ' шашки, одна для всех') + (n > 1 ? `. ${n} ${pl(n, 'день', 'дня', 'дней')} подряд` : ''); $('day-btn').textContent = o.last === today() ? 'Ещё раз' : 'Решать'; }
+  $('day-btn').onclick = async () => { const k = dayKind(), t = today(); let l; try { l = await get(k); } catch (e) { $('day-info').textContent = 'Не загрузилась. Проверьте интернет'; return; } let b = null, m = Infinity; for (const q of l) { if (q.lv > 3) continue; const h = hash(t + q.id); if (h < m) { m = h; b = q; } } start(b, k, { day: t }); };
+  $('rated-btn').onclick = () => { const q = pickRated(); if (q) start(q, prefs.k, { rated: true }); };
+  const files = {}, get = (k) => files[k] || (files[k] = fetch(k + '.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then((t) => t.trim().split('\n').map((l) => { const [id, pos, mv, lv, th] = l.split(','); return { id, pos, mv: mv.split('.').map((x) => x.split('-').map(Number)), lv: +lv, th, rt: RT(mv, pos, th, k) }; })).catch((e) => { delete files[k]; throw e; }));
   let prefs = Object.assign({ k: 'ru', lv: 1, th: '' }, load('draughtTaskPrefs', {})), list = [], P = null, turn = 0; if (!KIND[prefs.k]) prefs.k = 'ru'; if (!LV[prefs.lv - 1]) prefs.lv = 1; if (prefs.th !== '!' && !TH[prefs.th]) prefs.th = '';
   const seen = () => new Set(load('draughtTaskSeen', [])), mark = (id, how) => { const a = load('draughtTaskSeen', []), v = id + how; if (!a.includes(v)) { a.push(v); store('draughtTaskSeen', a); } }, wrong = (q, s) => !s.has(q.id) && (s.has(q.id + '!') || s.has(q.id + '?')), left = (q, s) => !s.has(q.id) && !wrong(q, s);
   const total = (s) => { const all = new Set(), clean = new Set(); for (const x of s) { const id = x.slice(0, 6); if (x[6] !== '?') all.add(id); if (!x[6] && !s.has(id + '!') && !s.has(id + '?')) clean.add(id); } return { all: all.size, clean: clean.size }; };
 
   async function paintMenu() {
-    const my = ++turn, s = seen(), t = total(s); $('kinds').innerHTML = Object.keys(KIND).map((k) => `<button type="button" data-k="${k}" class="${prefs.k === k ? 'on' : ''}" aria-pressed="${prefs.k === k}">${KIND[k][0]}<small>${KIND[k][1]}</small></button>`).join(''); $('levels').innerHTML = LV.map((x, i) => `<button type="button" data-l="${i + 1}" class="${prefs.lv === i + 1 ? 'on' : ''}" aria-pressed="${prefs.lv === i + 1}">${x}<small>${LS[i]}</small></button>`).join('');
+    paintR(); paintDay(); const my = ++turn, s = seen(), t = total(s); $('kinds').innerHTML = Object.keys(KIND).map((k) => `<button type="button" data-k="${k}" class="${prefs.k === k ? 'on' : ''}" aria-pressed="${prefs.k === k}">${KIND[k][0]}<small>${KIND[k][1]}</small></button>`).join(''); $('levels').innerHTML = LV.map((x, i) => `<button type="button" data-l="${i + 1}" class="${prefs.lv === i + 1 ? 'on' : ''}" aria-pressed="${prefs.lv === i + 1}">${x}<small>${LS[i]}</small></button>`).join('');
     $('stats').innerHTML = t.all ? `<tr><td>Решено задач</td><td>${t.all}</td></tr><tr><td>С первой попытки</td><td>${t.clean} (${Math.round(100 * t.clean / t.all)}%)</td></tr>` : '<tr><td>Здесь появятся результаты</td><td></td></tr>';
-    let l = null; try { l = await get(prefs.k); } catch (e) {} if (my !== turn) return; if (!l) { $('theme').innerHTML = '<option>Задачи не загрузились. Проверьте интернет</option>'; $('new-btn').disabled = true; return; }
-    list = l.filter((q) => q.lv === prefs.lv); const num = (f) => list.filter((q) => f(q) && left(q, s)).length, bad = list.filter((q) => wrong(q, s)).length; if (prefs.th === '!' && !bad) prefs.th = '';
+    let l = null; try { l = await get(prefs.k); } catch (e) {} if (my !== turn) return; if (!l) { $('theme').innerHTML = '<option>Задачи не загрузились. Проверьте интернет</option>'; $('new-btn').disabled = $('rated-btn').disabled = true; return; }
+    all = l; $('rated-btn').disabled = false; list = l.filter((q) => q.lv === prefs.lv); const num = (f) => list.filter((q) => f(q) && left(q, s)).length, bad = list.filter((q) => wrong(q, s)).length; if (prefs.th === '!' && !bad) prefs.th = '';
     const opt = (v, t, k) => `<option value="${v}"${prefs.th === v ? ' selected' : ''}>${t}${k ? ` — ${k}` : ' — всё решено'}</option>`; $('theme').innerHTML = opt('', 'Любая', num(() => true)) + (bad ? opt('!', 'Мои ошибки', bad) : '') + Object.keys(TH).filter((x) => list.some((q) => q.th.includes(x))).map((x) => opt(x, TH[x][0], num((q) => q.th.includes(x)))).join(''); $('new-btn').disabled = false;
   }
   $('kinds').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; prefs.k = b.dataset.k; if (prefs.th === '!') prefs.th = ''; store('draughtTaskPrefs', prefs); paintMenu(); };
@@ -486,10 +510,11 @@ const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t
 
   // ---------- решение ----------
   const say = (b, s, cls) => { $('say').className = cls || ''; $('say').innerHTML = `<b>${b}</b>${s ? `<span>${s}</span>` : ''}`; }, task = () => 'Ход белых', buttons = (l) => { $('btns').innerHTML = ''; for (const [t, f, c, off] of l) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; if (c) b.className = c; if (off) b.disabled = true; $('btns').appendChild(b); } }, tools = () => buttons([['Подсказка', hint], ['Показать решение', solve]]);
-  function start(q, k) {
-    if (P) P.off = true; const n = KIND[k][2]; B.innerHTML = ''; els = new Map(); sel = null; B.style.setProperty('--n', n); const b = Array.from({ length: n }, () => Array(n).fill(null)); P = { q, k, n, b, i: 0, bad: false, hint: 0, busy: false, done: false, log: [] }; [...q.pos].forEach((ch, i) => { if (ch !== '.') { const [r, c] = rc(i + 1); b[r][c] = { color: ch.toLowerCase(), king: ch < 'a' }; } });
-    show(true); if (PGS.get().nums !== false) for (let i = 1; i <= n * n / 2; i++) { const [r, c] = rc(i), e = layer(r, c, 'nm'); e.textContent = nameOf(r, c); } $('kind').innerHTML = `${KIND[k][0]}<small>${LV[q.lv - 1].toLowerCase()}: ${LS[q.lv - 1]}</small>`; $('more').innerHTML = ''; place(); say(task(), prefs.th && prefs.th !== '!' ? TH[prefs.th][0] : 'Белые начинают и выигрывают'); tools(); canMark();
+  function start(q, k, o) {
+    if (P) P.off = true; const n = KIND[k][2]; B.innerHTML = ''; els = new Map(); sel = null; B.style.setProperty('--n', n); const b = Array.from({ length: n }, () => Array(n).fill(null)); P = { q, k, n, b, i: 0, bad: false, hint: 0, busy: false, done: false, log: [], rated: !!(o && o.rated), day: o && o.day || '', opt: o }; [...q.pos].forEach((ch, i) => { if (ch !== '.') { const [r, c] = rc(i + 1); b[r][c] = { color: ch.toLowerCase(), king: ch < 'a' }; } });
+    show(true); if (PGS.get().nums !== false) for (let i = 1; i <= n * n / 2; i++) { const [r, c] = rc(i), e = layer(r, c, 'nm'); e.textContent = nameOf(r, c); } $('kind').innerHTML = `${KIND[k][0]}<small>${P.day ? 'задача дня' : P.rated ? 'задача на ' + q.rt : LV[q.lv - 1].toLowerCase() + ': ' + LS[q.lv - 1]}</small>`; $('more').innerHTML = ''; place(); say(task(), q.lv < 4 && !P.rated && !P.day && prefs.th && prefs.th !== '!' ? TH[prefs.th][0] : q.lv > 3 ? AIM(q) : 'Белые начинают и выигрывают'); tools(); canMark();
   }
+  const AIM = (q) => (q.th.includes('n') ? 'Найдите единственный ход, который спасает ничью' : 'Найдите единственный выигрывающий ход');
   const want = () => P.q.mv[P.i], isWant = (m) => { const w = want(); return num(m.fromRow, m.fromCol) === w[0] && num(m.finalRow, m.finalCol) === w[1]; };
   async function step(m, fast) {      // шашка проходит весь путь взятия, потом снимаются побитые
     const p = P, e = els.get(key(m.fromRow, m.fromCol)); wipe('.m, .ok, .no'); under(m.fromRow, m.fromCol, 'm'); under(m.finalRow, m.finalCol, 'm'); e.style.zIndex = 4; for (const s of m.path.slice(fast ? -1 : 1)) { put(e, s.row, s.col); sound(m.captures.length); await wait(fast ? 40 : m.path.length > 2 ? 210 : 230); if (p.off) return; } p.log.push(nameOf(m.fromRow, m.fromCol) + (m.captures.length ? (p.n === 8 ? ':' : 'x') : '-') + nameOf(m.finalRow, m.finalCol)); p.b = RUL[p.k].apply(p.b, m); place();
@@ -497,20 +522,21 @@ const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t
   async function reply() { const p = P; p.busy = true; const m = moves('b').find(isWant); await wait(420); if (p.off) return; await step(m); if (p.off) return; p.i++; p.busy = false; }
   async function attempt(m, fast) {
     const p = P; wipe('.hl, .can'); p.busy = true; const good = isWant(m), back = p.b, n = p.log.length; await step(m, fast); if (p.off) return;
-    if (good) { p.i++; p.hint = 0; wipe('.m'); under(m.finalRow, m.finalCol, 'ok'); if (p.i >= p.q.mv.length) return finish(); say('Верно!', 'Соперник обязан бить', 'ok'); await reply(); if (p.off) return; say(task(), 'Верно, теперь следующий ход'); canMark(); return; }
-    p.bad = true; wipe('.m'); under(m.finalRow, m.finalCol, 'no'); say('Не то', 'Этот ход не выигрывает. Попробуйте ещё раз', 'no'); await wait(800); if (p.off) return; p.b = back; p.log.length = n; wipe('.no'); place(); p.busy = false; canMark();
+    if (good) { p.i++; p.hint = 0; wipe('.m'); under(m.finalRow, m.finalCol, 'ok'); if (p.i >= p.q.mv.length) return finish(); say('Верно!', p.q.lv > 3 ? 'Соперник сопротивляется' : 'Соперник обязан бить', 'ok'); await reply(); if (p.off) return; say(task(), 'Верно, теперь следующий ход'); canMark(); return; }
+    p.bad = true; rate(false); wipe('.m'); under(m.finalRow, m.finalCol, 'no'); say('Не то', p.q.th.includes('n') ? 'После этого хода белые проигрывают' : p.q.lv > 3 ? 'Этот ход отпускает соперника на ничью или проигрывает' : 'Этот ход не выигрывает. Попробуйте ещё раз', 'no'); await wait(800); if (p.off) return; p.b = back; p.log.length = n; wipe('.no'); place(); p.busy = false; canMark();
   }
-  function hint() { const p = P; if (!p || p.busy || p.done) return; p.bad = true; p.hint = Math.min(2, p.hint + 1); wipe('.hl'); const w = want(); layer(...rc(w[0]), 'hl'); if (p.hint > 1) layer(...rc(w[1]), 'hl'); say(task(), p.hint > 1 ? 'Вот этот ход' : 'Ходит эта шашка. Нажмите ещё раз — покажем, куда'); }
-  async function solve() { const p = P; if (!p || p.busy || p.done) return; p.bad = p.shown = p.busy = true; unselect(); wipe('.hl, .can'); buttons([]); say('Решение', ''); while (p.i < p.q.mv.length) { await step(moves(p.i % 2 ? 'b' : 'w').find(isWant)); if (p.off) return; p.i++; await wait(620); if (p.off) return; } finish(); }
+  function hint() { const p = P; if (!p || p.busy || p.done) return; p.bad = true; rate(false); p.hint = Math.min(2, p.hint + 1); wipe('.hl'); const w = want(); layer(...rc(w[0]), 'hl'); if (p.hint > 1) layer(...rc(w[1]), 'hl'); say(task(), p.hint > 1 ? 'Вот этот ход' : 'Ходит эта шашка. Нажмите ещё раз — покажем, куда'); }
+  async function solve() { const p = P; if (!p || p.busy || p.done) return; p.bad = p.shown = p.busy = true; rate(false); unselect(); wipe('.hl, .can'); buttons([]); say('Решение', ''); while (p.i < p.q.mv.length) { await step(moves(p.i % 2 ? 'b' : 'w').find(isWant)); if (p.off) return; p.i++; await wait(620); if (p.off) return; } finish(); }
   function finish() {
-    const p = P, q = p.q, clean = !p.bad, had = seen().has(q.id); p.done = true; p.busy = false; unselect(); wipe('.hl, .can'); mark(q.id, p.shown ? '?' : clean ? '' : '!'); if (window.PGA && !p.shown && !had) PGA.event('draughtTask', { clean, level: q.lv, total: total(seen()).all });
-    const cnt = { w: 0, b: 0 }; p.b.forEach((r) => r.forEach((x) => { if (x) cnt[x.color]++; })); say(p.shown ? 'Вот решение' : clean ? 'Решено!' : 'Решено с помощью', p.shown || !clean ? 'Задача останется в «Моих ошибках»' : cnt.b ? `Осталось: белых ${cnt.w}, чёрных ${cnt.b}` : 'Все шашки соперника сняты', p.shown ? '' : 'ok');
-    let t = ''; p.log.forEach((x, i) => { t += (i % 2 ? ' ' : `${i ? ' ' : ''}${i / 2 + 1}. `) + x; }); const th = [...q.th].filter((x) => TH[x]).map((x) => `<b>${TH[x][0]}</b> — ${TH[x][1]}`); $('more').innerHTML = `<div>${t}</div>${th.length ? `<div style="margin-top:6px">${th.join('<br>')}</div>` : ''}`; buttons([['Следующая задача', next, 'go'], ['Ещё раз', () => start(q, p.k)], ['В меню', menu]]); $('btns').querySelector('.go').focus({ preventScroll: true });
+    if (!P.bad) rate(true); const p = P, q = p.q, clean = !p.bad, had = seen().has(q.id); p.done = true; p.busy = false; unselect(); wipe('.hl, .can'); mark(q.id, p.shown ? '?' : clean ? '' : '!'); if (window.PGA && !p.shown && !had) PGA.event('draughtTask', { clean, level: q.lv, total: total(seen()).all });
+    let ds = 0; if (p.day && !p.shown) { const o = readDay(); if (o.last !== p.day) { o.streak = dayStreak(o) + 1; o.best = Math.max(o.best, o.streak); o.last = p.day; o.ok = clean; store('draughtTaskDay', o); } ds = o.streak; }
+    const cnt = { w: 0, b: 0 }; p.b.forEach((r) => r.forEach((x) => { if (x) cnt[x.color]++; })); say(p.shown ? 'Вот решение' : clean ? 'Решено!' : 'Решено с помощью', p.shown || !clean ? 'Задача останется в «Моих ошибках»' : q.lv > 3 ? (q.th.includes('n') ? 'Ничья: любой другой ход проигрывал' : cnt.b ? 'Дальше выигрыш уже не упустить одним ходом' : 'Все шашки соперника сняты') : cnt.b ? `Осталось: белых ${cnt.w}, чёрных ${cnt.b}` : 'Все шашки соперника сняты', p.shown ? '' : 'ok');
+    let t = ''; p.log.forEach((x, i) => { t += (i % 2 ? ' ' : `${i ? ' ' : ''}${i / 2 + 1}. `) + x; }); const th = [...q.th].filter((x) => TH[x]).map((x) => `<b>${TH[x][0]}</b> — ${TH[x][1]}`); $('more').innerHTML = `${p.delta != null ? `<div style="margin-bottom:6px">Рейтинг ${p.now} <b class="dl ${p.delta < 0 ? 'dn' : 'up'}">${p.delta < 0 ? '−' + -p.delta : '+' + p.delta}</b></div>` : ds ? `<div style="margin-bottom:6px">Задача дня: ${ds} ${pl(ds, 'день', 'дня', 'дней')} подряд</div>` : ''}<div>${t}</div>${th.length ? `<div style="margin-top:6px">${th.join('<br>')}</div>` : ''}`; buttons([[p.day ? 'Готово' : 'Следующая задача', next, 'go'], ['Ещё раз', () => start(q, p.k, p.day ? p.opt : null)], ['В меню', menu]]); $('btns').querySelector('.go').focus({ preventScroll: true });
   }
-  function next() { const q = pick(); if (q) start(q, P.k); else menu(); }
+  function next() { const r = P.rated; if (P.day) return menu(); const q = r ? pickRated() : pick(); if (q) start(q, P.k, r ? { rated: true } : null); else menu(); }
   document.addEventListener('keydown', (e) => { if (P && e.key === 'Escape' && !document.querySelector('.pg-ov, .pg-ask')) menu(); }); window.addEventListener('pgsync-applied', () => { if (!P) paintMenu(); }); if (window.PGSync) PGSync.mountRow($('sync-row'), true); paintMenu();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('../service-worker.js').catch(() => {});
-  window.__dt = { get P() { return P; }, get, start, attempt, moves, isWant, RUL, KIND };
+  window.__dt = { readR, pickRated, get P() { return P; }, get, start, attempt, moves, isWant, RUL, KIND };
 })();
 </script>
 </body>

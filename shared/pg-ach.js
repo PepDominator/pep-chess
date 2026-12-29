@@ -112,6 +112,14 @@
     ['cn25', 'Японские кроссворды', '🖌️', 'Акварелист', 'Решите 25 цветных картинок', 25, (c) => C(c, 'cn')],
     ['cn100', 'Японские кроссворды', '🖼️', 'Своя выставка', 'Решите 100 цветных картинок', 100, (c) => C(c, 'cn')],
     ['cnx', 'Японские кроссворды', '🌈', 'Чистые цвета', 'Решите большую цветную картинку без подсказок', 1, (c) => Math.min(1, C(c, 'cnx'))],
+    ['sl1', 'Судоку', '🧠', 'Первый приём', 'Решите упражнение по приёмам судоку', 1, (c) => Math.min(1, C(c, 'sl'))],
+    ['sl100', 'Судоку', '🎓', 'Мастер приёмов', 'Решите 100 упражнений по приёмам судоку', 100, (c) => C(c, 'sl')],
+    ['slall', 'Судоку', '🗝️', 'Полный набор', 'Решите хотя бы одно упражнение на каждый приём', 1, (c) => Math.min(1, C(c, 'slall'))],
+    ['ktask1', 'Косынка', '🧮', 'Точный расчёт', 'Пройдите испытание «Уложиться в ходы»', 1, (c) => Math.min(1, C(c, 'ktask'))],
+    ['ktask25', 'Косынка', '📐', 'Стратег', 'Пройдите 25 испытаний «Уложиться в ходы»', 25, (c) => C(c, 'ktask')],
+    ['eg1', 'Шахматы', '🏁', 'Доведённое до конца', 'Решите упражнение по эндшпилю', 1, (c) => Math.min(1, C(c, 'eg'))],
+    ['eg50', 'Шахматы', '🎯', 'Мастер эндшпиля', 'Решите 50 упражнений по эндшпилю', 50, (c) => C(c, 'eg')],
+    ['egmate', 'Шахматы', '👑', 'Чистый мат', 'Поставьте мат ферзём или ладьёй одинокому королю без подсказок', 1, (c) => Math.min(1, C(c, 'egmate'))],
     ['cwmar', 'Кроссворды', '🏃', 'Марафонец', 'Пройдите тематический марафон из пяти кроссвордов', 1, (c) => Math.min(1, C(c, 'cwmar'))],
     ['jp1', 'Японские кроссворды', '🧩', 'Первая картинка', 'Решите японский кроссворд', 1, (c) => Math.min(1, C(c, 'jp'))],
     ['jp10', 'Японские кроссворды', '🖼️', 'Галерея', 'Решите 10 японских кроссвордов', 10, (c) => C(c, 'jp')],
@@ -135,6 +143,7 @@
     ['wsdaily7', 'Филворд', '🗓', 'Неделя слов', 'Решайте филворд дня 7 дней подряд', 7, (c) => Math.min(7, C(c, 'wsstreak'))],
     ['wsdef', 'Филворд', '📖', 'По определению', 'Решите филворд, где вместо списка слов даны определения', 1, (c) => Math.min(1, C(c, 'wsdef'))],
     ['kw0', 'Ключворд', '🗿', 'Без единой буквы', 'Разгадайте ключворд без ключа и подсказок', 1, (c) => Math.min(1, C(c, 'kw0'))],
+    ['kwset10', 'Ключворд', '🏛️', 'Дешифровщик', 'Решите 10 ключвордов из коллекции без ключа', 10, (c) => C(c, 'kwset')],
     ['kw1', 'Ключворд', '🔑', 'Первый ключ', 'Разгадайте первый ключворд', 1, (c) => Math.min(1, C(c, 'kw'))],
     ['kwhard', 'Ключворд', '🗝', 'Взломщик', 'Разгадайте ключворд сложного уровня', 1, (c) => Math.min(1, C(c, 'kwhard'))],
     ['kwclean', 'Ключворд', '🕵', 'Без подсказок', 'Разгадайте ключворд от среднего уровня без подсказок и проверок', 1, (c) => Math.min(1, C(c, 'kwclean'))],
@@ -290,7 +299,7 @@
     d = d || {}; if (window.PGFx && (game === 'sto' ? d.bigWin : game === 'sudoku' || game === 'crossword' || game === 'nonogram' || d.result === 'win')) setTimeout(window.PGFx, 150); const s = read(), c = s.c; const inc = (k, n) => { c[k] = (c[k] || 0) + (n || 1); }, max = (k, v) => { c[k] = Math.max(c[k] || 0, v || 0); };
     if (game === 'sudoku' && d.kind) max('sdk_' + d.kind, 1);
     if (game === 'sudoku') { inc('sd'); if (d.diff === 'expert') inc('sdx'); if (!d.hints && !d.mistakes && (d.diff === 'hard' || d.diff === 'expert')) inc('sdclean'); if (d.diff === 'easy' && d.time < 180000) inc('sdfast'); if (d.diff === 'expert' && d.time < 900000) inc('sdfx'); if (!d.mistakes && d.diff !== 'easy') inc('sdnm'); }
-    if (game === 'crossword' && d.mar) max('cwmar', 1); if (game === 'words' && d.def && !d.hints) max('wsdef', 1); if (game === 'code' && d.level === 5 && !d.hints && !d.checks) max('kw0', 1);
+    if (game === 'crossword' && d.mar) max('cwmar', 1); if (game === 'words' && d.def && !d.hints) max('wsdef', 1); if (game === 'code' && (d.level === 5 || d.level === 9) && !d.hints && !d.checks) max('kw0', 1);
     if (game === 'crossword') { inc('cw'); if (d.words >= 49) inc('cwbig'); if (d.words >= 100) inc('cwmega'); if (d.week) inc('cwweek'); if (d.level >= 5) inc('cwexp'); if (d.words >= 22 && !d.hints) inc('cwclean'); if (d.words >= 15 && d.time < 240000) inc('cwquick'); }
     if (game === 'nonogram') { inc('jp'); if (d.rows >= 50 && d.cols >= 50) inc('jpbig'); if (d.rows >= 100 && d.cols >= 100) inc('jphuge'); if (d.rows >= 20 && d.cols >= 20 && !d.hints) inc('jpclean'); if (d.rows <= 10 && d.cols <= 10 && d.time < 90000) inc('jpfast'); if (d.rows >= 30 && d.cols >= 30) inc('jpmid'); if (d.rows !== d.cols) inc('jprect'); if (d.level >= 1 && d.level <= 5) { inc('jpl' + d.level); if (d.level === 5 && d.rows >= 15 && d.cols >= 15) inc('jpx'); } }
     if (d.daily) dailySet(c);      // задание дня в любой игре
@@ -316,9 +325,12 @@
     if ((game === 'klondike' || game === 'spider') && d.ch) max(game === 'spider' ? 'spch' : 'klch', 1);
     if (game === 'klondike') { inc('kl'); if (d.v === 3) inc('kl3'); if (d.time < 180000) inc('klfast'); if (!d.hints && !d.undo) inc('klclean'); if (d.daily) max('klstreak', d.streak || 1); }
     if (game === 'spider') { inc('sp'); if (d.v === 2) inc('sp2'); if (d.v === 4) inc('sp4'); if (d.moves <= 100) inc('spshort'); if (d.daily) max('spstreak', d.streak || 1); }
+    if (game === 'code' && d.set) max('kwset', d.set);
     if (game === 'code') { inc('kw'); if (d.level >= 3) inc('kwhard'); if (d.level >= 2 && !d.hints && !d.checks) inc('kwclean'); if (d.daily) max('kwstreak', d.streak || 1); }
     if (game === 'words') { inc('ws'); if (d.level >= 4) inc('wsexp'); if (d.secret) inc('wssecret'); if (d.daily) max('wsstreak', d.streak || 1); if (d.mode === 'fil' && d.noList && d.level >= 2 && !d.hints) inc('wsnolist'); }
     if (game === 'sto') { inc('sto'); if (d.full) inc('stofull'); if (d.bigWin) inc('stobig'); }
+    if (game === 'klondike' && d.tasks) max('ktask', d.tasks); if (game === 'endgame') { max('eg', d.total || 1); if (d.mate && d.clean) max('egmate', 1); }
+    if (game === 'sudokuLearn') { max('sl', d.total || 1); if (d.all) max('slall', 1); }
     if (game === 'nonoColor') { max('cn', Math.max(1, d.total || 0)); if (d.clean && d.n > 18) max('cnx', 1); }
     if (game === 'opening' && d.clean) max('opclean', d.total || 1);
     if (game === 'puzzleRating') max('pzr', d.r);

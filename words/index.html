@@ -20,10 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=b1c546c19a"></script>
+<script src="../shared/pg-sync.js?v=53fb848666"></script>
 <script src="../shared/pg-daily.js?v=81171c70bb"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=6c76cf07c6"></script>
+<script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -372,13 +372,13 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.30.0 · 28 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.31.0 · 29 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 1900); };
   const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  const THEMES = ['Всё', 'Имена', 'Животные', 'Природа', 'Еда и напитки', 'Дом и быт', 'Города и страны', 'Профессии', 'Транспорт и техника', 'Спорт', 'Искусство и музыка', 'Наука и космос', 'Человек и семья', 'Сказки и кино', 'Литература', 'Здоровье'];
+  const THEMES = ['Всё', 'Имена', 'Животные', 'Природа', 'Еда и напитки', 'Дом и быт', 'Города и страны', 'Профессии', 'Транспорт и техника', 'Спорт', 'Искусство и музыка', 'Наука и космос', 'Человек и семья', 'Сказки и кино', 'Литература', 'Здоровье', 'Люди и типажи', 'История и мифы', 'Мифы и религия', 'Деньги и право', 'Характер и чувства', 'Общество и власть', 'Армия и оружие', 'Компьютеры и связь', 'Язык и школа', 'Село и сад', 'Время и погода'];
   const COLORS = ['#3B5D4A', '#2F3A56', '#B5483C', '#C99A2E', '#6A4C93', '#1D7A8C', '#8C5A2B', '#4A7C2E', '#9C3D6B', '#3D6B9C'];
   // палитры найденных слов: [название, функция цвета (номер слова, всего слов) → [фон, цвет букв]]
   const WPALS = {

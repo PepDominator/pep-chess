@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Цветные кроссворды</title>
-<meta name="description" content="Цветные японские кроссворды: сотни картинок от 10 до 25 клеток. У каждой ровно одно решение, работает без интернета.">
+<meta name="description" content="Цветные японские кроссворды: сотни картинок от 10 до 42 клеток. У каждой ровно одно решение, работает без интернета.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pep Games">
 <meta property="og:title" content="Цветные японские кроссворды — Pep Games">
@@ -17,8 +17,8 @@
 <meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/nonogram.png">
 <script src="../../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../../shared/pg-sync.js?v=b1c546c19a"></script>
-<script src="../../shared/pg-ach.js?v=6c76cf07c6"></script>
+<script src="../../shared/pg-sync.js?v=53fb848666"></script>
+<script src="../../shared/pg-ach.js?v=2d2cd2d045"></script>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
 <link rel="apple-touch-icon" href="../icon-192.png">
@@ -46,8 +46,8 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
 .ver, .src { font-size:12px; color:var(--k-mu); text-align:center; margin-top:14px; line-height:1.5; } .src a { color:inherit; }
 /* сообщение о достижении не должно перехватывать ходы */
 #pga-toasts .pga-toast { pointer-events:none; }
-.seg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); } .seg button { padding:11px 2px; cursor:pointer; font-size:14px; } .seg small { display:block; font-weight:400; font-size:12px; margin-top:2px; }
-.gg { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:16px; } .gg button { display:flex; flex-direction:column; align-items:center; gap:6px; border:1px solid var(--k-line); background:var(--k-surf); color:var(--k-tx); border-radius:14px; padding:10px 6px 8px; cursor:pointer; font-size:12.5px; line-height:1.25; min-width:0; } .gg button:hover { background:var(--k-hover); } .gg canvas, .gg i { width:64px; height:64px; object-fit:contain; image-rendering:pixelated; } .gg i { display:grid; place-items:center; font:750 26px Geologica,sans-serif; color:var(--k-mu); } .gg span { overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.seg { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); } .seg button { padding:11px 2px; cursor:pointer; font-size:14px; } .seg small { display:block; font-weight:400; font-size:12px; margin-top:2px; }
+@media (max-width:480px) { .seg { grid-template-columns:repeat(2,minmax(0,1fr)); } } .gg { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:16px; } .gg button { display:flex; flex-direction:column; align-items:center; gap:6px; border:1px solid var(--k-line); background:var(--k-surf); color:var(--k-tx); border-radius:14px; padding:10px 6px 8px; cursor:pointer; font-size:12.5px; line-height:1.25; min-width:0; } .gg button:hover { background:var(--k-hover); } .gg canvas, .gg i { width:64px; height:64px; object-fit:contain; image-rendering:pixelated; } .gg i { display:grid; place-items:center; font:750 26px Geologica,sans-serif; color:var(--k-mu); } .gg span { overflow:hidden; text-overflow:ellipsis; max-width:100%; }
 .gg canvas { background:#FDFDFA; border-radius:6px; padding:3px; box-sizing:border-box; }
 #game { width:100%; max-width:1180px; height:calc(100dvh - 24px); display:grid; gap:10px; grid-template:"top" auto "stage" minmax(0,1fr) "side" auto / minmax(0,1fr); }
 .top { grid-area:top; display:flex; align-items:center; gap:10px; } .top #kind { flex:1; text-align:center; font-weight:650; font-size:14.5px; min-width:0; } #kind small { display:block; font-weight:400; font-size:12.5px; color:var(--k-mu); } #timer { min-width:62px; text-align:right; font-weight:650; font-variant-numeric:tabular-nums; }
@@ -73,7 +73,7 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
     <div class="gg" id="list"></div>
     <details style="margin-top:18px;font-size:14px;line-height:1.55;color:var(--k-mu)"><summary style="cursor:pointer;color:var(--k-tx);font-weight:600">Как решать</summary><p>Каждое число — полоска клеток своего цвета, порядок чисел совпадает с порядком полосок. Между полосками одного цвета есть хотя бы одна пустая клетка, а полоски разных цветов могут стоять вплотную.</p><p>Выберите цвет и ведите по клеткам. Повторное касание той же краской стирает клетку. Крестик помечает пустые клетки. Поле увеличивается двумя пальцами или колесом мыши.</p><p>У каждой картинки ровно одно решение, и угадывать не нужно.</p></details>
     <div id="sync-row" style="margin-top:16px"></div>
-    <div class="ver">Версия 2.30.0 · 28 декабря 2026 · рисунки: <a href="../../licenses/" style="color:inherit">Fluent UI Emoji, MIT</a></div>
+    <div class="ver">Версия 2.31.0 · 29 декабря 2026 · рисунки: <a href="../../licenses/" style="color:inherit">Fluent UI Emoji, MIT</a></div>
   </div>
 </div>
 <div id="game" class="hidden">
@@ -115,8 +115,8 @@ const CN = (() => {
 })();
 (function () {
   const $ = (id) => document.getElementById(id), load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, sfx = (n) => { if (window.PGSfx) PGSfx.play(n); };
-  const X = 9, SIZES = [['Маленькие', '10–12 клеток', (p) => Math.max(p.w, p.h) <= 12], ['Средние', '15–18 клеток', (p) => { const n = Math.max(p.w, p.h); return n > 12 && n <= 18; }], ['Большие', '20–25 клеток', (p) => Math.max(p.w, p.h) > 18]];
-  let DATA = [], S = null, size = Math.min(2, Math.max(0, +load('nonogramColorSize', 0) || 0)), tool = 1, W = 0, H = 0, dpr = 1, view = { k: 0, x: 0, y: 0 }, mark = null, flash = null;
+  const X = 9, SIZES = [['Маленькие', '10–12 клеток', (p) => Math.max(p.w, p.h) <= 12], ['Средние', '15–18 клеток', (p) => { const n = Math.max(p.w, p.h); return n > 12 && n <= 18; }], ['Большие', '19–25 клеток', (p) => { const n = Math.max(p.w, p.h); return n > 18 && n <= 25; }], ['Огромные', '26–42 клетки', (p) => Math.max(p.w, p.h) > 25]];
+  let DATA = [], S = null, size = Math.min(3, Math.max(0, +load('nonogramColorSize', 0) || 0)), tool = 1, W = 0, H = 0, dpr = 1, view = { k: 0, x: 0, y: 0 }, mark = null, flash = null;
   const cv = $('cv'), cx = cv.getContext('2d'), seen = () => new Set(load('nonogramColorSeen', [])), fmt = (s) => { s = Math.floor(s); return (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
   const ink = (c) => { const n = parseInt(c, 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 > 150 ? '#1E241E' : '#FFFFFF'; };
   const pic = (p, k) => { const c = document.createElement('canvas'); c.width = p.w * k; c.height = p.h * k; const x = c.getContext('2d'); p.g.forEach((v, i) => { if (v) { x.fillStyle = '#' + p.pal[v - 1]; x.fillRect(i % p.w * k, Math.floor(i / p.w) * k, k, k); } }); return c; };
@@ -136,7 +136,7 @@ const CN = (() => {
   function persist() { if (S && !S.done) store('nonogramColor', { id: S.p.id, c: S.c.join(''), t: Math.round(S.t), h: S.h }); }
   function start(p, q) {
     S = { p, cl: CN.allClues(p.g, p.w, p.h), c: q && q.c.length === p.w * p.h ? [...q.c].map(Number) : new Array(p.w * p.h).fill(0), t: q ? q.t || 0 : 0, h: q ? q.h || 0 : 0, hist: [], done: false }; S.mr = Math.max(...S.cl.R.map((x) => x.length)); S.mc = Math.max(...S.cl.C.map((x) => x.length)); tool = 1; mark = null; size = SIZES.findIndex((z) => z[2](p)); show(true);
-    $('kind').innerHTML = `Цветной ${p.w} × ${p.h}<small id="left"></small>`; $('timer').textContent = fmt(S.t); say(q ? '' : 'Выберите краску и ведите по клеткам'); palette(); resize(); fit(); persist();
+    $('kind').innerHTML = `Цветной ${p.w} × ${p.h}<small id="left"></small>`; $('timer').textContent = fmt(S.t); say(q ? '' : 'Выберите краску и ведите по клеткам'); palette(); resize(); fit(); if (view.k < 11) { view.k = 15; draw(); if (!q) say('Поле двигается и увеличивается двумя пальцами'); } persist();
   }
   const say = (t) => { $('say').textContent = t; };
   function palette() { $('pal').innerHTML = S.p.pal.map((c, i) => `<button type="button" data-v="${i + 1}" style="--c:#${c};--i:${ink(c)}" class="${tool === i + 1 ? 'on' : ''}" aria-pressed="${tool === i + 1}" aria-label="Краска ${i + 1}">${i + 1}</button>`).join('') + `<button type="button" data-v="${X}" class="${tool === X ? 'on' : ''}" aria-pressed="${tool === X}" aria-label="Крестик: пустая клетка">✕</button>`; }

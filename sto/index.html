@@ -20,9 +20,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="../shared/pg-settings.js?v=f0ba28a908"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=b1c546c19a"></script>
+<script src="../shared/pg-sync.js?v=53fb848666"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=6c76cf07c6"></script>
+<script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -475,6 +475,8 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   <div class="pg-hero"><a class="back-hub" href="../">← Все игры</a><div><h2>Сто к одному</h2><p>Угадайте самые популярные ответы ста человек</p></div><div data-art="sto"></div></div>
   <div class="content">
     <div id="resume-card" class="card hidden"><div><b>Продолжить</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
+    <div class="title" style="margin-top:4px"><label for="sto-theme">Тема вопросов</label></div>
+    <select id="sto-theme" style="margin-bottom:12px"></select>
     <div class="card main"><div><b>Новая игра</b><small>Простая, двойная и тройная игра, «Игра наоборот» и большая игра на время</small></div><button id="play-btn">Играть</button></div>
     <div id="team-card" class="card hidden"><div><b>Продолжить игру команд</b><small id="team-info"></small></div><button id="team-go">Играть</button></div>
     <div class="card"><div><b>Две команды</b><small>Игра для компании на одном устройстве: розыгрыш, перехват и большая игра для победителей</small></div><button id="team-btn">Собрать</button></div>
@@ -522,7 +524,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.30.0 · 28 декабря 2026';
+  const VERSION = 'Версия 2.31.0 · 29 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -563,11 +565,15 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     if (Q) return Promise.resolve(Q);
     return fetch('questions.json').then((r) => r.json()).then((d) => (Q = d.map(([q, r, date, board], id) => ({ id, q, r, date, board }))));
   }
+  // темы: слова, по которым вопрос относится к теме. Вопросы не выдуманы и не изменены — только отобраны
+  const THEMES = { 'Праздники и подарки': /нов(ый|ого|ому|ым|огодн)[а-я]* год|новогодн|праздн|елк|дед[а-я]* мороз|снегур|подар|день рожд|дня рожд|юбиле|8 март|23 февр|рождеств|салют|торт/, 'Семья и дети': /(?<![а-я])семь|(?<![а-я])семей|(?<![а-я])мам[аыуе]|(?<![а-я])пап[аыуе](?![а-я])|бабушк|дедушк|(?<![а-я])дет(и|ей|ям|ск)|реб[ее]н|муж(а|у|ем|ья)?(?![а-я])|(?<![а-я])жен[аыуе](?![а-я])|родител|теща|свекров|внук|(?<![а-я])сын|(?<![а-я])дочь|(?<![а-я])дочк|малыш|младен/, 'Любовь и отношения': /любов|влюб|свидан|свадьб|жених|невест|поцел|измен|девушк|мужчин|женщин|замуж|женить|парень|парня/, 'Путешествия и транспорт': /путешеств|турист|отпуск|самолет|поезд|чемодан|пляж|(?<![а-я])мор[еяю](?![а-я])|курорт|загран|дорог[аеу]|автомоб|машин|метро|автобус|корабл|водител|такси|остров|страна|стран[ыеу]|город/, 'Еда': /(?<![а-я])ед(а|у|ы|ой)(?![а-я])|(?<![а-я])едят|блюд|суп|борщ|завтрак|обед|ужин|продукт|холодильник|кухн|приготов|повар|овощ|фрукт|сладк|конфет|пьют|напит|чай|кофе|колбас|картош|мяс|рыб[аыу](?![а-я])|каш[аиу]|хлеб|вкус|сало|салат|пельмен/, 'Животные': /животн|кош|(?<![а-я])кот|собак|птиц|(?<![а-я])звер|лошад|медвед|(?<![а-я])волк|(?<![а-я])лис|заяц|зайц|обезьян|корова|коров|рыб|насеком|змея|змеи|мыш|слон|(?<![а-я])лев(?![а-я])|льва|пингвин|зоопарк|хвост/, 'Кино, музыка и знаменитости': /кино|фильм|актер|актрис|сериал|мультф|мультик|телевиз|передач|песн|певец|певиц|музык|артист|звезд|театр|цирк|режисс|сказк|герой|герои|книг|писател|концерт/, 'Школа и работа': /школ|учител|ученик|урок|студент|экзамен|двойк|институт|работ[аеуы]|начальник|професс|коллег|зарплат|офис|директор|урок|учеб/, 'Дом и быт': /(?<![а-я])дом[ае]?(?![а-я])|квартир|ремонт|сосед|уборк|посуд|мебел|кроват|диван|ванн|туалет|подъезд|лифт|утюг|стира|пылесос|шкаф|ключ|балкон|дач[аеу](?![а-я])|огород/, 'Спорт и здоровье': /спорт|футбол|хокке|боксер|болел|болезн|врач|больниц|лекарств|похуд|худе|диет|зуб|простуд|таблет|здоров|олимп|тренер|бег(ать|ает|ут)|плава/ };
+  let theme = load('stoTheme', ''); if (!THEMES[theme]) theme = ''; const themed = (x) => { const s = x.q.toLowerCase().replace(/ё/g, 'е'); return !/пословиц|есть слово|однокоренн/.test(s) && THEMES[theme].test(s); };
   function pick(pool, avoid) {
-    const seen = new Set(load(LS.seen, [])); const cand = Q.filter((x) => (pool === 0 ? x.r !== 4 : x.r === pool) && !avoid.has(x.id));
+    const seen = new Set(load(LS.seen, [])); let cand = Q.filter((x) => (pool === 0 ? x.r !== 4 : x.r === pool) && !avoid.has(x.id)); if (theme) { const t = cand.filter(themed); if (t.length) cand = t; }
     let fresh = cand.filter((x) => !seen.has(x.id)); if (!fresh.length) fresh = cand;
     const x = fresh[Math.floor(Math.random() * fresh.length)]; const s = load(LS.seen, []); s.push(x.id); store(LS.seen, s.slice(-1500)); avoid.add(x.id); return x;
   }
+  $('sto-theme').innerHTML = '<option value="">Все вопросы</option>' + Object.keys(THEMES).map((t) => `<option${t === theme ? ' selected' : ''}>${t}</option>`).join(''); $('sto-theme').onchange = () => { theme = $('sto-theme').value; store('stoTheme', theme); };
   // ---------- раунды ----------
   function startGame(mode, team) {
     const my = ++turn; loadQ().then(() => {
@@ -770,7 +776,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if ((k === LS.save || k === LS.stats) && !G) renderMenu(); });
   if (window.PGSync) { PGSync.mountRow($('sync-row'), true); const quit = () => { if (G.big && G.big.timer) clearInterval(G.big.timer); G = null; }; PGSync.follow(() => (G && G.mode === 'full' && !G.counted ? LS.save : null), () => { quit(); resume(); toast(PGSync.FOLLOW.more, 4000); }, () => { quit(); toMenu(); toast(PGSync.FOLLOW.gone, 4000); }); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
-  window.__sto = { E, find: (q) => find(q), teamAnswer, endPass, bigSubmit, BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
+  window.__sto = { THEMES, pick, setTheme(t) { theme = t; }, loadQ, E, find: (q) => find(q), teamAnswer, endPass, bigSubmit, BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
   renderMenu(); loadQ().catch(() => {});
 })();
 </script>

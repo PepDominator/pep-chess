@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="ru" data-game="chess" data-part="endgames">
+<head>
+<script>/*PGMEM: браузер запретил хранилище — держим данные до закрытия страницы*/(function(){try{window.localStorage.getItem('x')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}})}catch(q){}}})();</script>
+<script>/*PGDARK-EARLY*/(function(){try{var s=JSON.parse(localStorage.getItem('pgSettings')||'{}'),t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.theme=d?'dark':'light';r.dataset.pal=d?(s.palDark||'night'):(s.palLight||'paper')}catch(e){}})()</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF0E7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Эндшпили</title>
+<meta name="description" content="Шахматные эндшпили: упражнения, где к цели ведёт единственный ход. Ответы проверены полным перебором, работает без интернета.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pep Games">
+<meta property="og:title" content="Эндшпили — Pep Games">
+<meta property="og:description" content="Упражнения, где к цели ведёт единственный ход.">
+<meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/chess.png">
+<script src="../../shared/pg-settings.js?v=f0ba28a908"></script>
+<script src="../../shared/pg-music.js?v=e5feee2566"></script>
+<script src="../../shared/pg-sync.js?v=53fb848666"></script>
+<script src="../../shared/pg-ach.js?v=2d2cd2d045"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<script id="chess-js-lib">
+/*
+ * Copyright (c) 2020, Jeff Hlywa (jhlywa@gmail.com)
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ *----------------------------------------------------------------------------*/
+
+/* minified license below  */
+
+/* @license
+ * Copyright (c) 2018, Jeff Hlywa (jhlywa@gmail.com)
+ * Released under the BSD license
+ * https://github.com/jhlywa/chess.js/blob/master/LICENSE
+ */
+
+var Chess = function(fen) {
+  var BLACK = 'b'
+  var WHITE = 'w'
+
+  var EMPTY = -1
+
+  var PAWN = 'p'
+  var KNIGHT = 'n'
+  var BISHOP = 'b'
+  var ROOK = 'r'
+  var QUEEN = 'q'
+  var KING = 'k'
+
+  var SYMBOLS = 'pnbrqkPNBRQK'
+
+  var DEFAULT_POSITION =
+    'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+  var POSSIBLE_RESULTS = ['1-0', '0-1', '1/2-1/2', '*']
+
+  var PAWN_OFFSETS = {
+    b: [16, 32, 17, 15],
+    w: [-16, -32, -17, -15]
+  }
+
+  var PIECE_OFFSETS = {
+    n: [-18, -33, -31, -14, 18, 33, 31, 14],
+    b: [-17, -15, 17, 15],
+    r: [-16, 1, 16, -1],
+    q: [-17, -16, -15, 1, 17, 16, 15, -1],
+    k: [-17, -16, -15, 1, 17, 16, 15, -1]
+  }
+
+  // prettier-ignore
+  var ATTACKS = [
+    20, 0, 0, 0, 0, 0, 0, 24,  0, 0, 0, 0, 0, 0,20, 0,
+     0,20, 0, 0, 0, 0, 0, 24,  0, 0, 0, 0, 0,20, 0, 0,
+     0, 0,20, 0, 0, 0, 0, 24,  0, 0, 0, 0,20, 0, 0, 0,
+     0, 0, 0,20, 0, 0, 0, 24,  0, 0, 0,20, 0, 0, 0, 0,
+     0, 0, 0, 0,20, 0, 0, 24,  0, 0,20, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0,20, 2, 24,  2,20, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 2,53, 56, 53, 2, 0, 0, 0, 0, 0, 0,
+    24,24,24,24,24,24,56,  0, 56,24,24,24,24,24,24, 0,
+     0, 0, 0, 0, 0, 2,53, 56, 53, 2, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0,20, 2, 24,  2,20, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0,20, 0, 0, 24,  0, 0,20, 0, 0, 0, 0, 0,
+     0, 0, 0,20, 0, 0, 0, 24,  0, 0, 0,20, 0, 0, 0, 0,
+     0, 0,20, 0, 0, 0, 0, 24,  0, 0, 0, 0,20, 0, 0, 0,
+     0,20, 0, 0, 0, 0, 0, 24,  0, 0, 0, 0, 0,20, 0, 0,
+    20, 0, 0, 0, 0, 0, 0, 24,  0, 0, 0, 0, 0, 0,20
+  ];
+
+  // prettier-ignore
+  var RAYS = [
+     17,  0,  0,  0,  0,  0,  0, 16,  0,  0,  0,  0,  0,  0, 15, 0,
+      0, 17,  0,  0,  0,  0,  0, 16,  0,  0,  0,  0,  0, 15,  0, 0,
+      0,  0, 17,  0,  0,  0,  0, 16,  0,  0,  0,  0, 15,  0,  0, 0,
+      0,  0,  0, 17,  0,  0,  0, 16,  0,  0,  0, 15,  0,  0,  0, 0,
+      0,  0,  0,  0, 17,  0,  0, 16,  0,  0, 15,  0,  0,  0,  0, 0,
+      0,  0,  0,  0,  0, 17,  0, 16,  0, 15,  0,  0,  0,  0,  0, 0,
+      0,  0,  0,  0,  0,  0, 17, 16, 15,  0,  0,  0,  0,  0,  0, 0,
+      1,  1,  1,  1,  1,  1,  1,  0, -1, -1,  -1,-1, -1, -1, -1, 0,
+      0,  0,  0,  0,  0,  0,-15,-16,-17,  0,  0,  0,  0,  0,  0, 0,
+      0,  0,  0,  0,  0,-15,  0,-16,  0,-17,  0,  0,  0,  0,  0, 0,
+      0,  0,  0,  0,-15,  0,  0,-16,  0,  0,-17,  0,  0,  0,  0, 0,
+      0,  0,  0,-15,  0,  0,  0,-16,  0,  0,  0,-17,  0,  0,  0, 0,
+      0,  0,-15,  0,  0,  0,  0,-16,  0,  0,  0,  0,-17,  0,  0, 0,
+      0,-15,  0,  0,  0,  0,  0,-16,  0,  0,  0,  0,  0,-17,  0, 0,
+    -15,  0,  0,  0,  0,  0,  0,-16,  0,  0,  0,  0,  0,  0,-17
+  ];
+
+  var SHIFTS = { p: 0, n: 1, b: 2, r: 3, q: 4, k: 5 }
+
+  var FLAGS = {
+    NORMAL: 'n',
+    CAPTURE: 'c',
+    BIG_PAWN: 'b',
+    EP_CAPTURE: 'e',
+    PROMOTION: 'p',
+    KSIDE_CASTLE: 'k',
+    QSIDE_CASTLE: 'q'
+  }
+
+  var BITS = {
+    NORMAL: 1,
+    CAPTURE: 2,
+    BIG_PAWN: 4,
+    EP_CAPTURE: 8,
+    PROMOTION: 16,
+    KSIDE_CASTLE: 32,
+    QSIDE_CASTLE: 64
+  }
+
+  var RANK_1 = 7
+  var RANK_2 = 6
+  var RANK_3 = 5
+  var RANK_4 = 4
+  var RANK_5 = 3
+  var RANK_6 = 2
+  var RANK_7 = 1
+  var RANK_8 = 0
+
+  // prettier-ignore
+  var SQUARES = {
+    a8:   0, b8:   1, c8:   2, d8:   3, e8:   4, f8:   5, g8:   6, h8:   7,
+    a7:  16, b7:  17, c7:  18, d7:  19, e7:  20, f7:  21, g7:  22, h7:  23,
+    a6:  32, b6:  33, c6:  34, d6:  35, e6:  36, f6:  37, g6:  38, h6:  39,
+    a5:  48, b5:  49, c5:  50, d5:  51, e5:  52, f5:  53, g5:  54, h5:  55,
+    a4:  64, b4:  65, c4:  66, d4:  67, e4:  68, f4:  69, g4:  70, h4:  71,
+    a3:  80, b3:  81, c3:  82, d3:  83, e3:  84, f3:  85, g3:  86, h3:  87,
+    a2:  96, b2:  97, c2:  98, d2:  99, e2: 100, f2: 101, g2: 102, h2: 103,
+    a1: 112, b1: 113, c1: 114, d1: 115, e1: 116, f1: 117, g1: 118, h1: 119
+  };
+
+  var ROOKS = {
+    w: [
+      { square: SQUARES.a1, flag: BITS.QSIDE_CASTLE },
+      { square: SQUARES.h1, flag: BITS.KSIDE_CASTLE }
+    ],
+    b: [
+      { square: SQUARES.a8, flag: BITS.QSIDE_CASTLE },
+      { square: SQUARES.h8, flag: BITS.KSIDE_CASTLE }
+    ]
+  }
+
+  var board = new Array(128)
+  var kings = { w: EMPTY, b: EMPTY }
+  var turn = WHITE
+  var castling = { w: 0, b: 0 }
+  var ep_square = EMPTY
+  var half_moves = 0
+  var move_number = 1
+  var history = []
+  var header = {}
+
+  /* if the user passes in a fen string, load it, else default to
+   * starting position
+   */
+  if (typeof fen === 'undefined') {
+    load(DEFAULT_POSITION)
+  } else {
+    load(fen)
+  }
+
+  function clear(keep_headers) {
+    if (typeof keep_headers === 'undefined') {
+      keep_headers = false
+    }
+
+    board = new Array(128)
+    kings = { w: EMPTY, b: EMPTY }
+    turn = WHITE
+    castling = { w: 0, b: 0 }
+    ep_square = EMPTY
+    half_moves = 0
+    move_number = 1
+    history = []
+    if (!keep_headers) header = {}
+    update_setup(generate_fen())
+  }
+
+  function reset() {
+    load(DEFAULT_POSITION)
+  }
+
+  function load(fen, keep_headers) {
+    if (typeof keep_headers === 'undefined') {
+      keep_headers = false
+    }
+
+    var tokens = fen.split(/\s+/)
+    var position = tokens[0]
+    var square = 0
+
+    if (!validate_fen(fen).valid) {
+      return false
+    }
+
+    clear(keep_headers)
+
+    for (var i = 0; i < position.length; i++) {
+      var piece = position.charAt(i)
+
+      if (piece === '/') {
+        square += 8
+      } else if (is_digit(piece)) {
+        square += parseInt(piece, 10)
+      } else {
+        var color = piece < 'a' ? WHITE : BLACK
+        put({ type: piece.toLowerCase(), color: color }, algebraic(square))
+        square++
+      }
+    }
+
+    turn = tokens[1]
+
+    if (tokens[2].indexOf('K') > -1) {
+      castling.w |= BITS.KSIDE_CASTLE
+    }
+    if (tokens[2].indexOf('Q') > -1) {
+      castling.w |= BITS.QSIDE_CASTLE
+    }
+    if (tokens[2].indexOf('k') > -1) {
+      castling.b |= BITS.KSIDE_CASTLE
+    }
+    if (tokens[2].indexOf('q') > -1) {
+      castling.b |= BITS.QSIDE_CASTLE
+    }
+
+    ep_square = tokens[3] === '-' ? EMPTY : SQUARES[tokens[3]]
+    half_moves = parseInt(tokens[4], 10)
+    move_number = parseInt(tokens[5], 10)
+
+    update_setup(generate_fen())
+
+    return true
+  }
+
+  /* TODO: this function is pretty much crap - it validates structure but
+   * completely ignores content (e.g. doesn't verify that each side has a king)
+   * ... we should rewrite this, and ditch the silly error_number field while
+   * we're at it
+   */
+  function validate_fen(fen) {
+    var errors = {
+      0: 'No errors.',
+      1: 'FEN string must contain six space-delimited fields.',
+      2: '6th field (move number) must be a positive integer.',
+      3: '5th field (half move counter) must be a non-negative integer.',
+      4: '4th field (en-passant square) is invalid.',
+      5: '3rd field (castling availability) is invalid.',
+      6: '2nd field (side to move) is invalid.',
+      7: "1st field (piece positions) does not contain 8 '/'-delimited rows.",
+      8: '1st field (piece positions) is invalid [consecutive numbers].',
+      9: '1st field (piece positions) is invalid [invalid piece].',
+      10: '1st field (piece positions) is invalid [row too large].',
+      11: 'Illegal en-passant square'
+    }
+
+    /* 1st criterion: 6 space-seperated fields? */
+    var tokens = fen.split(/\s+/)
+    if (tokens.length !== 6) {
+      return { valid: false, error_number: 1, error: errors[1] }
+    }
+
+    /* 2nd criterion: move number field is a integer value > 0? */
+    if (isNaN(tokens[5]) || parseInt(tokens[5], 10) <= 0) {
+      return { valid: false, error_number: 2, error: errors[2] }
+    }
+
+    /* 3rd criterion: half move counter is an integer >= 0? */
+    if (isNaN(tokens[4]) || parseInt(tokens[4], 10) < 0) {
+      return { valid: false, error_number: 3, error: errors[3] }
+    }
+
+    /* 4th criterion: 4th field is a valid e.p.-string? */
+    if (!/^(-|[abcdefgh][36])$/.test(tokens[3])) {
+      return { valid: false, error_number: 4, error: errors[4] }
+    }
+
+    /* 5th criterion: 3th field is a valid castle-string? */
+    if (!/^(KQ?k?q?|Qk?q?|kq?|q|-)$/.test(tokens[2])) {
+      return { valid: false, error_number: 5, error: errors[5] }
+    }
+
+    /* 6th criterion: 2nd field is "w" (white) or "b" (black)? */
+    if (!/^(w|b)$/.test(tokens[1])) {
+      return { valid: false, error_number: 6, error: errors[6] }
+    }
+
+    /* 7th criterion: 1st field contains 8 rows? */
+    var rows = tokens[0].split('/')
+    if (rows.length !== 8) {
+      return { valid: false, error_number: 7, error: errors[7] }
+    }
+
+    /* 8th criterion: every row is valid? */
+    for (var i = 0; i < rows.length; i++) {
+      /* check for right sum of fields AND not two numbers in succession */
+      var sum_fields = 0
+      var previous_was_number = false
+
+      for (var k = 0; k < rows[i].length; k++) {
+        if (!isNaN(rows[i][k])) {
+          if (previous_was_number) {
+            return { valid: false, error_number: 8, error: errors[8] }
+          }
+          sum_fields += parseInt(rows[i][k], 10)
+          previous_was_number = true
+        } else {
+          if (!/^[prnbqkPRNBQK]$/.test(rows[i][k])) {
+            return { valid: false, error_number: 9, error: errors[9] }
+          }
+          sum_fields += 1
+          previous_was_number = false
+        }
+      }
+      if (sum_fields !== 8) {
+        return { valid: false, error_number: 10, error: errors[10] }
+      }
+    }
+
+    if (
+      (tokens[3][1] == '3' && tokens[1] == 'w') ||
+      (tokens[3][1] == '6' && tokens[1] == 'b')
+    ) {
+      return { valid: false, error_number: 11, error: errors[11] }
+    }
+
+    /* everything's okay! */
+    return { valid: true, error_number: 0, error: errors[0] }
+  }
+
+  function generate_fen() {
+    var empty = 0
+    var fen = ''
+
+    for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+      if (board[i] == null) {
+        empty++
+      } else {
+        if (empty > 0) {
+          fen += empty
+          empty = 0
+        }
+        var color = board[i].color
+        var piece = board[i].type
+
+        fen += color === WHITE ? piece.toUpperCase() : piece.toLowerCase()
+      }
+
+      if ((i + 1) & 0x88) {
+        if (empty > 0) {
+          fen += empty
+        }
+
+        if (i !== SQUARES.h1) {
+          fen += '/'
+        }
+
+        empty = 0
+        i += 8
+      }
+    }
+
+    var cflags = ''
+    if (castling[WHITE] & BITS.KSIDE_CASTLE) {
+      cflags += 'K'
+    }
+    if (castling[WHITE] & BITS.QSIDE_CASTLE) {
+      cflags += 'Q'
+    }
+    if (castling[BLACK] & BITS.KSIDE_CASTLE) {
+      cflags += 'k'
+    }
+    if (castling[BLACK] & BITS.QSIDE_CASTLE) {
+      cflags += 'q'
+    }
+
+    /* do we have an empty castling flag? */
+    cflags = cflags || '-'
+    var epflags = ep_square === EMPTY ? '-' : algebraic(ep_square)
+
+    return [fen, turn, cflags, epflags, half_moves, move_number].join(' ')
+  }
+
+  function set_header(args) {
+    for (var i = 0; i < args.length; i += 2) {
+      if (typeof args[i] === 'string' && typeof args[i + 1] === 'string') {
+        header[args[i]] = args[i + 1]
+      }
+    }
+    return header
+  }
+
+  /* called when the initial board setup is changed with put() or remove().
+   * modifies the SetUp and FEN properties of the header object.  if the FEN is
+   * equal to the default position, the SetUp and FEN are deleted
+   * the setup is only updated if history.length is zero, ie moves haven't been
+   * made.
+   */
+  function update_setup(fen) {
+    if (history.length > 0) return
+
+    if (fen !== DEFAULT_POSITION) {
+      header['SetUp'] = '1'
+      header['FEN'] = fen
+    } else {
+      delete header['SetUp']
+      delete header['FEN']
+    }
+  }
+
+  function get(square) {
+    var piece = board[SQUARES[square]]
+    return piece ? { type: piece.type, color: piece.color } : null
+  }
+
+  function put(piece, square) {
+    /* check for valid piece object */
+    if (!('type' in piece && 'color' in piece)) {
+      return false
+    }
+
+    /* check for piece */
+    if (SYMBOLS.indexOf(piece.type.toLowerCase()) === -1) {
+      return false
+    }
+
+    /* check for valid square */
+    if (!(square in SQUARES)) {
+      return false
+    }
+
+    var sq = SQUARES[square]
+
+    /* don't let the user place more than one king */
+    if (
+      piece.type == KING &&
+      !(kings[piece.color] == EMPTY || kings[piece.color] == sq)
+    ) {
+      return false
+    }
+
+    board[sq] = { type: piece.type, color: piece.color }
+    if (piece.type === KING) {
+      kings[piece.color] = sq
+    }
+
+    update_setup(generate_fen())
+
+    return true
+  }
+
+  function remove(square) {
+    var piece = get(square)
+    board[SQUARES[square]] = null
+    if (piece && piece.type === KING) {
+      kings[piece.color] = EMPTY
+    }
+
+    update_setup(generate_fen())
+
+    return piece
+  }
+
+  function build_move(board, from, to, flags, promotion) {
+    var move = {
+      color: turn,
+      from: from,
+      to: to,
+      flags: flags,
+      piece: board[from].type
+    }
+
+    if (promotion) {
+      move.flags |= BITS.PROMOTION
+      move.promotion = promotion
+    }
+
+    if (board[to]) {
+      move.captured = board[to].type
+    } else if (flags & BITS.EP_CAPTURE) {
+      move.captured = PAWN
+    }
+    return move
+  }
+
+  function generate_moves(options) {
+    function add_move(board, moves, from, to, flags) {
+      /* if pawn promotion */
+      if (
+        board[from].type === PAWN &&
+        (rank(to) === RANK_8 || rank(to) === RANK_1)
+      ) {
+        var pieces = [QUEEN, ROOK, BISHOP, KNIGHT]
+        for (var i = 0, len = pieces.length; i < len; i++) {
+          moves.push(build_move(board, from, to, flags, pieces[i]))
+        }
+      } else {
+        moves.push(build_move(board, from, to, flags))
+      }
+    }
+
+    var moves = []
+    var us = turn
+    var them = swap_color(us)
+    var second_rank = { b: RANK_7, w: RANK_2 }
+
+    var first_sq = SQUARES.a8
+    var last_sq = SQUARES.h1
+    var single_square = false
+
+    /* do we want legal moves? */
+    var legal =
+      typeof options !== 'undefined' && 'legal' in options
+        ? options.legal
+        : true
+
+    /* are we generating moves for a single square? */
+    if (typeof options !== 'undefined' && 'square' in options) {
+      if (options.square in SQUARES) {
+        first_sq = last_sq = SQUARES[options.square]
+        single_square = true
+      } else {
+        /* invalid square */
+        return []
+      }
+    }
+
+    for (var i = first_sq; i <= last_sq; i++) {
+      /* did we run off the end of the board */
+      if (i & 0x88) {
+        i += 7
+        continue
+      }
+
+      var piece = board[i]
+      if (piece == null || piece.color !== us) {
+        continue
+      }
+
+      if (piece.type === PAWN) {
+        /* single square, non-capturing */
+        var square = i + PAWN_OFFSETS[us][0]
+        if (board[square] == null) {
+          add_move(board, moves, i, square, BITS.NORMAL)
+
+          /* double square */
+          var square = i + PAWN_OFFSETS[us][1]
+          if (second_rank[us] === rank(i) && board[square] == null) {
+            add_move(board, moves, i, square, BITS.BIG_PAWN)
+          }
+        }
+
+        /* pawn captures */
+        for (j = 2; j < 4; j++) {
+          var square = i + PAWN_OFFSETS[us][j]
+          if (square & 0x88) continue
+
+          if (board[square] != null && board[square].color === them) {
+            add_move(board, moves, i, square, BITS.CAPTURE)
+          } else if (square === ep_square) {
+            add_move(board, moves, i, ep_square, BITS.EP_CAPTURE)
+          }
+        }
+      } else {
+        for (var j = 0, len = PIECE_OFFSETS[piece.type].length; j < len; j++) {
+          var offset = PIECE_OFFSETS[piece.type][j]
+          var square = i
+
+          while (true) {
+            square += offset
+            if (square & 0x88) break
+
+            if (board[square] == null) {
+              add_move(board, moves, i, square, BITS.NORMAL)
+            } else {
+              if (board[square].color === us) break
+              add_move(board, moves, i, square, BITS.CAPTURE)
+              break
+            }
+
+            /* break, if knight or king */
+            if (piece.type === 'n' || piece.type === 'k') break
+          }
+        }
+      }
+    }
+
+    /* check for castling if: a) we're generating all moves, or b) we're doing
+     * single square move generation on the king's square
+     */
+    if (!single_square || last_sq === kings[us]) {
+      /* king-side castling */
+      if (castling[us] & BITS.KSIDE_CASTLE) {
+        var castling_from = kings[us]
+        var castling_to = castling_from + 2
+
+        if (
+          board[castling_from + 1] == null &&
+          board[castling_to] == null &&
+          !attacked(them, kings[us]) &&
+          !attacked(them, castling_from + 1) &&
+          !attacked(them, castling_to)
+        ) {
+          add_move(board, moves, kings[us], castling_to, BITS.KSIDE_CASTLE)
+        }
+      }
+
+      /* queen-side castling */
+      if (castling[us] & BITS.QSIDE_CASTLE) {
+        var castling_from = kings[us]
+        var castling_to = castling_from - 2
+
+        if (
+          board[castling_from - 1] == null &&
+          board[castling_from - 2] == null &&
+          board[castling_from - 3] == null &&
+          !attacked(them, kings[us]) &&
+          !attacked(them, castling_from - 1) &&
+          !attacked(them, castling_to)
+        ) {
+          add_move(board, moves, kings[us], castling_to, BITS.QSIDE_CASTLE)
+        }
+      }
+    }
+
+    /* return all pseudo-legal moves (this includes moves that allow the king
+     * to be captured)
+     */
+    if (!legal) {
+      return moves
+    }
+
+    /* filter out illegal moves */
+    var legal_moves = []
+    for (var i = 0, len = moves.length; i < len; i++) {
+      make_move(moves[i])
+      if (!king_attacked(us)) {
+        legal_moves.push(moves[i])
+      }
+      undo_move()
+    }
+
+    return legal_moves
+  }
+
+  /* convert a move from 0x88 coordinates to Standard Algebraic Notation
+   * (SAN)
+   *
+   * @param {boolean} sloppy Use the sloppy SAN generator to work around over
+   * disambiguation bugs in Fritz and Chessbase.  See below:
+   *
+   * r1bqkbnr/ppp2ppp/2n5/1B1pP3/4P3/8/PPPP2PP/RNBQK1NR b KQkq - 2 4
+   * 4. ... Nge7 is overly disambiguated because the knight on c6 is pinned
+   * 4. ... Ne7 is technically the valid SAN
+   */
+  function move_to_san(move, sloppy) {
+    var output = ''
+
+    if (move.flags & BITS.KSIDE_CASTLE) {
+      output = 'O-O'
+    } else if (move.flags & BITS.QSIDE_CASTLE) {
+      output = 'O-O-O'
+    } else {
+      var disambiguator = get_disambiguator(move, sloppy)
+
+      if (move.piece !== PAWN) {
+        output += move.piece.toUpperCase() + disambiguator
+      }
+
+      if (move.flags & (BITS.CAPTURE | BITS.EP_CAPTURE)) {
+        if (move.piece === PAWN) {
+          output += algebraic(move.from)[0]
+        }
+        output += 'x'
+      }
+
+      output += algebraic(move.to)
+
+      if (move.flags & BITS.PROMOTION) {
+        output += '=' + move.promotion.toUpperCase()
+      }
+    }
+
+    make_move(move)
+    if (in_check()) {
+      if (in_checkmate()) {
+        output += '#'
+      } else {
+        output += '+'
+      }
+    }
+    undo_move()
+
+    return output
+  }
+
+  // parses all of the decorators out of a SAN string
+  function stripped_san(move) {
+    return move.replace(/=/, '').replace(/[+#]?[?!]*$/, '')
+  }
+
+  function attacked(color, square) {
+    for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+      /* did we run off the end of the board */
+      if (i & 0x88) {
+        i += 7
+        continue
+      }
+
+      /* if empty square or wrong color */
+      if (board[i] == null || board[i].color !== color) continue
+
+      var piece = board[i]
+      var difference = i - square
+      var index = difference + 119
+
+      if (ATTACKS[index] & (1 << SHIFTS[piece.type])) {
+        if (piece.type === PAWN) {
+          if (difference > 0) {
+            if (piece.color === WHITE) return true
+          } else {
+            if (piece.color === BLACK) return true
+          }
+          continue
+        }
+
+        /* if the piece is a knight or a king */
+        if (piece.type === 'n' || piece.type === 'k') return true
+
+        var offset = RAYS[index]
+        var j = i + offset
+
+        var blocked = false
+        while (j !== square) {
+          if (board[j] != null) {
+            blocked = true
+            break
+          }
+          j += offset
+        }
+
+        if (!blocked) return true
+      }
+    }
+
+    return false
+  }
+
+  function king_attacked(color) {
+    return attacked(swap_color(color), kings[color])
+  }
+
+  function in_check() {
+    return king_attacked(turn)
+  }
+
+  function in_checkmate() {
+    return in_check() && generate_moves().length === 0
+  }
+
+  function in_stalemate() {
+    return !in_check() && generate_moves().length === 0
+  }
+
+  function insufficient_material() {
+    var pieces = {}
+    var bishops = []
+    var num_pieces = 0
+    var sq_color = 0
+
+    for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+      sq_color = (sq_color + 1) % 2
+      if (i & 0x88) {
+        i += 7
+        continue
+      }
+
+      var piece = board[i]
+      if (piece) {
+        pieces[piece.type] = piece.type in pieces ? pieces[piece.type] + 1 : 1
+        if (piece.type === BISHOP) {
+          bishops.push(sq_color)
+        }
+        num_pieces++
+      }
+    }
+
+    /* k vs. k */
+    if (num_pieces === 2) {
+      return true
+    } else if (
+      /* k vs. kn .... or .... k vs. kb */
+      num_pieces === 3 &&
+      (pieces[BISHOP] === 1 || pieces[KNIGHT] === 1)
+    ) {
+      return true
+    } else if (num_pieces === pieces[BISHOP] + 2) {
+      /* kb vs. kb where any number of bishops are all on the same color */
+      var sum = 0
+      var len = bishops.length
+      for (var i = 0; i < len; i++) {
+        sum += bishops[i]
+      }
+      if (sum === 0 || sum === len) {
+        return true
+      }
+    }
+
+    return false
+  }
+
+  function in_threefold_repetition() {
+    /* TODO: while this function is fine for casual use, a better
+     * implementation would use a Zobrist key (instead of FEN). the
+     * Zobrist key would be maintained in the make_move/undo_move functions,
+     * avoiding the costly that we do below.
+     */
+    var moves = []
+    var positions = {}
+    var repetition = false
+
+    while (true) {
+      var move = undo_move()
+      if (!move) break
+      moves.push(move)
+    }
+
+    while (true) {
+      /* remove the last two fields in the FEN string, they're not needed
+       * when checking for draw by rep */
+      var fen = generate_fen()
+        .split(' ')
+        .slice(0, 4)
+        .join(' ')
+
+      /* has the position occurred three or move times */
+      positions[fen] = fen in positions ? positions[fen] + 1 : 1
+      if (positions[fen] >= 3) {
+        repetition = true
+      }
+
+      if (!moves.length) {
+        break
+      }
+      make_move(moves.pop())
+    }
+
+    return repetition
+  }
+
+  function push(move) {
+    history.push({
+      move: move,
+      kings: { b: kings.b, w: kings.w },
+      turn: turn,
+      castling: { b: castling.b, w: castling.w },
+      ep_square: ep_square,
+      half_moves: half_moves,
+      move_number: move_number
+    })
+  }
+
+  function make_move(move) {
+    var us = turn
+    var them = swap_color(us)
+    push(move)
+
+    board[move.to] = board[move.from]
+    board[move.from] = null
+
+    /* if ep capture, remove the captured pawn */
+    if (move.flags & BITS.EP_CAPTURE) {
+      if (turn === BLACK) {
+        board[move.to - 16] = null
+      } else {
+        board[move.to + 16] = null
+      }
+    }
+
+    /* if pawn promotion, replace with new piece */
+    if (move.flags & BITS.PROMOTION) {
+      board[move.to] = { type: move.promotion, color: us }
+    }
+
+    /* if we moved the king */
+    if (board[move.to].type === KING) {
+      kings[board[move.to].color] = move.to
+
+      /* if we castled, move the rook next to the king */
+      if (move.flags & BITS.KSIDE_CASTLE) {
+        var castling_to = move.to - 1
+        var castling_from = move.to + 1
+        board[castling_to] = board[castling_from]
+        board[castling_from] = null
+      } else if (move.flags & BITS.QSIDE_CASTLE) {
+        var castling_to = move.to + 1
+        var castling_from = move.to - 2
+        board[castling_to] = board[castling_from]
+        board[castling_from] = null
+      }
+
+      /* turn off castling */
+      castling[us] = ''
+    }
+
+    /* turn off castling if we move a rook */
+    if (castling[us]) {
+      for (var i = 0, len = ROOKS[us].length; i < len; i++) {
+        if (
+          move.from === ROOKS[us][i].square &&
+          castling[us] & ROOKS[us][i].flag
+        ) {
+          castling[us] ^= ROOKS[us][i].flag
+          break
+        }
+      }
+    }
+
+    /* turn off castling if we capture a rook */
+    if (castling[them]) {
+      for (var i = 0, len = ROOKS[them].length; i < len; i++) {
+        if (
+          move.to === ROOKS[them][i].square &&
+          castling[them] & ROOKS[them][i].flag
+        ) {
+          castling[them] ^= ROOKS[them][i].flag
+          break
+        }
+      }
+    }
+
+    /* if big pawn move, update the en passant square */
+    if (move.flags & BITS.BIG_PAWN) {
+      if (turn === 'b') {
+        ep_square = move.to - 16
+      } else {
+        ep_square = move.to + 16
+      }
+    } else {
+      ep_square = EMPTY
+    }
+
+    /* reset the 50 move counter if a pawn is moved or a piece is captured */
+    if (move.piece === PAWN) {
+      half_moves = 0
+    } else if (move.flags & (BITS.CAPTURE | BITS.EP_CAPTURE)) {
+      half_moves = 0
+    } else {
+      half_moves++
+    }
+
+    if (turn === BLACK) {
+      move_number++
+    }
+    turn = swap_color(turn)
+  }
+
+  function undo_move() {
+    var old = history.pop()
+    if (old == null) {
+      return null
+    }
+
+    var move = old.move
+    kings = old.kings
+    turn = old.turn
+    castling = old.castling
+    ep_square = old.ep_square
+    half_moves = old.half_moves
+    move_number = old.move_number
+
+    var us = turn
+    var them = swap_color(turn)
+
+    board[move.from] = board[move.to]
+    board[move.from].type = move.piece // to undo any promotions
+    board[move.to] = null
+
+    if (move.flags & BITS.CAPTURE) {
+      board[move.to] = { type: move.captured, color: them }
+    } else if (move.flags & BITS.EP_CAPTURE) {
+      var index
+      if (us === BLACK) {
+        index = move.to - 16
+      } else {
+        index = move.to + 16
+      }
+      board[index] = { type: PAWN, color: them }
+    }
+
+    if (move.flags & (BITS.KSIDE_CASTLE | BITS.QSIDE_CASTLE)) {
+      var castling_to, castling_from
+      if (move.flags & BITS.KSIDE_CASTLE) {
+        castling_to = move.to + 1
+        castling_from = move.to - 1
+      } else if (move.flags & BITS.QSIDE_CASTLE) {
+        castling_to = move.to - 2
+        castling_from = move.to + 1
+      }
+
+      board[castling_to] = board[castling_from]
+      board[castling_from] = null
+    }
+
+    return move
+  }
+
+  /* this function is used to uniquely identify ambiguous moves */
+  function get_disambiguator(move, sloppy) {
+    var moves = generate_moves({ legal: !sloppy })
+
+    var from = move.from
+    var to = move.to
+    var piece = move.piece
+
+    var ambiguities = 0
+    var same_rank = 0
+    var same_file = 0
+
+    for (var i = 0, len = moves.length; i < len; i++) {
+      var ambig_from = moves[i].from
+      var ambig_to = moves[i].to
+      var ambig_piece = moves[i].piece
+
+      /* if a move of the same piece type ends on the same to square, we'll
+       * need to add a disambiguator to the algebraic notation
+       */
+      if (piece === ambig_piece && from !== ambig_from && to === ambig_to) {
+        ambiguities++
+
+        if (rank(from) === rank(ambig_from)) {
+          same_rank++
+        }
+
+        if (file(from) === file(ambig_from)) {
+          same_file++
+        }
+      }
+    }
+
+    if (ambiguities > 0) {
+      /* if there exists a similar moving piece on the same rank and file as
+       * the move in question, use the square as the disambiguator
+       */
+      if (same_rank > 0 && same_file > 0) {
+        return algebraic(from)
+      } else if (same_file > 0) {
+        /* if the moving piece rests on the same file, use the rank symbol as the
+         * disambiguator
+         */
+        return algebraic(from).charAt(1)
+      } else {
+        /* else use the file symbol */
+        return algebraic(from).charAt(0)
+      }
+    }
+
+    return ''
+  }
+
+  function ascii() {
+    var s = '   +------------------------+\n'
+    for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+      /* display the rank */
+      if (file(i) === 0) {
+        s += ' ' + '87654321'[rank(i)] + ' |'
+      }
+
+      /* empty piece */
+      if (board[i] == null) {
+        s += ' . '
+      } else {
+        var piece = board[i].type
+        var color = board[i].color
+        var symbol = color === WHITE ? piece.toUpperCase() : piece.toLowerCase()
+        s += ' ' + symbol + ' '
+      }
+
+      if ((i + 1) & 0x88) {
+        s += '|\n'
+        i += 8
+      }
+    }
+    s += '   +------------------------+\n'
+    s += '     a  b  c  d  e  f  g  h\n'
+
+    return s
+  }
+
+  // convert a move from Standard Algebraic Notation (SAN) to 0x88 coordinates
+  function move_from_san(move, sloppy) {
+    // strip off any move decorations: e.g Nf3+?!
+    var clean_move = stripped_san(move)
+
+    // if we're using the sloppy parser run a regex to grab piece, to, and from
+    // this should parse invalid SAN like: Pe2-e4, Rc1c4, Qf3xf7
+    if (sloppy) {
+      var matches = clean_move.match(
+        /([pnbrqkPNBRQK])?([a-h][1-8])x?-?([a-h][1-8])([qrbnQRBN])?/
+      )
+      if (matches) {
+        var piece = matches[1]
+        var from = matches[2]
+        var to = matches[3]
+        var promotion = matches[4]
+      }
+    }
+
+    var moves = generate_moves()
+    for (var i = 0, len = moves.length; i < len; i++) {
+      // try the strict parser first, then the sloppy parser if requested
+      // by the user
+      if (
+        clean_move === stripped_san(move_to_san(moves[i])) ||
+        (sloppy && clean_move === stripped_san(move_to_san(moves[i], true)))
+      ) {
+        return moves[i]
+      } else {
+        if (
+          matches &&
+          (!piece || piece.toLowerCase() == moves[i].piece) &&
+          SQUARES[from] == moves[i].from &&
+          SQUARES[to] == moves[i].to &&
+          (!promotion || promotion.toLowerCase() == moves[i].promotion)
+        ) {
+          return moves[i]
+        }
+      }
+    }
+
+    return null
+  }
+
+  /*****************************************************************************
+   * UTILITY FUNCTIONS
+   ****************************************************************************/
+  function rank(i) {
+    return i >> 4
+  }
+
+  function file(i) {
+    return i & 15
+  }
+
+  function algebraic(i) {
+    var f = file(i),
+      r = rank(i)
+    return 'abcdefgh'.substring(f, f + 1) + '87654321'.substring(r, r + 1)
+  }
+
+  function swap_color(c) {
+    return c === WHITE ? BLACK : WHITE
+  }
+
+  function is_digit(c) {
+    return '0123456789'.indexOf(c) !== -1
+  }
+
+  /* pretty = external move object */
+  function make_pretty(ugly_move) {
+    var move = clone(ugly_move)
+    move.san = move_to_san(move, false)
+    move.to = algebraic(move.to)
+    move.from = algebraic(move.from)
+
+    var flags = ''
+
+    for (var flag in BITS) {
+      if (BITS[flag] & move.flags) {
+        flags += FLAGS[flag]
+      }
+    }
+    move.flags = flags
+
+    return move
+  }
+
+  function clone(obj) {
+    var dupe = obj instanceof Array ? [] : {}
+
+    for (var property in obj) {
+      if (typeof property === 'object') {
+        dupe[property] = clone(obj[property])
+      } else {
+        dupe[property] = obj[property]
+      }
+    }
+
+    return dupe
+  }
+
+  function trim(str) {
+    return str.replace(/^\s+|\s+$/g, '')
+  }
+
+  /*****************************************************************************
+   * DEBUGGING UTILITIES
+   ****************************************************************************/
+  function perft(depth) {
+    var moves = generate_moves({ legal: false })
+    var nodes = 0
+    var color = turn
+
+    for (var i = 0, len = moves.length; i < len; i++) {
+      make_move(moves[i])
+      if (!king_attacked(color)) {
+        if (depth - 1 > 0) {
+          var child_nodes = perft(depth - 1)
+          nodes += child_nodes
+        } else {
+          nodes++
+        }
+      }
+      undo_move()
+    }
+
+    return nodes
+  }
+
+  return {
+    /***************************************************************************
+     * PUBLIC CONSTANTS (is there a better way to do this?)
+     **************************************************************************/
+    WHITE: WHITE,
+    BLACK: BLACK,
+    PAWN: PAWN,
+    KNIGHT: KNIGHT,
+    BISHOP: BISHOP,
+    ROOK: ROOK,
+    QUEEN: QUEEN,
+    KING: KING,
+    SQUARES: (function() {
+      /* from the ECMA-262 spec (section 12.6.4):
+       * "The mechanics of enumerating the properties ... is
+       * implementation dependent"
+       * so: for (var sq in SQUARES) { keys.push(sq); } might not be
+       * ordered correctly
+       */
+      var keys = []
+      for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+        if (i & 0x88) {
+          i += 7
+          continue
+        }
+        keys.push(algebraic(i))
+      }
+      return keys
+    })(),
+    FLAGS: FLAGS,
+
+    /***************************************************************************
+     * PUBLIC API
+     **************************************************************************/
+    load: function(fen) {
+      return load(fen)
+    },
+
+    reset: function() {
+      return reset()
+    },
+
+    moves: function(options) {
+      /* The internal representation of a chess move is in 0x88 format, and
+       * not meant to be human-readable.  The code below converts the 0x88
+       * square coordinates to algebraic coordinates.  It also prunes an
+       * unnecessary move keys resulting from a verbose call.
+       */
+
+      var ugly_moves = generate_moves(options)
+      var moves = []
+
+      for (var i = 0, len = ugly_moves.length; i < len; i++) {
+        /* does the user want a full move object (most likely not), or just
+         * SAN
+         */
+        if (
+          typeof options !== 'undefined' &&
+          'verbose' in options &&
+          options.verbose
+        ) {
+          moves.push(make_pretty(ugly_moves[i]))
+        } else {
+          moves.push(move_to_san(ugly_moves[i], false))
+        }
+      }
+
+      return moves
+    },
+
+    in_check: function() {
+      return in_check()
+    },
+
+    in_checkmate: function() {
+      return in_checkmate()
+    },
+
+    in_stalemate: function() {
+      return in_stalemate()
+    },
+
+    in_draw: function() {
+      return (
+        half_moves >= 100 ||
+        in_stalemate() ||
+        insufficient_material() ||
+        in_threefold_repetition()
+      )
+    },
+
+    insufficient_material: function() {
+      return insufficient_material()
+    },
+
+    in_threefold_repetition: function() {
+      return in_threefold_repetition()
+    },
+
+    game_over: function() {
+      return (
+        half_moves >= 100 ||
+        in_checkmate() ||
+        in_stalemate() ||
+        insufficient_material() ||
+        in_threefold_repetition()
+      )
+    },
+
+    validate_fen: function(fen) {
+      return validate_fen(fen)
+    },
+
+    fen: function() {
+      return generate_fen()
+    },
+
+    board: function() {
+      var output = [],
+        row = []
+
+      for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+        if (board[i] == null) {
+          row.push(null)
+        } else {
+          row.push({ type: board[i].type, color: board[i].color })
+        }
+        if ((i + 1) & 0x88) {
+          output.push(row)
+          row = []
+          i += 8
+        }
+      }
+
+      return output
+    },
+
+    pgn: function(options) {
+      /* using the specification from http://www.chessclub.com/help/PGN-spec
+       * example for html usage: .pgn({ max_width: 72, newline_char: "<br />" })
+       */
+      var newline =
+        typeof options === 'object' && typeof options.newline_char === 'string'
+          ? options.newline_char
+          : '\n'
+      var max_width =
+        typeof options === 'object' && typeof options.max_width === 'number'
+          ? options.max_width
+          : 0
+      var result = []
+      var header_exists = false
+
+      /* add the PGN header headerrmation */
+      for (var i in header) {
+        /* TODO: order of enumerated properties in header object is not
+         * guaranteed, see ECMA-262 spec (section 12.6.4)
+         */
+        result.push('[' + i + ' "' + header[i] + '"]' + newline)
+        header_exists = true
+      }
+
+      if (header_exists && history.length) {
+        result.push(newline)
+      }
+
+      /* pop all of history onto reversed_history */
+      var reversed_history = []
+      while (history.length > 0) {
+        reversed_history.push(undo_move())
+      }
+
+      var moves = []
+      var move_string = ''
+
+      /* build the list of moves.  a move_string looks like: "3. e3 e6" */
+      while (reversed_history.length > 0) {
+        var move = reversed_history.pop()
+
+        /* if the position started with black to move, start PGN with 1. ... */
+        if (!history.length && move.color === 'b') {
+          move_string = move_number + '. ...'
+        } else if (move.color === 'w') {
+          /* store the previous generated move_string if we have one */
+          if (move_string.length) {
+            moves.push(move_string)
+          }
+          move_string = move_number + '.'
+        }
+
+        move_string = move_string + ' ' + move_to_san(move, false)
+        make_move(move)
+      }
+
+      /* are there any other leftover moves? */
+      if (move_string.length) {
+        moves.push(move_string)
+      }
+
+      /* is there a result? */
+      if (typeof header.Result !== 'undefined') {
+        moves.push(header.Result)
+      }
+
+      /* history should be back to what is was before we started generating PGN,
+       * so join together moves
+       */
+      if (max_width === 0) {
+        return result.join('') + moves.join(' ')
+      }
+
+      /* wrap the PGN output at max_width */
+      var current_width = 0
+      for (var i = 0; i < moves.length; i++) {
+        /* if the current move will push past max_width */
+        if (current_width + moves[i].length > max_width && i !== 0) {
+          /* don't end the line with whitespace */
+          if (result[result.length - 1] === ' ') {
+            result.pop()
+          }
+
+          result.push(newline)
+          current_width = 0
+        } else if (i !== 0) {
+          result.push(' ')
+          current_width++
+        }
+        result.push(moves[i])
+        current_width += moves[i].length
+      }
+
+      return result.join('')
+    },
+
+    load_pgn: function(pgn, options) {
+      // allow the user to specify the sloppy move parser to work around over
+      // disambiguation bugs in Fritz and Chessbase
+      var sloppy =
+        typeof options !== 'undefined' && 'sloppy' in options
+          ? options.sloppy
+          : false
+
+      function mask(str) {
+        return str.replace(/\\/g, '\\')
+      }
+
+      function has_keys(object) {
+        for (var key in object) {
+          return true
+        }
+        return false
+      }
+
+      function parse_pgn_header(header, options) {
+        var newline_char =
+          typeof options === 'object' &&
+          typeof options.newline_char === 'string'
+            ? options.newline_char
+            : '\r?\n'
+        var header_obj = {}
+        var headers = header.split(new RegExp(mask(newline_char)))
+        var key = ''
+        var value = ''
+
+        for (var i = 0; i < headers.length; i++) {
+          key = headers[i].replace(/^\[([A-Z][A-Za-z]*)\s.*\]$/, '$1')
+          value = headers[i].replace(/^\[[A-Za-z]+\s"(.*)"\]$/, '$1')
+          if (trim(key).length > 0) {
+            header_obj[key] = value
+          }
+        }
+
+        return header_obj
+      }
+
+      var newline_char =
+        typeof options === 'object' && typeof options.newline_char === 'string'
+          ? options.newline_char
+          : '\r?\n'
+
+      // RegExp to split header. Takes advantage of the fact that header and movetext
+      // will always have a blank line between them (ie, two newline_char's).
+      // With default newline_char, will equal: /^(\[((?:\r?\n)|.)*\])(?:\r?\n){2}/
+      var header_regex = new RegExp(
+        '^(\\[((?:' +
+          mask(newline_char) +
+          ')|.)*\\])' +
+          '(?:' +
+          mask(newline_char) +
+          '){2}'
+      )
+
+      // If no header given, begin with moves.
+      var header_string = header_regex.test(pgn)
+        ? header_regex.exec(pgn)[1]
+        : ''
+
+      // Put the board in the starting position
+      reset()
+
+      /* parse PGN header */
+      var headers = parse_pgn_header(header_string, options)
+      for (var key in headers) {
+        set_header([key, headers[key]])
+      }
+
+      /* load the starting position indicated by [Setup '1'] and
+       * [FEN position] */
+      if (headers['SetUp'] === '1') {
+        if (!('FEN' in headers && load(headers['FEN'], true))) {
+          // second argument to load: don't clear the headers
+          return false
+        }
+      }
+
+      /* delete header to get the moves */
+      var ms = pgn
+        .replace(header_string, '')
+        .replace(new RegExp(mask(newline_char), 'g'), ' ')
+
+      /* delete comments */
+      ms = ms.replace(/(\{[^}]+\})+?/g, '')
+
+      /* delete recursive annotation variations */
+      var rav_regex = /(\([^\(\)]+\))+?/g
+      while (rav_regex.test(ms)) {
+        ms = ms.replace(rav_regex, '')
+      }
+
+      /* delete move numbers */
+      ms = ms.replace(/\d+\.(\.\.)?/g, '')
+
+      /* delete ... indicating black to move */
+      ms = ms.replace(/\.\.\./g, '')
+
+      /* delete numeric annotation glyphs */
+      ms = ms.replace(/\$\d+/g, '')
+
+      /* trim and get array of moves */
+      var moves = trim(ms).split(new RegExp(/\s+/))
+
+      /* delete empty entries */
+      moves = moves
+        .join(',')
+        .replace(/,,+/g, ',')
+        .split(',')
+      var move = ''
+
+      for (var half_move = 0; half_move < moves.length - 1; half_move++) {
+        move = move_from_san(moves[half_move], sloppy)
+
+        /* move not possible! (don't clear the board to examine to show the
+         * latest valid position)
+         */
+        if (move == null) {
+          return false
+        } else {
+          make_move(move)
+        }
+      }
+
+      /* examine last move */
+      move = moves[moves.length - 1]
+      if (POSSIBLE_RESULTS.indexOf(move) > -1) {
+        if (has_keys(header) && typeof header.Result === 'undefined') {
+          set_header(['Result', move])
+        }
+      } else {
+        move = move_from_san(move, sloppy)
+        if (move == null) {
+          return false
+        } else {
+          make_move(move)
+        }
+      }
+      return true
+    },
+
+    header: function() {
+      return set_header(arguments)
+    },
+
+    ascii: function() {
+      return ascii()
+    },
+
+    turn: function() {
+      return turn
+    },
+
+    move: function(move, options) {
+      /* The move function can be called with in the following parameters:
+       *
+       * .move('Nxb7')      <- where 'move' is a case-sensitive SAN string
+       *
+       * .move({ from: 'h7', <- where the 'move' is a move object (additional
+       *         to :'h8',      fields are ignored)
+       *         promotion: 'q',
+       *      })
+       */
+
+      // allow the user to specify the sloppy move parser to work around over
+      // disambiguation bugs in Fritz and Chessbase
+      var sloppy =
+        typeof options !== 'undefined' && 'sloppy' in options
+          ? options.sloppy
+          : false
+
+      var move_obj = null
+
+      if (typeof move === 'string') {
+        move_obj = move_from_san(move, sloppy)
+      } else if (typeof move === 'object') {
+        var moves = generate_moves()
+
+        /* convert the pretty move object to an ugly move object */
+        for (var i = 0, len = moves.length; i < len; i++) {
+          if (
+            move.from === algebraic(moves[i].from) &&
+            move.to === algebraic(moves[i].to) &&
+            (!('promotion' in moves[i]) ||
+              move.promotion === moves[i].promotion)
+          ) {
+            move_obj = moves[i]
+            break
+          }
+        }
+      }
+
+      /* failed to find move */
+      if (!move_obj) {
+        return null
+      }
+
+      /* need to make a copy of move because we can't generate SAN after the
+       * move is made
+       */
+      var pretty_move = make_pretty(move_obj)
+
+      make_move(move_obj)
+
+      return pretty_move
+    },
+
+    undo: function() {
+      var move = undo_move()
+      return move ? make_pretty(move) : null
+    },
+
+    clear: function() {
+      return clear()
+    },
+
+    put: function(piece, square) {
+      return put(piece, square)
+    },
+
+    get: function(square) {
+      return get(square)
+    },
+
+    remove: function(square) {
+      return remove(square)
+    },
+
+    perft: function(depth) {
+      return perft(depth)
+    },
+
+    square_color: function(square) {
+      if (square in SQUARES) {
+        var sq_0x88 = SQUARES[square]
+        return (rank(sq_0x88) + file(sq_0x88)) % 2 === 0 ? 'light' : 'dark'
+      }
+
+      return null
+    },
+
+    history: function(options) {
+      var reversed_history = []
+      var move_history = []
+      var verbose =
+        typeof options !== 'undefined' &&
+        'verbose' in options &&
+        options.verbose
+
+      while (history.length > 0) {
+        reversed_history.push(undo_move())
+      }
+
+      while (reversed_history.length > 0) {
+        var move = reversed_history.pop()
+        if (verbose) {
+          move_history.push(make_pretty(move))
+        } else {
+          move_history.push(move_to_san(move))
+        }
+        make_move(move)
+      }
+
+      return move_history
+    }
+  }
+}
+
+/* export Chess object if using node or any other CommonJS compatible
+ * environment */
+if (typeof exports !== 'undefined') exports.Chess = Chess
+/* export Chess object for any RequireJS compatible environment */
+if (typeof define !== 'undefined')
+  define(function() {
+    return Chess
+  })
+
+    </script>
+<style>
+:root{--k-bg:#EEF0E7;--k-panel:#FDFDFA;--k-surf:#F3F2EA;--k-hover:#EAEADF;--k-line:#D9DBCC;--k-line2:#B7BAA5;--k-tx:#2A2E24;--k-mu:#6E7568;--k-mu2:#7B7F70;--k-gt:#3B5D4A;--k-rt:#A23B33;--k-nt:#2F3A56;--k-warm:#F3EEDD;--k-acc:#3B5D4A;color-scheme:light}
+html[data-theme="dark"]{--k-bg:#131815;--k-panel:#1C221E;--k-surf:#252C27;--k-hover:#2E372F;--k-line:#39443C;--k-line2:#4D5A50;--k-tx:#E5E9DE;--k-mu:#A5AC9B;--k-mu2:#7E8677;--k-gt:#8CC3A0;--k-rt:#E8887E;--k-nt:#A9B9E0;--k-warm:#2B291E;--k-acc:#3B5D4A;--bg:#131815;--panel:#1C221E;--side-bg:#1C221E;--text:#E5E9DE;--muted:#A5AC9B;--ink-muted:#A5AC9B;--border:#39443C;--highlight:#2B3A2E;--green2:#8CC3A0;color-scheme:dark}
+html[data-theme="light"][data-pal="sepia"]{--k-bg:#EFE6D4;--k-panel:#FBF6EB;--k-surf:#F5ECDC;--k-hover:#EADFC8;--k-line:#D8C9AB;--k-line2:#BFAE8C;--k-tx:#3A2E21;--k-mu:#76664F;--k-mu2:#7E6F5A;--k-gt:#7A4E24;--k-rt:#A23B33;--k-nt:#4A3A2A;--k-warm:#F2E4C6;--k-acc:#8A5A2B;--bg:#EFE6D4;--panel:#FBF6EB;--side-bg:#FBF6EB;--text:#3A2E21;--muted:#76664F;--ink-muted:#76664F;--border:#D8C9AB;--green:#8A5A2B;--green2:#7A4E24;--navy:#4A3A2A}
+html[data-theme="light"][data-pal="sea"]{--k-bg:#E4EDF0;--k-panel:#FAFCFC;--k-surf:#EDF3F5;--k-hover:#DCE8EB;--k-line:#C6D6DB;--k-line2:#A4BCC2;--k-tx:#1D2A33;--k-mu:#596C77;--k-mu2:#637680;--k-gt:#1D6A7A;--k-rt:#B5483C;--k-nt:#23446B;--k-warm:#EEF0E2;--k-acc:#1D6A7A;--bg:#E4EDF0;--panel:#FAFCFC;--side-bg:#FAFCFC;--text:#1D2A33;--muted:#596C77;--ink-muted:#596C77;--border:#C6D6DB;--green:#1D6A7A;--green2:#1D6A7A;--navy:#23446B}
+html[data-theme="light"][data-pal="pine"]{--k-bg:#D6E3D2;--k-panel:#F6FAF3;--k-surf:#E5EEE0;--k-hover:#D0DDC8;--k-line:#B7C9AC;--k-line2:#93AA87;--k-tx:#1E291D;--k-mu:#5B6955;--k-mu2:#637060;--k-gt:#24543A;--k-rt:#A23B33;--k-nt:#2B3C2B;--k-warm:#F1E9CF;--k-acc:#24543A;--bg:#D6E3D2;--panel:#F6FAF3;--side-bg:#F6FAF3;--text:#1E291D;--muted:#5B6955;--ink-muted:#5B6955;--border:#B7C9AC;--green:#24543A;--green2:#24543A;--navy:#2B3C2B}
+html[data-theme="light"][data-pal="contrast"]{--k-bg:#FFFFFF;--k-panel:#FFFFFF;--k-surf:#F2F2F2;--k-hover:#E4E4E4;--k-line:#5C5C5C;--k-line2:#2E2E2E;--k-tx:#000000;--k-mu:#2B2B2B;--k-mu2:#444444;--k-gt:#005A2B;--k-rt:#B00000;--k-nt:#00227A;--k-warm:#FFF3BF;--k-acc:#00552A;--bg:#FFFFFF;--panel:#FFFFFF;--side-bg:#FFFFFF;--text:#000000;--muted:#2B2B2B;--ink-muted:#2B2B2B;--border:#5C5C5C;--green:#00552A;--green2:#005A2B;--navy:#00227A}
+html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-surf:#202C4C;--k-hover:#283659;--k-line:#334169;--k-line2:#4A5884;--k-tx:#EEF1F8;--k-mu:#AAB3CD;--k-mu2:#7E89A8;--k-gt:#E9C46A;--k-rt:#F08A7E;--k-nt:#B9C8F0;--k-warm:#2B2A24;--k-acc:#B8862A;--bg:#111A2E;--panel:#18233F;--side-bg:#18233F;--text:#EEF1F8;--muted:#AAB3CD;--ink-muted:#AAB3CD;--border:#334169;--green:#B8862A;--green2:#E9C46A;--navy:#B9C8F0}
+:root { --border:var(--k-line); --muted:var(--k-mu); --text:var(--k-tx); --green:var(--k-acc); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; }
+body { background:var(--k-bg); color:var(--k-tx); min-height:100dvh; display:flex; justify-content:center; align-items:flex-start; padding:max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.hidden { display:none !important; }
+.modal { position:relative; background:var(--k-panel); width:560px; max-width:100%; padding-bottom:22px; }
+#menu { margin-top:max(0px, calc(50vh - 400px)); }
+.card { display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid var(--k-line); margin-bottom:10px; }
+.card b, .card small { display:block; } .card small { color:var(--k-mu); margin-top:2px; }
+.card button { border:none; cursor:pointer; white-space:nowrap; }
+.seg { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); } .seg button { padding:11px 2px; cursor:pointer; font-size:13.5px; }
+select { width:100%; }
+.big { display:block; width:100%; border:none; cursor:pointer; color:#fff; background:var(--k-acc); margin-top:16px; }
+table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stats td { border-bottom:1px solid var(--k-line); } table.stats td:last-child { text-align:right; font-weight:650; }
+.ver, .src { font-size:12px; color:var(--k-mu); text-align:center; margin-top:14px; line-height:1.5; } .src a { color:inherit; }
+/* сообщение о достижении не должно перехватывать ходы */
+#pga-toasts .pga-toast { pointer-events:none; }
+.rt { display:grid; grid-template-columns:auto minmax(0,1fr); gap:18px; align-items:center; background:var(--g); color:var(--gi); border-radius:16px; padding:15px 18px; margin:16px 0 10px; } .rt small, .rt b, .rt span { display:block; } .rt small { font-size:13px; opacity:.85; } .rt b { font-size:40px; line-height:1.05; font-weight:750; letter-spacing:-.04em; } .rt span { font-size:12.5px; opacity:.85; margin-top:2px; } .rt svg { width:100%; height:60px; overflow:visible; } .rt polyline { fill:none; stroke:#FFD766; stroke-width:2.5; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.s3 { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } #rated-btn { margin-top:10px; } .sep { padding-top:20px; margin-top:26px !important; border-top:1px solid var(--k-line); font-size:17px !important; } .big.light { background:var(--k-panel); color:var(--k-tx); border:1px solid var(--k-line); }
+.dl { font-weight:700; } .dl.up { color:#1E7F45; } .dl.dn { color:var(--k-rt); } html[data-theme="dark"] .dl.up { color:#7FD3A0; }
+/* ---------- доска ---------- */
+#game { --s:min(calc((100vw - 24px) / 8), calc((100dvh - 250px) / 8), 80px); display:grid; grid-template-columns:auto; gap:12px; justify-content:center; }
+#board { position:relative; width:calc(var(--s) * 8); height:calc(var(--s) * 8); border-radius:6px; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; background-image:conic-gradient(var(--sq-dark,#6BA688) 25%, var(--sq-light,#E4EFD9) 0 50%, var(--sq-dark,#6BA688) 0 75%, var(--sq-light,#E4EFD9) 0); background-size:calc(var(--s) * 2) calc(var(--s) * 2); transform:scaleX(1); }
+#board i { position:absolute; width:12.5%; height:12.5%; pointer-events:none; font-style:normal; }
+#board .m { background:rgba(255,205,60,.5); } #board .sel { background:rgba(255,190,40,.62); } #board .hl { box-shadow:inset 0 0 0 calc(var(--s) * .08) #FFB81F; }
+#board .ok { background:rgba(46,160,90,.55); } #board .no { background:rgba(214,60,50,.6); } #board .chk { background:radial-gradient(circle, rgba(255,20,10,.95) 0%, rgba(230,0,0,.7) 35%, transparent 78%); }
+#board .d::after { content:''; position:absolute; inset:36%; border-radius:50%; background:rgba(30,40,30,.4); } #board .d.x::after { inset:4%; background:none; border:calc(var(--s) * .075) solid rgba(30,40,30,.38); }
+#board .p { background-size:100%; cursor:grab; pointer-events:auto; transition:left .2s ease, top .2s ease; z-index:2; } #board .p.drag { transition:none; z-index:5; cursor:grabbing; } #board .p.now { transition:none; }
+#board .co { font:600 calc(var(--s) * .17)/1 Geologica,system-ui,sans-serif; color:color-mix(in srgb, var(--sq-dark,#6BA688) 42%, #10130D); padding:3px 4px; display:flex; } #board .co.f { align-items:flex-end; justify-content:flex-end; } html.no-nums #board .co { display:none; }
+#promo { position:absolute; z-index:9; display:flex; flex-direction:column; background:var(--k-panel); box-shadow:0 8px 30px rgba(0,0,0,.4); border-radius:8px; overflow:hidden; } #promo button { width:var(--s); height:var(--s); border:none; background:none; background-size:92%; background-position:center; background-repeat:no-repeat; cursor:pointer; padding:0; } #promo button:hover { background-color:var(--k-hover); }
+#side { width:calc(var(--s) * 8); min-width:0; display:flex; flex-direction:column; gap:10px; }
+.top { display:flex; align-items:center; justify-content:space-between; gap:10px; } .tb { border:1px solid var(--k-line); background:var(--k-panel); color:var(--k-tx); cursor:pointer; } #kind { font-size:14px; font-weight:600; text-align:right; } #kind small { display:block; font-weight:400; color:var(--k-mu); font-size:12.5px; margin-top:2px; }
+#say { background:var(--k-panel); border-radius:14px; padding:13px 16px; min-height:68px; } #say b { display:block; font-size:18px; font-weight:650; letter-spacing:-.02em; } #say span { display:block; font-size:14px; line-height:1.4; color:var(--k-mu); margin-top:3px; } #say.ok { background:color-mix(in srgb, #2EA05A 20%, var(--k-panel)); } #say.no { background:color-mix(in srgb, #D63C32 17%, var(--k-panel)); }
+#side.quiet #more { display:none; } #more { font-size:14px; line-height:1.5; color:var(--k-mu); padding:0 4px; } #more a { color:var(--k-gt); }
+.btns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .btns button { border:1px solid var(--k-line); border-radius:12px; background:var(--k-panel); color:var(--k-tx); padding:12px 8px; font-size:14.5px; font-weight:550; cursor:pointer; } .btns button:hover { background:var(--k-hover); } .btns .go { background:var(--k-acc); border-color:var(--k-acc); color:#fff; grid-column:1/-1; } .btns .go:hover { background:var(--k-acc); filter:brightness(1.1); } .btns button:disabled { opacity:.45; cursor:default; }
+@media (min-width:700px), (orientation:landscape) and (min-width:520px) {
+  #game { --s:min(calc((100vw - 24px - 284px) / 8), calc((100dvh - 24px) / 8), 92px); grid-template-columns:auto minmax(0,270px); gap:14px; margin-top:max(0px, calc(50dvh - var(--s) * 4 - 12px)); } #side { width:auto; height:calc(var(--s) * 8); } #side .btns { margin-top:auto; } #more { overflow-y:auto; }
+}
+@media (max-height:420px) and (orientation:landscape) { #side { gap:6px; } #say { padding:8px 12px; min-height:0; } #say b { font-size:15.5px; } #say span { font-size:12.5px; } .btns button { padding:8px 6px; font-size:13.5px; } #side .tb { padding:6px 10px; } }
+@media (max-width:699px) and (orientation:portrait), (max-width:519px) { #more { order:3; } }
+@media (prefers-reduced-motion:reduce) { #board .p { transition-duration:.01s; } }
+@media (max-width:420px) { #levels { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+.ops { display:grid; gap:8px; } .op { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:left; border:1px solid var(--k-line); border-radius:14px; background:var(--k-surf); color:var(--k-tx); padding:13px 15px; cursor:pointer; } .op:hover { background:var(--k-hover); } .op b, .op small { display:block; } .op b { font-size:15.5px; font-weight:650; } .op small { font-size:13px; color:var(--k-mu); margin-top:3px; line-height:1.35; } .op i { font-style:normal; font-size:13px; font-weight:600; color:var(--k-gt); white-space:nowrap; } .grp { font-weight:650; font-size:14px; margin:16px 0 8px; }
+</style>
+<link rel="preload" href="../../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../shared/pg-theme.css?v=a553a3ac14">
+<script src="../../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+</head>
+<body>
+<div id="menu" class="modal">
+  <div class="pg-hero"><a class="back-hub" href="../">← Шахматы</a><button class="pg-gear" type="button" onclick="openPgSettings()" title="Настройки" aria-label="Настройки">⚙</button><div><h2>Эндшпили</h2><p>Найдите единственный ход, который ведёт к цели</p></div><div data-art="chess"></div></div>
+  <div class="content">
+    <div id="list"></div>
+    <div id="sync-row" style="margin-top:16px"></div>
+    <div class="ver">Версия 2.31.0 · 29 декабря 2026</div>
+  </div>
+</div>
+<div id="game" class="hidden">
+  <div id="board" role="application" aria-label="Шахматная доска"></div>
+  <div id="side">
+    <div class="top"><button class="tb" style="white-space:nowrap" id="menu-btn" type="button">← Меню</button><div id="kind"></div></div>
+    <div id="say" role="status" aria-live="polite"></div>
+    <div class="btns" id="btns"></div>
+    <div id="more"></div>
+  </div>
+</div>
+<script>
+const PIECE = {'P': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PHBhdGggZmlsbD0iI0ZCRkFGNCIgc3Ryb2tlPSIjMkEyRTI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41IiBkPSJNMjIuNSA5Yy0yLjIxIDAtNCAxLjc5LTQgNCAwIC44OS4yOSAxLjcxLjc4IDIuMzhDMTcuMzMgMTYuNSAxNiAxOC41OSAxNiAyMWMwIDIuMDMuOTQgMy44NCAyLjQxIDUuMDMtMyAxLjA2LTcuNDEgNS41NS03LjQxIDEzLjQ3aDIzYzAtNy45Mi00LjQxLTEyLjQxLTcuNDEtMTMuNDcgMS40Ny0xLjE5IDIuNDEtMyAyLjQxLTUuMDMgMC0yLjQxLTEuMzMtNC41LTMuMjgtNS42Mi40OS0uNjcuNzgtMS40OS43OC0yLjM4IDAtMi4yMS0xLjc5LTQtNC00eiIvPjwvc3ZnPg==', 'N': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiPjxwYXRoIGZpbGw9IiNGQkZBRjQiIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIvPjxwYXRoIGZpbGw9IiNGQkZBRjQiIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiLz48cGF0aCBmaWxsPSIjMkEyRTI0IiBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDBtNS40MzMtOS43NWEuNSAxLjUgMzAgMSAxLS44NjYtLjUuNSAxLjUgMzAgMSAxIC44NjYuNSIvPjwvZz48L3N2Zz4=', 'B': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiPjxnIGZpbGw9IiNGQkZBRjQiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzUuNDktMi4zMi40Ny0zLS41IDEuMzUtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1Ii8+PC9nPjwvc3ZnPg==', 'R': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbD0iI0ZCRkFGNCIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBkPSJNOSAzOWgyN3YtM0g5em0zLTN2LTRoMjF2NHptLTEtMjJWOWg0djJoNVY5aDV2Mmg1VjloNHY1Ii8+PHBhdGggZD0ibTM0IDE0LTMgM0gxNGwtMy0zIi8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0zMSAxN3YxMi41SDE0VjE3Ii8+PHBhdGggZD0ibTMxIDI5LjUgMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0xMSAxNGgyMyIvPjwvZz48L3N2Zz4=', 'Q': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbD0iI0ZCRkFGNCIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMG0xNi41LTQuNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDBNNDEgMTJhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwTTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDBNMzMgOWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDAiLz48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMjZjOC41LTEuNSAyMS0xLjUgMjcgMGwyLTEyLTcgMTFWMTFsLTUuNSAxMy41LTMtMTUtMyAxNS01LjUtMTRWMjVMNyAxNHoiLz48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6Ii8+PHBhdGggZmlsbD0ibm9uZSIgZD0iTTExLjUgMzBjMy41LTEgMTguNS0xIDIyIDBNMTIgMzMuNWM2LTEgMTUtMSAyMSAwIi8+PC9nPjwvc3ZnPg==', 'K': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiPjxwYXRoIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1Ii8+PHBhdGggZmlsbD0iI0ZCRkFGNCIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0yMi41IDI1czQuNS03LjUgMy0xMC41YzAgMC0xLTIuNS0zLTIuNXMtMyAyLjUtMyAyLjVjLTEuNSAzIDMgMTAuNSAzIDEwLjUiLz48cGF0aCBmaWxsPSIjRkJGQUY0IiBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTB6Ii8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==', 'p': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PHBhdGggZmlsbD0iIzJBMkUyNCIgc3Ryb2tlPSIjMkEyRTI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41IiBkPSJNMjIuNSA5YTQgNCAwIDAgMC0zLjIyIDYuMzggNi40OCA2LjQ4IDAgMCAwLS44NyAxMC42NWMtMyAxLjA2LTcuNDEgNS41NS03LjQxIDEzLjQ3aDIzYzAtNy45Mi00LjQxLTEyLjQxLTcuNDEtMTMuNDdhNi40NiA2LjQ2IDAgMCAwLS44Ny0xMC42NUE0LjAxIDQuMDEgMCAwIDAgMjIuNSA5eiIvPjwvc3ZnPg==', 'n': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiPjxwYXRoIGZpbGw9IiMyQTJFMjQiIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIvPjxwYXRoIGZpbGw9IiMyQTJFMjQiIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQtLjk0IDEuNDEtMy4wNCAwLTMtMSAwIC4xOSAxLjIzLTEgMi0xIDAtNCAxLTQtNCAwLTIgNi0xMiA2LTEyczEuODktMS45IDItMy41Yy0uNzMtMS0uNS0yLS41LTMgMS0xIDMgMi41IDMgMi41aDJzLjc4LTIgMi41LTNjMSAwIDEgMyAxIDMiLz48cGF0aCBmaWxsPSIjRkJGQUY0IiBzdHJva2U9IiNGQkZBRjQiIGQ9Ik05LjUgMjUuNWEuNS41IDAgMSAxLTEgMCAuNS41IDAgMSAxIDEgMG01LjQzLTkuNzVhLjUgMS41IDMwIDEgMS0uODYtLjUuNSAxLjUgMzAgMSAxIC44Ni41Ii8+PHBhdGggZmlsbD0iI0ZCRkFGNCIgc3Ryb2tlPSJub25lIiBkPSJtMjQuNTUgMTAuNC0uNDUgMS40NS41LjE1YzMuMTUgMSA1LjY1IDIuNDkgNy45IDYuNzVTMzUuNzUgMjkuMDYgMzUuMjUgMzlsLS4wNS41aDIuMjVsLjA1LS41Yy41LTEwLjA2LS44OC0xNi44NS0zLjI1LTIxLjM0cy01Ljc5LTYuNjQtOS4xOS03LjE2eiIvPjwvZz48L3N2Zz4=', 'b': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiPjxnIGZpbGw9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjQtMSAxMC4xLjQgMTMuNS0yIDMuNCAyLjQgMTAuMSAxIDEzLjUgMiAwIDAgMS42LjUgMyAyLS43IDEtMS42IDEtMyAuNS0zLjQtMS0xMC4xLjUtMTMuNS0xLTMuNCAxLjUtMTAuMSAwLTEzLjUgMS0xLjQuNS0yLjMuNS0zLS41IDEuNC0yIDMtMiAzLTJ6Ii8+PHBhdGggZD0iTTE1IDMyYzIuNSAyLjUgMTIuNSAyLjUgMTUgMCAuNS0xLjUgMC0yIDAtMiAwLTIuNS0yLjUtNC0yLjUtNCA1LjUtMS41IDYtMTEuNS01LTE1LjUtMTEgNC0xMC41IDE0LTUgMTUuNSAwIDAtMi41IDEuNS0yLjUgNCAwIDAtLjUuNSAwIDJ6Ii8+PHBhdGggZD0iTTI1IDhhMi41IDIuNSAwIDEgMS01IDAgMi41IDIuNSAwIDEgMSA1IDB6Ii8+PC9nPjxwYXRoIHN0cm9rZT0iI0ZCRkFGNCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTE3LjUgMjZoMTBNMTUgMzBoMTVtLTcuNS0xNC41djVNMjAgMThoNSIvPjwvZz48L3N2Zz4=', 'r': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiIGZpbGw9IiMyQTJFMjQiPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBkPSJNOSAzOWgyN3YtM0g5em0zLjUtNyAxLjUtMi41aDE3bDEuNSAyLjV6bS0uNSA0di00aDIxdjR6Ii8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0xNCAyOS41di0xM2gxN3YxM3oiLz48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTE0IDE2LjUgMTEgMTRoMjNsLTMgMi41ek0xMSAxNFY5aDR2Mmg1VjloNXYyaDVWOWg0djV6Ii8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkJGQUY0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0xMiAzNS41aDIxbS0yMC00aDE5bS0xOC0yaDE3bS0xNy0xM2gxN00xMSAxNGgyMyIvPjwvZz48L3N2Zz4=', 'q': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiIGZpbGw9IiMyQTJFMjQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBkPSJNOSAyNmM4LjUtMS41IDIxLTEuNSAyNyAwbDIuNS0xMi41TDMxIDI1bC0uMy0xNC4xLTUuMiAxMy42LTMtMTQuNS0zIDE0LjUtNS4yLTEzLjZMMTQgMjUgNi41IDEzLjV6Ii8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik05IDI2YzAgMiAxLjUgMiAyLjUgNCAxIDEuNSAxIDEgLjUgMy41LTEuNSAxLTEuNSAyLjUtMS41IDIuNS0xLjUgMS41LjUgMi41LjUgMi41IDYuNSAxIDE2LjUgMSAyMyAwIDAgMCAxLjUtMSAwLTIuNSAwIDAgLjUtMS41LTEtMi41LS41LTIuNS0uNS0yIC41LTMuNSAxLTIgMi41LTIgMi41LTQtOC41LTEuNS0xOC41LTEuNS0yNyAweiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJidXR0IiBkPSJNMTEgMzguNWEzNSAzNSAxIDAgMCAyMyAwIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkJGQUY0IiBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIi8+PC9nPjwvc3ZnPg==', 'k': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjUiPjxwYXRoIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0yMi41IDExLjZWNiIvPjxwYXRoIGZpbGw9IiMyQTJFMjQiIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41Ii8+PHBhdGggZmlsbD0iIzJBMkUyNCIgZD0iTTExLjUgMzdhMjIuMyAyMi4zIDAgMCAwIDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTB6Ii8+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIwIDhoNSIvPjxwYXRoIHN0cm9rZT0iI0ZCRkFGNCIgZD0iTTMyIDI5LjVzOC41LTQgNi05LjdDMzQuMSAxNCAyNSAxOCAyMi41IDI0LjZ2Mi4xLTIuMUMyMCAxOCA5LjkgMTQgNyAxOS45Yy0yLjUgNS42IDQuOCA5IDQuOCA5Ii8+PHBhdGggc3Ryb2tlPSIjRkJGQUY0IiBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiLz48L2c+PC9zdmc+'};
+const pgWav = (render, dur, rate = 22050) => {
+    const n = Math.floor(dur * rate), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1;
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, render(i / rate, rnd))) * 32767 * 0.9, true);
+    const u = new Uint8Array(buf); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return 'data:audio/wav;base64,' + btoa(bin);
+};
+// ход — короткий деревянный стук; взятие — двойной, потяжелее; начало и конец партии — два мягких тона
+const pgMoveWav = pgWav((t, r) => (Math.sin(2 * Math.PI * 190 * t) * 0.8 + r() * 0.35) * Math.exp(-t * 55), 0.12);
+const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t) * 0.9 + r() * 0.5) * Math.exp(-t * 45), t2 = t - 0.05; const b = t2 > 0 ? (Math.sin(2 * Math.PI * 120 * t2) * 0.8 + r() * 0.4) * Math.exp(-t2 * 40) : 0; return a * 0.8 + b; }, 0.2);
+
+
+const TASKS = [["kp","8/8/8/3P2k1/8/4K3/8/8 w - - 0 1","e3d4 g5f6 d4c5 f6e7 c5c6 e7d8 c6d6",4],["kp","8/8/7k/4P3/8/5K2/8/8 w - - 0 1","f3e4 h6g6 e4d5 g6f7 d5d6 f7e8 d6e6",4],["kp","8/8/8/8/P3k3/K7/8/8 w - - 0 1","a3b4 e4d5 b4b5 d5d6 b5b6 d6d7 b6b7",4],["kp","8/8/8/1P2k3/8/2K5/8/8 w - - 0 1","c3b4 e5d6 b4a5 d6c7 a5a6 c7b8 a6b6",4],["kp","8/k7/8/3P4/8/2K5/8/8 w - - 0 1","c3d4 a7b7 d4e5 b7c7 e5e6 c7d8 e6d6",4],["kp","8/8/8/1P1k4/8/2K5/8/8 w - - 0 1","c3b4 d5d6 b4a5 d6c7 a5a6 c7b8 a6b6",4],["kp","8/8/5k2/2P5/8/3K4/8/8 w - - 0 1","d3c4 f6e6 c4b5 e6d7 b5b6 d7c8 b6c6",4],["kp","8/5k2/8/2P5/8/3K4/8/8 w - - 0 1","d3c4 f7e7 c4b5 e7d7 b5b6 d7c8 b6c6",4],["kp","8/8/8/8/4k3/1P6/8/2K5 w - - 0 1","c1b2 e4d4 b2a3 d4c5 a3a4 c5b6 a4b4",4],["kp","8/8/8/3k4/8/6P1/8/5K2 w - - 0 1","f1g2 d5e5 g2h3 e5f5 h3h4 f5g6 h4g4",4],["kp","8/6k1/8/8/7K/3P4/8/8 w - - 0 1","h4g5 g7f7 g5f5 f7e7 f5e5 e7d7 e5d5",4],["kp","8/k7/8/8/8/6P1/K7/8 w - - 0 1","g3g4 a7b7 g4g5 b7c7 g5g6 c7d7 g6g7",4],["kp","k7/8/8/8/8/3P4/8/2K5 w - - 0 1","c1d2 a8b8 d2e3 b8c7 e3e4 c7d6 e4d4",4],["kp","8/8/8/1k6/8/K7/5P2/8 w - - 0 1","a3b3 b5c5 b3c3 c5d5 c3d3 d5e5 d3e3 e5f5 e3f3",5],["kd","4K3/8/3k4/7P/8/8/8/8 b - - 0 1","d6e6 h5h6 e6f6 h6h7 f6g7 h7h8q g7h8",4],["kd","7K/2k5/8/8/8/8/6P1/8 b - - 0 1","c7d6 h8g7 d6e5 g2g4 e5f4 g7g6 f4g4",4],["kd","8/3k4/8/8/8/8/4KP2/8 b - - 0 1","d7e6 e2f3 e6f5 f3e3 f5e5 f2f3 e5f5",4],["kd","1K6/8/6k1/8/8/2P5/8/8 b - - 0 1","g6f5 b8c7 f5e4 c3c4 e4d4 c7c6 d4c4",4],["kd","5k2/8/4K3/8/8/P7/8/8 b - - 0 1","f8e8 a3a4 e8d8 e6d6 d8c8 d6c6 c8b8",4],["kd","8/k7/8/8/8/K5P1/8/8 b - - 0 1","a7b7 a3b4 b7b6 g3g4 b6c6 b4c4 c6d6",4],["kd","4k3/8/8/3K4/3P4/8/8/8 b - - 0 1","e8d7 d5c5 d7c7 c5d5 c7d7 d5e5 d7e7",4],["kd","k7/8/8/8/8/1K3P2/8/8 b - - 0 1","a8b7 b3b4 b7b6 f3f4 b6c6 b4c4 c6d6",4],["kd","8/5k2/8/6K1/6P1/8/8/8 b - - 0 1","f7g7 g5f5 g7f7 f5g5 f7g7 g5h5 g7h7",4],["kd","8/8/3K4/8/2k5/7P/8/8 b - - 0 1","c4d4 d6e6 d4e4 e6f6 e4f4 f6g6 f4g3",4],["kd","8/7k/8/8/7K/6P1/8/8 b - - 0 1","h7h6 h4g4 h6g6 g4h4 g6h6 g3g4 h6g6",4],["kd","8/1k6/8/8/2K5/6P1/8/8 b - - 0 1","b7c6 c4d4 c6d6 d4e4 d6e6 g3g4 e6f6 e4f4 f6g6",5],["kd","8/2k5/2P5/1K6/8/8/8/8 b - - 0 1","c7c8 b5a5 c8c7 a5b5 c7c8 b5b6 c8b8 c6c7 b8c8 b6a6 c8c7",6],["kd","8/1k6/8/2K5/2P5/8/8/8 b - - 0 1","b7c7 c5b5 c7b7 c4c5 b7c7 c5c6 c7c8 b5a6 c8c7 a6b5 c7c8 b5a5 c8c7",7],["pp","8/8/8/5P2/K3p3/8/8/1k6 w - - 0 1","a4b3 e4e3 b3c3 e3e2 c3d2 e2e1q d2e1",4],["pp","8/k7/8/p7/8/K5P1/8/8 w - - 0 1","g3g4 a7b7 g4g5 b7c7 g5g6 c7d7 g6g7",4],["pp","8/8/7k/8/1p6/P7/7K/8 w - - 0 1","a3b4 h6g6 b4b5 g6f6 b5b6 f6e6 b6b7",4],["pp","8/8/6k1/8/6K1/3p4/2P5/8 w - - 0 1","c2d3 g6f6 g4f4 f6e6 f4e4 e6d6 e4d4",4],["pp","8/8/1p6/7K/5P2/8/8/3k4 w - - 0 1","f4f5 b6b5 f5f6 b5b4 f6f7 b4b3 f7f8q",4],["pp","3K4/8/8/4p3/P7/2k5/8/8 w - - 0 1","a4a5 c3d2 a5a6 e5e4 a6a7 e4e3 a7a8q",4],["pp","8/8/5p2/8/3P4/8/8/4k1K1 w - - 0 1","g1h2 e1e2 d4d5 f6f5 d5d6 f5f4 d6d7",4],["pp","8/k2p4/8/1K6/8/8/6P1/8 w - - 0 1","g2g4 a7b7 g4g5 b7c7 g5g6 c7d6 g6g7",4],["pp","1K6/8/1p6/8/6P1/8/2k5/8 w - - 0 1","g4g5 b6b5 g5g6 b5b4 g6g7 b4b3 g7g8q",4],["pp","8/1K6/7p/8/4P3/8/7k/8 w - - 0 1","e4e5 h2g1 e5e6 h6h5 e6e7 h5h4 e7e8q",4],["pp","8/8/8/3p4/K5P1/8/8/3k4 w - - 0 1","g4g5 d5d4 g5g6 d1e1 g6g7 d4d3 g7g8q",4],["pp","1K6/8/4p3/8/8/6P1/4k3/8 w - - 0 1","g3g4 e2d2 g4g5 e6e5 g5g6 e5e4 g6g7 e4e3 g7g8q",5],["pp","8/8/2K3p1/8/8/8/3P4/3k4 w - - 0 1","d2d4 d1e1 d4d5 g6g5 d5d6 g5g4 d6d7 g4g3 d7d8q",5],["pp","6k1/8/8/2P5/2K5/3p4/8/8 w - - 0 1","c4d3 g8f8 d3c4 f8e8 c4b5 e8d7 b5b6 d7c8 b6c6",5],["pd","8/7K/5k2/2p5/P7/8/8/8 w - - 0 1","a4a5 c5c4 a5a6 c4c3 a6a7 c3c2 a7a8q",4],["pd","3K4/5k2/8/4P3/8/1p6/8/8 w - - 0 1","d8d7 b3b2 e5e6 f7g6 e6e7 b2b1q e7e8q",4],["pd","8/8/8/8/p3K3/8/7P/3k4 w - - 0 1","e4d3 d1c1 d3c3 c1b1 c3b4 b1b2 b4a4",4],["pd","1k6/4K3/8/4p3/8/2P5/8/8 w - - 0 1","e7d7 b8a7 c3c4 e5e4 c4c5 e4e3 c5c6",4],["pd","4K3/8/8/8/p7/3P4/8/k7 w - - 0 1","d3d4 a4a3 d4d5 a3a2 d5d6 a1b2 d6d7",4],["pd","8/8/8/kp6/7K/8/4P3/8 w - - 0 1","e2e4 b5b4 e4e5 a5b6 h4g5 b4b3 e5e6",4],["pd","2K5/8/8/8/3p4/5P2/3k4/8 w - - 0 1","f3f4 d2e3 f4f5 d4d3 f5f6 d3d2 f6f7",4],["pd","8/1K6/5p2/8/8/8/5P2/4k3 w - - 0 1","b7c6 f6f5 c6d5 f5f4 d5e4 e1f2 e4f4",4],["pd","4k3/8/7K/1p6/8/8/5P2/8 w - - 0 1","h6g7 e8e7 f2f4 b5b4 f4f5 b4b3 f5f6",4],["pd","8/8/8/8/4P2p/8/4K3/6k1 w - - 0 1","e4e5 h4h3 e5e6 h3h2 e6e7 h2h1q e7e8q",4],["pd","1K6/8/8/2k5/4p2P/8/8/8 w - - 0 1","h4h5 c5b6 h5h6 e4e3 h6h7 e3e2 h7h8q",4],["pd","8/8/5K1k/8/4p3/6P1/8/8 w - - 0 1","g3g4 h6h7 f6f7 e4e3 g4g5 e3e2 g5g6 h7h6 g6g7",5],["pd","8/8/1p6/8/8/P7/8/1k2K3 w - - 0 1","e1d2 b1b2 a3a4 b2b3 a4a5 b6a5 d2c1 b3c3 c1b1",5],["pd","6K1/8/8/6k1/1p6/8/1P6/8 w - - 0 1","g8f7 g5f5 f7e7 f5e5 e7d7 b4b3 d7c6 e5d4 c6b5",5],["qp","7Q/8/8/8/K7/3k4/5p2/8 w - - 0 1","h8b2 d3e3 b2b5 e3f3 b5f1",3],["qp","Q7/8/8/8/8/4k2K/2p5/8 w - - 0 1","a8g2 e3d3 g2g5 d3c3 g5c1",3],["qp","Q2K4/8/8/8/8/4k3/2p5/8 w - - 0 1","a8g2 e3d3 g2g5 d3c3 g5c1",3],["qp","8/1Q1K4/8/8/8/4k3/2p5/8 w - - 0 1","b7g2 e3d3 g2g5 d3c3 g5c1",3],["qp","6Q1/6K1/8/8/8/2p5/8/k7 w - - 0 1","g8a8 a1b1 a8b8 b1c1 b8f4",3],["qp","8/1Q1K4/8/8/8/2k5/p7/8 w - - 0 1","b7g2 c3b3 g2g7 b3c2 g7a1",3],["qp","8/2K3Q1/8/8/8/3k4/5p2/8 w - - 0 1","g7b2 d3e3 b2b5 e3f3 b5f1",3],["qp","Q7/8/8/4K3/8/3k4/2p5/8 w - - 0 1","a8d5 d3c3 d5d4 c3b3 d4a1",3],["qp","3Q4/3K4/8/8/5k2/8/5p2/8 w - - 0 1","d8a8 f4e3 a8a6 e3f3 a6f1",3],["qp","8/4K1Q1/8/8/8/5k2/7p/8 w - - 0 1","g7b2 f3g3 b2b7 g3f2 b7h1",3],["qd","8/4K3/8/8/8/2p5/3k4/Q7 b - - 0 1","c3c2 e7f8 c2c1q",2],["qd","8/K7/4Q3/8/8/p7/1k6/8 b - - 0 1","a3a2 e6e5 b2b1",2],["qd","8/8/2Q5/8/8/5p2/7k/2K5 b - - 0 1","f3f2 c1d2 f2f1q",2],["qd","8/8/k7/8/8/8/5Q1p/4K3 b - - 0 1","h2h1q f2f1 h1f1",2],["qd","8/8/8/8/8/2K1Q3/3p4/k7 b - - 0 1","d2d1n c3d2 d1e3",2],["qd","1K6/8/2Q5/8/8/5p2/4k3/8 b - - 0 1","f3f2 c6a6 e2e1",2],["qd","8/8/1QK5/8/8/2p5/8/k7 b - - 0 1","c3c2 b6g1 a1b2",2],["qd","8/8/7Q/4K3/8/2p5/8/3k4 b - - 0 1","c3c2 e5e4 c2c1q",2],["qd","5K2/8/8/8/8/8/5k1p/3Q4 b - - 0 1","f2g2 d1e1 h2h1q",2],["qd","5Q2/8/8/8/8/4p3/8/3k1K2 b - - 0 1","e3e2 f1g2 e2e1q",2],["qd","8/8/6Q1/8/8/2K3k1/7p/8 b - - 0 1","g3f2 c3d2 h2h1q",2],["qd","8/8/8/4K2Q/8/7k/5p2/8 b - - 0 1","h3g2 h5e2 g2g1 e2f3 f2f1q",3],["qd","8/6Q1/5K2/8/8/p7/8/2k5 b - - 0 1","a3a2 f6e7 c1b1 g7h8 a2a1q",3],["qd","8/4QK2/8/8/8/p7/8/k7 b - - 0 1","a3a2 e7a3 a1b1 f7g8 a2a1q",3],["rp","8/1R6/8/4K3/8/6p1/7k/8 w - - 0 1","e5f4 g3g2 b7h7 h2g1 f4g3 g1f1 h7f7",4],["rp","2K5/8/8/7p/R7/7k/8/8 w - - 0 1","c8d7 h3g3 d7e6 h5h4 e6f5 h4h3 a4a3",4],["rp","8/8/5K2/7k/R7/7p/8/8 w - - 0 1","f6f5 h3h2 a4a1 h5h4 f5f4 h4h3 f4f3",4],["rp","5R2/8/8/4K3/8/6p1/8/7k w - - 0 1","e5f4 g3g2 f8h8 h1g1 f4g3 g1f1 h8f8",4],["rp","3R4/8/8/3K4/8/1p6/k7/8 w - - 0 1","d5c4 b3b2 d8a8 a2b1 c4b3 b1c1 a8c8",4],["rp","4K3/8/8/p7/8/2k5/8/4R3 w - - 0 1","e8d7 a5a4 d7c6 a4a3 c6b5 a3a2 b5a4",4],["rp","8/8/8/5K2/1k6/3p4/4R3/8 w - - 0 1","e2e3 b4c4 f5e4 d3d2 e3d3 d2d1q d3d1",4],["rp","6R1/6K1/8/5k2/8/6p1/8/8 w - - 0 1","g7h6 f5f4 h6h5 f4f3 h5h4 g3g2 h4h3",4],["rp","8/8/4K2R/8/1p6/8/8/k7 w - - 0 1","e6d5 b4b3 d5c4 b3b2 h6a6 a1b1 c4b3 b1c1 a6c6",5],["rp","5R2/6K1/8/1p6/8/k7/8/8 w - - 0 1","g7f6 b5b4 f6e5 b4b3 e5d4 b3b2 d4c3 b2b1n c3c2",5],["rp","8/1K6/8/k7/p6R/8/8/8 w - - 0 1","b7c6 a4a3 c6c5 a3a2 h4h1 a5a4 c5c4 a4a3 c4c3",5],["rp","6K1/8/8/6p1/6k1/8/5R2/8 w - - 0 1","f2f7 g4h3 f7h7 h3g3 g8g7 g3f3 g7h6 g5g4 h7f7",5],["rp","8/2K5/8/k7/p6R/8/8/8 w - - 0 1","c7c6 a4a3 c6c5 a3a2 h4h1 a5a4 c5c4 a4a3 c4c3",5],["rp","K4R2/8/8/6p1/6k1/8/8/8 w - - 0 1","a8b7 g4h3 b7c6 g5g4 c6d5 g4g3 d5e4 g3g2 e4f3 g2g1n f3f2",6],["rd","8/p4K2/8/k7/8/2R5/8/8 b - - 0 1","a5b4 c3c7 a7a5 f7g6 a5a4",3],["rd","8/8/8/8/1R1k4/3p4/6K1/8 b - - 0 1","d4c3 b4h4 d3d2 h4h1 c3c2",3],["rd","8/8/6p1/8/8/5k2/K7/3R4 b - - 0 1","g6g5 d1f1 f3g2 f1f8 g5g4",3],["rd","8/8/8/6p1/2R5/8/K3k3/8 b - - 0 1","e2f3 c4c8 g5g4 a2b2 g4g3",3],["rd","8/2K5/8/4p3/8/5k2/R7/8 b - - 0 1","e5e4 c7b6 e4e3 b6c5 e3e2",3],["rd","8/8/8/p7/6R1/8/1k4K1/8 b - - 0 1","b2b3 g4g7 a5a4 g7a7 a4a3",3],["rd","1K3R2/8/8/5pk1/8/8/8/8 b - - 0 1","g5f4 b8b7 f4e4 b7a6 f5f4",3],["rd","8/R7/8/8/8/5p1K/8/6k1 b - - 0 1","f3f2 a7g7 g1h1 g7f7 h1g1",3],["rd","8/8/8/5KR1/4p3/2k5/8/8 b - - 0 1","e4e3 f5e4 e3e2 g5g1 c3d2",3],["rd","2K5/p7/8/4R3/1k6/8/8/8 b - - 0 1","a7a5 c8c7 a5a4 c7c6 a4a3",3],["rd","8/8/8/4p2K/8/5k2/1R6/8 b - - 0 1","e5e4 h5g5 e4e3 b2b3 f3f2",3],["rd","8/5K2/8/5p2/7R/8/3k4/8 b - - 0 1","d2e3 h4h3 e3e2 f7f6 f5f4 h3c3 f4f3",4],["rd","8/7K/5p2/8/8/6k1/2R5/8 b - - 0 1","f6f5 h7g7 f5f4 g7f6 f4f3 f6e5 f3f2",4],["rd","8/5K2/4p3/8/8/2R5/5k2/8 b - - 0 1","e6e5 f7f6 e5e4 f6e6 e4e3 e6d5 e3e2",4],["rb","8/k7/2K5/8/2b3R1/8/8/8 b - - 0 1","c4e2 g4a4 a7b8 a4b4 b8c8",3],["rb","8/1R6/5b2/8/8/8/8/k1K5 b - - 0 1","a1a2 b7f7 f6g5 c1c2 a2a3",3],["rb","k7/8/8/3K4/8/4R3/8/1b6 b - - 0 1","b1g6 d5c6 a8b8 c6b6 b8c8",3],["rb","k7/8/1R2b3/1K6/8/8/8/8 b - - 0 1","e6d7 b5a6 d7c8 a6b5 c8d7",3],["rb","6R1/8/8/8/8/4K3/2b5/4k3 b - - 0 1","e1f1 g8a8 c2b3 a8a1 f1g2",3],["rb","8/8/8/1b6/8/5K2/3R4/6k1 b - - 0 1","b5c6 f3g3 g1f1 d2d1 f1e2",3],["rb","1k6/8/K7/4R3/8/8/8/3b4 b - - 0 1","b8c7 e5c5 c7d6 c5d5 d6d5",3],["rb","8/5K1k/8/8/1b6/4R3/8/8 b - - 0 1","h7h6 f7f6 h6h5 e3h3 h5g4",3],["rb","8/k7/2K5/8/8/7b/4R3/8 b - - 0 1","h3g4 e2b2 g4f3 c6c7 a7a6",3],["rb","8/8/8/8/8/3b2RK/8/7k b - - 0 1","d3f1 h3h4 h1h2 g3f3 h2g2",3],["rb","8/k7/2K5/2R5/8/8/8/1b6 b - - 0 1","b1e4 c6c7 a7a6 c5a5 a6a5",3],["rb","1k6/8/1K6/8/8/b7/7R/8 b - - 0 1","b8c8 b6c6 c8d8 h2h8 d8e7",3],["rb","k7/8/2K5/8/8/6R1/4b3/8 b - - 0 1","a8b8 g3g7 e2f3 c6b6 b8c8",3],["rb","7k/8/8/5K2/8/b7/8/6R1 b - - 0 1","h8h7 f5f6 a3b2 f6f7 h7h6 g1h1 h6g5",4],["rn","8/8/8/2K1n3/8/4R3/1k6/8 b - - 0 1","e5d7 c5d4 d7b6 e3b3 b2b3",3],["rn","8/8/8/6n1/6R1/8/5K1k/8 b - - 0 1","g5h3 f2f3 h3g1 f3f2 g1h3",3],["rn","1R6/8/2k5/5K2/8/8/8/7n b - - 0 1","h1g3 f5e5 g3f1 e5f4 f1d2",3],["rn","8/6R1/3n4/8/1K6/8/k7/8 b - - 0 1","a2b2 g7g2 b2c1 b4b3 d6e4",3],["rn","8/8/8/1R6/8/7k/1n1K4/8 b - - 0 1","b2c4 d2d3 c4d6 b5g5 h3h4",3],["rn","8/8/6R1/8/2K5/8/8/1k4n1 b - - 0 1","g1e2 g6g2 e2c1 g2b2 b1b2",3],["rn","4R3/8/8/n7/1K6/8/3k4/8 b - - 0 1","a5c6 b4c4 c6a5 c4b5 a5b3",3],["rn","4K1k1/8/8/8/8/8/8/1R1n4 b - - 0 1","d1e3 b1g1 g8h7 e8f7 h7h6",3],["rn","8/5n2/8/2K5/8/8/R7/3k4 b - - 0 1","f7e5 c5d4 e5c6 d4c5 c6e5",3],["rn","6n1/8/8/3K4/R7/8/2k5/8 b - - 0 1","g8e7 d5e4 c2b3 a4c4 b3c4",3],["rn","7k/8/4n2K/8/8/8/8/4R3 b - - 0 1","e6f8 e1e8 h8g8 e8c8 g8f7",3],["rn","8/7k/8/8/8/8/4K3/n4R2 b - - 0 1","a1b3 e2d3 h7g6 f1f8 b3c5",3],["rn","7R/2k5/8/8/8/5K2/6n1/8 b - - 0 1","g2e1 f3e4 e1c2 h8c8 c7c8",3],["rn","k5K1/8/8/8/8/8/2R5/7n b - - 0 1","h1g3 g8f7 g3f5 f7e6 f5d4 e6d5 d4c2",4],["rw","8/n7/6k1/8/8/8/1R5K/8 w - - 0 1","b2b7 a7c6 b7b6 g6g5 b6c6",3],["rw","8/8/8/2R5/1K6/7n/8/1k6 w - - 0 1","b4c3 b1c1 c5f5 c1d1 f5f3",3],["rw","8/8/8/5n2/8/4K2k/8/R7 w - - 0 1","e3f4 f5d4 a1e1 h3g2 e1e4",3],["rw","8/8/5n2/8/8/3R4/1k2K3/8 w - - 0 1","e2f3 f6e8 d3d7 b2b3 f3f4",3],["rw","n7/8/8/8/8/1k6/8/5RK1 w - - 0 1","f1b1 b3c4 b1b8 a8c7 b8c8 c4c5 c8c7",4],["rw","8/1k6/8/8/8/8/n7/3R1K2 w - - 0 1","d1b1 b7c7 b1b2 a2c1 b2c2 c7d6 c2c1",4],["rw","4K3/8/8/8/8/6R1/n7/5k2 w - - 0 1","g3b3 f1e1 b3b1 e1e2 b1b2 e2e3 b2a2",4],["rw","1n6/7k/8/8/3R4/7K/8/8 w - - 0 1","d4d6 h7g7 d6b6 b8d7 b6b7 g7g6 b7d7",4],["rw","3k4/6R1/3K1n2/8/8/8/8/8 w - - 0 1","d6e6 f6e4 g7g4 e4c5 e6d6 c5b7 d6c6",4],["rw","5k2/7n/4K3/8/8/R7/8/8 w - - 0 1","a3g3 f8e8 g3g8 h7f8 e6f6 e8d7 g8f8",4],["rw","1k6/6K1/8/8/8/n7/4R3/8 w - - 0 1","e2b2 b8c7 b2b3 a3c2 b3c3 c7d6 c3c2",4],["rw","5K2/5R2/8/8/8/8/1k6/6n1 w - - 0 1","f7f2 b2b3 f2g2 g1f3 g2g3 b3b4 g3f3",4],["rw","8/n7/8/7k/8/8/K7/6R1 w - - 0 1","g1c1 h5g6 a2b3 a7b5 c1c6 g6g7 b3c4",4],["rw","2K5/6n1/8/8/3R4/8/8/5k2 w - - 0 1","d4d5 g7e6 c8d7 e6f8 d7d6 f8g6 d5d4 f1e2 d4g4",5],["bp","5K2/8/1B6/4k3/8/1p6/8/8 w - - 0 1","b6a5 b3b2 a5c3 e5e6 c3b2",3],["bp","8/8/8/2K5/8/2pk4/8/7B w - - 0 1","c5d5 d3d2 h1e4 c3c2 e4c2",3],["bp","8/1K6/8/8/3k4/1p4B1/8/8 w - - 0 1","g3h4 b3b2 h4f6 d4c5 f6b2",3],["bp","8/8/8/7K/2k5/p7/8/3B4 w - - 0 1","d1g4 c4d4 g4e6 a3a2 e6a2",3],["bp","K7/8/8/8/4k3/6p1/8/3B4 w - - 0 1","d1a4 g3g2 a4c6 e4d4 c6g2",3],["bp","7k/8/7B/2K5/8/8/p7/8 w - - 0 1","h6e3 h8h7 e3d4 a2a1q d4a1",3],["bp","2B5/8/8/8/8/3K4/2p5/3k4 w - - 0 1","c8g4 d1c1 d3c3 c1b1 g4f5",3],["bp","B7/8/8/4k3/6K1/1p6/8/8 w - - 0 1","g4f3 b3b2 a8e4 b2b1q e4b1",3],["bp","3B4/8/2K5/4k3/8/1p6/8/8 w - - 0 1","d8a5 b3b2 a5c3 e5e6 c3b2",3],["bp","8/8/8/1Bk5/8/3K3p/8/8 w - - 0 1","b5a6 h3h2 a6b7 h2h1q b7h1",3],["bp","8/2BK4/8/8/3k4/8/p7/8 w - - 0 1","d7e6 a2a1q c7e5 d4c5 e5a1",3],["bp","1K6/8/8/B7/3k4/1p6/8/8 w - - 0 1","a5d8 d4e5 d8a5 e5e6 a5c3 b3b2 c3b2",4],["bp","8/1K6/8/8/3k4/1p6/8/4B3 w - - 0 1","e1h4 d4e5 h4e1 b3b2 e1c3 e5d5 c3b2",4],["bp","8/8/8/5k2/8/p5B1/8/4K3 w - - 0 1","g3f2 f5e5 f2g3 e5e4 g3h4 e4e5 h4g3 e5e4 g3h4",5],["np","8/8/8/k6K/4N3/8/2p5/8 w - - 0 1","e4c5 c2c1q c5b3 a5b6 b3c1",3],["np","8/8/8/1K5N/8/8/5p2/5k2 w - - 0 1","h5f4 f1e1 f4d3 e1d2 d3f2",3],["np","8/3N3K/k7/8/8/8/4p3/8 w - - 0 1","d7c5 a6b5 c5d3 e2e1q d3e1",3],["np","8/8/4K3/8/4kN2/1p6/8/8 w - - 0 1","f4e2 e4d3 e2c1 d3c2 c1b3",3],["np","8/8/8/7K/p4k2/8/7N/8 w - - 0 1","h2f1 a4a3 f1d2 a3a2 d2b3",3],["np","8/6N1/2K5/8/4k3/6p1/8/8 w - - 0 1","g7e6 e4f3 e6d4 f3f2 d4e6",3],["np","8/2N2k2/8/5K2/8/4p3/8/8 w - - 0 1","c7e6 e3e2 e6g5 f7e7 g5f3",3],["np","8/8/2K5/8/8/2p4k/7N/8 w - - 0 1","h2f3 c3c2 f3g1 h3h2 g1e2",3],["np","8/8/8/8/8/3p2K1/1k2N3/8 w - - 0 1","e2f4 d3d2 f4d3 b2c2 d3f2",3],["np","8/8/1N6/8/K7/8/p7/k7 w - - 0 1","b6c4 a1b1 c4d2 b1c1 d2b3 c1b2 a4b4",4],["np","8/1K6/3N4/k7/8/8/4p3/8 w - - 0 1","d6c4 a5b5 c4a3 b5b4 a3c2 b4c3 c2e1",4],["np","8/8/8/1K6/7p/8/8/3N2k1 w - - 0 1","d1e3 g1f2 e3g4 f2g3 g4e3 g3f2 e3g4",4],["np","8/8/2K5/8/8/3p1kN1/8/8 w - - 0 1","g3f1 f3e2 f1g3 e2f3 g3f1 f3f2 f1d2",4],["np","8/1K6/8/8/p7/8/5k1N/8 w - - 0 1","h2g4 f2e2 g4f6 a4a3 f6d5 a3a2 d5c3 e2f1 c3a2",5]], TH = [["kp","Король и пешка: провести","Белые проводят пешку","Ведите короля впереди пешки и занимайте оппозицию: короли друг против друга, ход соперника."],["kd","Король против пешки: удержать","Чёрные спасаются","Держитесь перед пешкой. Когда белый король подходит, вставайте прямо напротив него через одну клетку."],["pp","Пешка против пешки: выиграть","Белые выигрывают","Считайте темпы: кто раньше станет ферзём и будет ли шах. Королю часто выгоден путь по диагонали."],["pd","Пешка против пешки: спастись","Белые делают ничью","Король может гнаться сразу за двумя целями: за чужой пешкой и на помощь своей."],["qp","Ферзь против пешки","Белые выигрывают","Шахами загоните короля на поле перед пешкой: пока он там стоит, ваш король подходит на ход ближе."],["qd","Пешка против ферзя: спастись","Чёрные делают ничью","Слоновая и ладейная пешки на предпоследней горизонтали спасаются патом."],["rp","Ладья против пешки","Белые выигрывают","Отрежьте короля ладьёй по горизонтали или подведите своего короля вплотную."],["rd","Пешка против ладьи: спастись","Чёрные делают ничью","Ведите короля рядом с пешкой и не пускайте к ней чужого короля."],["qr","Ферзь против ладьи","Белые выигрывают","Отгоните ладью от короля: одинокая ладья теряется от двойного удара."],["rb","Слон против ладьи: удержать","Чёрные делают ничью","Уходите королём в угол другого цвета, чем ваш слон."],["rn","Конь против ладьи: удержать","Чёрные делают ничью","Держите коня рядом с королём и не идите в угол."],["rw","Ладья против коня: поймать","Белые выигрывают","Конь вдали от короля попадает в западню: отнимайте у него поля."],["bp","Слон против пешки","Белые делают ничью","Слон должен успеть на диагональ, по которой пройдёт пешка."],["np","Конь против пешки","Белые делают ничью","Коню хватает одного поля на пути пешки. Ищите шахи и вилки."],["bb","Мат двумя слонами","Белые выигрывают","Два слона рядом строят стену. Загоняйте короля в угол, не выпуская из-за неё."],["bn","Мат слоном и конём","Белые выигрывают","Мат возможен только в углу того же цвета, что и слон. Найдите ход, который не выпускает короля."]];
+(function () {
+  const $ = (id) => document.getElementById(id), load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let P = null; const RU = { K: 'Кр', Q: 'Ф', R: 'Л', B: 'С', N: 'К' }, ru = (s) => s.replace(/[KQRBN]/g, (c) => RU[c]), seen = () => new Set(load('endgameSeen', [])), key = (q) => q[1].split(' ')[0] + q[1].split(' ')[1], pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 11 || n % 100 > 14) ? b : c);
+  const by = {}; TASKS.forEach((q) => (by[q[0]] = by[q[0]] || []).push(q));
+  // мат одинокому королю: соперник отвечает по точной таблице — тянет как можно дольше
+  const MATE = { mq: ['Мат ферзём', 'Поставьте мат королём и ферзём', 'Ферзём отнимайте у короля поля, держась на ход коня от него, а потом подводите своего короля. Берегитесь пата.', 'q', ['8/8/8/4k3/8/8/8/K6Q w - - 0 1', '8/8/3k4/8/8/8/8/QK6 w - - 0 1', '8/5k2/8/8/8/2K5/8/7Q w - - 0 1', '8/8/8/3k4/8/8/8/2Q1K3 w - - 0 1', 'k7/8/8/8/4K3/8/8/7Q w - - 0 1', '8/8/2k5/8/8/6K1/8/Q7 w - - 0 1']], mr: ['Мат ладьёй', 'Поставьте мат королём и ладьёй', 'Ладьёй отрежьте короля, а своим королём встаньте напротив него — и дайте шах. Так король отступает линия за линией.', 'r', ['8/8/8/4k3/8/8/8/K6R w - - 0 1', '4k3/8/4K3/8/8/8/8/R7 w - - 0 1', '3k4/8/8/3K4/8/8/8/7R w - - 0 1', '8/8/3k4/8/3K4/8/8/7R w - - 0 1', '8/8/8/3k4/8/8/8/R3K3 w - - 0 1', '7k/8/8/8/3K4/8/8/R7 w - - 0 1']] };
+  const GR = [['Мат одинокому королю', ['mq', 'mr', 'bb', 'bn']], ['Пешечные', ['kp', 'kd', 'pp', 'pd']], ['Фигура против пешки', ['qp', 'qd', 'rp', 'rd', 'bp', 'np']], ['Фигура против фигуры', ['qr', 'rw', 'rb', 'rn']]], T = {}; TH.forEach(([k, a, b, c]) => { T[k] = [a, b, c]; });
+  function paintMenu() {
+    const s = seen(); $('list').innerHTML = GR.map(([g, l]) => `<div class="grp">${g}</div><div class="ops">${l.filter((k) => MATE[k] || by[k]).map((k) => { const n = MATE[k] ? MATE[k][4].length : by[k].length, d = MATE[k] ? MATE[k][4].filter((f, i) => s.has(k + i)).length : by[k].filter((q) => s.has(key(q))).length, t = MATE[k] || T[k]; return `<button type="button" class="op" data-k="${k}"><span><b>${t[0]}</b><small>${t[1]}</small></span><i>${d === n ? '★ ' : ''}${d} из ${n}</i></button>`; }).join('')}</div>`).join('');
+  }
+  $('list').onclick = (e) => { const b = e.target.closest('.op'); if (b) begin(b.dataset.k); };
+  const show = (g) => { $('menu').classList.toggle('hidden', g); $('game').classList.toggle('hidden', !g); window.scrollTo(0, 0); }; function menu() { if (P) P.off = true; P = null; closePromo(); show(false); paintMenu(); } $('menu-btn').onclick = menu;
+  function begin(k, from) { const s = seen(), n = MATE[k] ? MATE[k][4].length : by[k].length, done = (i) => s.has(MATE[k] ? k + i : key(by[k][i])); let i = -1; for (let t = 0; t < n && i < 0; t++) { const j = ((from == null ? -1 : from) + 1 + t) % n; if (!done(j)) i = j; } if (i < 0) i = from == null ? Math.floor(Math.random() * n) : (from + 1) % n; start(k, i); }
+  // ---------- доска ----------
+  const B = $('board'), els = new Map(); let sel = null;
+  const xy = (sq) => { const f = sq.charCodeAt(0) - 97, r = 8 - sq[1]; return P.me === 'w' ? [f, r] : [7 - f, 7 - r]; }, put = (e, sq) => { const [x, y] = xy(sq); e.style.left = x * 12.5 + '%'; e.style.top = y * 12.5 + '%'; return e; };
+  const layer = (sq, cls) => { const e = document.createElement('i'); e.className = cls; put(e, sq); B.appendChild(e); return e; }, wipe = (q) => B.querySelectorAll(q).forEach((e) => e.remove());
+  function place(now) {      // фигуры — по позиции; уцелевшие остаются на месте
+    const want = new Map(), sqs = P.g.SQUARES; for (const sq of sqs) { const p = P.g.get(sq); if (p) want.set(sq, p.color === 'w' ? p.type.toUpperCase() : p.type); }
+    for (const [sq, e] of [...els]) if (want.get(sq) !== e.dataset.p) { e.remove(); els.delete(sq); }
+    for (const [sq, p] of want) if (!els.has(sq)) { const e = layer(sq, 'p' + (now ? ' now' : '')); e.dataset.p = p; e.style.backgroundImage = `url("${PIECE[p]}")`; els.set(sq, e); }
+    wipe('.chk'); if (P.g.in_check()) for (const [sq, e] of els) if (e.dataset.p === (P.g.turn() === 'w' ? 'K' : 'k')) B.insertBefore(layer(sq, 'chk'), B.firstChild);
+  }
+  function slide(m) { const mv = (a, b) => { const e = els.get(a); if (!e) return; const old = els.get(b); if (old) old.remove(); els.delete(a); els.set(b, put(e, b)); }; if (m.flags.includes('e')) { const sq = m.to[0] + m.from[1], e = els.get(sq); if (e) { e.remove(); els.delete(sq); } } mv(m.from, m.to); if (/[kq]/.test(m.flags)) mv((m.flags.includes('k') ? 'h' : 'a') + m.from[1], (m.flags.includes('k') ? 'f' : 'd') + m.from[1]); }
+  const last = (m) => { wipe('.m, .ok, .no'); for (const sq of [m.from, m.to]) B.insertBefore(layer(sq, 'm'), B.firstChild); };
+  const snd = { move: new Audio(pgMoveWav), take: new Audio(pgCaptureWav) }, sound = (m) => { const a = m.captured ? snd.take : snd.move; a.currentTime = 0; a.play().catch(() => {}); };
+  function unselect() { sel = null; wipe('.sel, .d'); }
+  function select(sq) { unselect(); const l = P.g.moves({ square: sq, verbose: true }); if (!l.length) return; sel = sq; B.insertBefore(layer(sq, 'sel'), B.firstChild); for (const to of new Set(l.map((m) => m.to))) layer(to, 'd' + (l.find((m) => m.to === to).captured ? ' x' : '')); }
+  const mine = (sq) => { const p = P.g.get(sq); return p && p.color === P.me; }, at = (e) => { const r = B.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8); if (x < 0 || y < 0 || x > 7 || y > 7) return null; return P.me === 'w' ? String.fromCharCode(97 + x) + (8 - y) : String.fromCharCode(104 - x) + (y + 1); };
+  let drag = null;
+  B.addEventListener('pointerdown', (e) => {
+    if (!P || P.busy || P.done || e.button || e.target.closest('#promo')) return; closePromo(); const sq = at(e); if (!sq) return; e.preventDefault();
+    if (mine(sq)) { const again = sel === sq; select(sq); const el = els.get(sq); drag = { sq, el, again, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId }; try { B.setPointerCapture(e.pointerId); } catch (x) {} } else if (sel) { const from = sel; unselect(); attempt(from, sq); }
+  });
+  B.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 5) return; drag.moved = true; const r = B.getBoundingClientRect(); drag.el.classList.add('drag'); drag.el.style.left = (e.clientX - r.left) / r.width * 100 - 6.25 + '%'; drag.el.style.top = (e.clientY - r.top) / r.height * 100 - 6.25 + '%'; });
+  const drop = (e) => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!P) return; if (d.moved) { const to = e.type === 'pointerup' ? at(e) : null; if (to && to !== d.sq && legal(d.sq, to)) { put(d.el, to); requestAnimationFrame(() => d.el.classList.remove('drag')); unselect(); attempt(d.sq, to); return; } put(d.el, d.sq); requestAnimationFrame(() => d.el.classList.remove('drag')); } else if (d.again) unselect(); };
+  B.addEventListener('pointerup', drop); B.addEventListener('pointercancel', drop);
+  const legal = (a, b) => P.g.moves({ square: a, verbose: true }).filter((m) => m.to === b);
+  function closePromo() { const x = $('promo'); if (x) x.remove(); }
+  function promo(from, to) {
+    const box = document.createElement('div'); box.id = 'promo'; const [x, y] = xy(to); box.style.left = x * 12.5 + '%'; box.style[y ? 'bottom' : 'top'] = 0; const NM = { q: 'Ферзь', n: 'Конь', r: 'Ладья', b: 'Слон' };
+    for (const t of ['q', 'n', 'r', 'b']) { const b = document.createElement('button'); b.type = 'button'; b.title = NM[t]; b.setAttribute('aria-label', NM[t]); b.style.backgroundImage = `url("${PIECE[P.me === 'w' ? t.toUpperCase() : t]}")`; b.onclick = (e) => { e.stopPropagation(); closePromo(); attempt(from, to, t); }; box.appendChild(b); } B.appendChild(box); box.firstChild.focus();
+  }
+
+  // ---------- упражнение ----------
+  const say = (b, s, cls) => { $('say').className = cls || ''; $('say').innerHTML = `<b>${b}</b>${s ? `<span>${s}</span>` : ''}`; }, buttons = (l) => { $('btns').innerHTML = ''; for (const [t, f, c] of l) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; if (c) b.className = c; $('btns').appendChild(b); } };
+  const log = () => { let n = 1, h = '', w = P.first === 'w'; P.san.forEach((m, i) => { const white = (i % 2 === 0) === w; h += white ? `${i ? ' ' : ''}${n}. ${ru(m)}` : `${i ? '' : n + '… '}${i ? ' ' : ''}${ru(m)}`; if (!white) n++; }); $('more').innerHTML = `<div>${h}</div>`; };
+  const TAB = {}; const table = (c) => TAB[c] || (TAB[c] = fetch(c === 'q' ? 'kqk.bin' : 'krk.bin').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => new Uint8Array(b)).catch((e) => { delete TAB[c]; throw e; })), TRI = [0, 1, 2, 3, 9, 10, 11, 18, 19, 27];
+  function plies(t, g) { let k, w, x; for (const s of g.SQUARES) { const p = g.get(s); if (!p) continue; const v = [s.charCodeAt(0) - 97, +s[1] - 1]; if (p.type === 'k') { if (p.color === 'b') k = v; else w = v; } else x = v; } if (!x) return 0; const all = [k, w, x]; if (k[0] > 3) all.forEach((v) => { v[0] = 7 - v[0]; }); if (k[1] > 3) all.forEach((v) => { v[1] = 7 - v[1]; }); if (k[1] > k[0]) all.forEach((v) => v.reverse()); const n = (v) => v[1] * 8 + v[0]; return t[(TRI.indexOf(n(k)) * 64 + n(w)) * 64 + n(x)]; }      // сколько полуходов до мата, если ход белых
+  async function start(k, i) {
+    if (P) P.off = true; closePromo(); unselect(); els.forEach((e) => e.remove()); els.clear(); B.innerHTML = ''; const mt = MATE[k], q = mt ? null : by[k][i], fen = mt ? mt[4][i] : q[1], g = new Chess(fen), p = P = { k, n: i, g, me: g.turn(), first: g.turn(), i: 0, bad: 0, hint: 0, san: [], busy: true, done: false, q: { mv: q ? q[2].split(' ') : [] }, mt, moves: 0 };
+    show(true); for (let n = 0; n < 8; n++) { const a = layer(p.me === 'w' ? 'a' + (n + 1) : 'h' + (n + 1), 'co'); a.textContent = n + 1; const f = layer('abcdefgh'[n] + (p.me === 'w' ? 1 : 8), 'co f'); f.textContent = 'abcdefgh'[n]; }
+    const t = mt || T[k]; $('kind').innerHTML = `${t[0]}<small>упражнение ${i + 1} из ${mt ? mt[4].length : by[k].length}</small>`; $('more').innerHTML = ''; place(true); say(t[1], t[2]); tools(); if (mt) { try { p.t = await table(mt[3]); } catch (e) { if (!p.off) say('Не загрузилось', 'Проверьте интернет'); return; } if (p.off) return; p.par = plies(p.t, g) / 2; } p.busy = false;
+  }
+  const tools = () => buttons([['Подсказка', hint], P.mt ? ['Сначала', () => start(P.k, P.n)] : ['Показать решение', solve]]);
+  async function step(u) { const p = P, m = p.g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); p.san.push(m.san); slide(m); last(m); sound(m); log(); await wait(190); if (!p.off) place(); return m; }
+  async function attempt(from, to, pr) {
+    const p = P, l = legal(from, to); if (!l.length || p.busy) return; if (l[0].promotion && !pr) return promo(from, to); wipe('.hl'); const u = from + to + (pr || ''); p.busy = true; if (p.mt) return play(u);
+    if (u === p.q.mv[p.i]) { await step(u); if (p.off) return; p.i++; p.hint = 0; if (p.i >= p.q.mv.length) return finish(); say('Верно!', 'Соперник сопротивляется', 'ok'); await wait(450); if (p.off) return; await step(p.q.mv[p.i++]); if (p.off) return; say(T[p.k][1], 'Снова только один ход'); p.busy = false; return; }
+    p.bad++; await back(u, T[p.k][1].includes('ыигр') || T[p.k][1].includes('провод') ? 'Этот ход упускает победу' : 'После этого хода позиция проиграна');
+  }
+  async function back(u, why) { const p = P; await step(u); if (p.off) return; wipe('.m'); B.insertBefore(layer(u.slice(2, 4), 'no'), B.firstChild); say('Не то', why + '. Попробуйте ещё раз', 'no'); await wait(1100); if (p.off) return; p.g.undo(); p.san.pop(); log(); wipe('.no'); els.forEach((x) => x.remove()); els.clear(); place(true); p.busy = false; }
+  async function play(u) {      // свободная игра до мата
+    const p = P, m = p.g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: 'q' }), mate = p.g.in_checkmate(), stale = p.g.in_stalemate(), lost = p.g.moves({ verbose: true }).some((x) => x.captured); p.g.undo(); if (stale || lost) { p.bad++; return back(u, stale ? 'Это пат: ничья' : 'Фигура остаётся под боем, мат уже не поставить'); }
+    await step(u); if (p.off) return; p.moves++; if (mate) return finish(); const l = p.g.moves({ verbose: true }).map((x) => { p.g.move(x); const n = plies(p.t, p.g); p.g.undo(); return [n + Math.random() * 0.5, x]; }).sort((a, b) => b[0] - a[0]); await wait(300); if (p.off) return; const x = l[0][1]; await step(x.from + x.to); if (p.off) return; say(p.mt[1], `Ходов: ${p.moves}. При точной игре до мата ещё ${plies(p.t, p.g) / 2}`); if (p.moves >= 50) { p.done = true; say('Пятьдесят ходов', 'По правилам это ничья. Начните сначала', 'no'); return; } p.busy = false;
+  }
+  function best() { const p = P; if (!p.mt) return p.q.mv[p.i]; let b = null, bn = 999; for (const x of p.g.moves({ verbose: true })) { p.g.move(x); let n = 0; if (!p.g.in_checkmate()) { const r = p.g.moves({ verbose: true }); if (!r.length || r.some((y) => y.captured)) n = 998; else for (const y of r) { p.g.move(y); n = Math.max(n, plies(p.t, p.g) || 998); p.g.undo(); } } p.g.undo(); if (n < bn) { bn = n; b = x; } } return b.from + b.to; }
+  function hint() { const p = P; if (!p || p.busy || p.done) return; p.bad++; p.hint = Math.min(2, p.hint + 1); wipe('.hl'); const u = best(); layer(u.slice(0, 2), 'hl'); if (p.hint > 1 || p.mt) layer(u.slice(2, 4), 'hl'); say((p.mt || T[p.k])[1], p.hint > 1 || p.mt ? 'Вот этот ход' : 'Ходит эта фигура. Нажмите ещё раз — покажем, куда'); if (p.mt) p.hint = 0; }
+  async function solve() { const p = P; if (!p || p.busy || p.done) return; p.shown = p.busy = true; unselect(); closePromo(); wipe('.hl'); buttons([]); say('Решение', ''); while (p.i < p.q.mv.length) { await step(p.q.mv[p.i++]); if (p.off) return; await wait(700); if (p.off) return; } finish(); }
+  function finish() {
+    const p = P; p.done = true; p.busy = false; wipe('.hl'); const id = p.mt ? p.k + p.n : key(by[p.k][p.n]); if (!p.shown) { const a = load('endgameSeen', []); if (!a.includes(id)) { a.push(id); store('endgameSeen', a); } if (window.PGA) PGA.event('endgame', { total: a.length, mate: !!p.mt, clean: !p.bad }); }
+    const T1 = p.mt ? `Ходов: ${p.moves}${p.moves <= p.par ? ' — быстрее нельзя!' : `. Самый короткий путь — ${p.par} ${pl(p.par, 'ход', 'хода', 'ходов')}`}` : T[p.k][1].includes('ыигр') || T[p.k][1].includes('провод') ? (p.g.in_checkmate() ? 'Мат' : 'Дальше к победе ведёт не один путь') : 'Ничья в кармане: любой другой ход проигрывал'; say(p.shown ? 'Вот решение' : p.mt ? 'Мат!' : p.bad ? 'Решено с помощью' : 'Решено!', T1, p.shown ? '' : 'ok'); buttons([['Следующее', () => begin(p.k, p.n), 'go'], ['Ещё раз', () => start(p.k, p.n)], ['В меню', menu]]);
+  }
+  document.addEventListener('keydown', (e) => { if (P && e.key === 'Escape' && !document.querySelector('.pg-ov, .pg-ask')) { if ($('promo')) closePromo(); else menu(); } }); window.addEventListener('pgsync-applied', () => { if (!P) paintMenu(); }); if (window.PGSync) PGSync.mountRow($('sync-row'), true); paintMenu();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('../service-worker.js').catch(() => {});
+  window.__eg = { get P() { return P; }, start, attempt, best, by, MATE, table, plies };
+})();
+</script>
+</body>
+</html>
