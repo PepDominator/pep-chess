@@ -125,22 +125,24 @@
   function mergeArch(a, b) {
     const x = parse(a) || {}, y = parse(b) || {}, o = {};
     for (const d of keysOf(x, y)) { const p = x[d], q = y[d]; if (!p || !q || p.t !== q.t) { o[d] = !p ? q : !q ? p : p.t > q.t ? p : q; continue; } const P = str(p), Q = str(q), n = clock(P) - clock(Q); o[d] = !p.s ? p : !q.s ? q : n ? (n > 0 ? p : q) : P > Q ? p : q; }
-    // не больше 20 начатых и 200 отметок о законченных на игру, самые свежие
-    for (const [f, n] of [[(d) => o[d].s, 20], [(d) => !o[d].s, 200]]) Object.keys(o).filter(f).sort((p, q) => o[q].t - o[p].t || (p < q ? 1 : -1)).slice(n).forEach((d) => delete o[d]);
     return str(o);
   }
-  function shelve(k, o, gone) {      // положить на полку (или отметить, что эту дату убрали)
+  // Сами мы начатое не удаляем никогда. Но запись в облаке не бывает больше мегабайта, поэтому, когда на полке тесно (около сотни кроссвордов), просим сначала что-нибудь закончить
+  const ROOM = 450000, full = (k) => { const v = getL(shelfOf(k)) || ''; return v.length > (window.__pgArchRoom || ROOM) / 2 && new Blob([v]).size > (window.__pgArchRoom || ROOM); };
+  function shelve(k, o, gone, at) {      // положить на полку (или отметить, что эту дату убрали)
     const all = shelfOf(k), d = archTag(k, o); if (!d) return; const S = parse(getL(all)) || {}, e = S[d]; if (gone ? !e || !e.s : !e && !begun(k, o)) return;
-    const tick = !gone && e && e.s && noClock(str(e.s)) === noClock(str(o)), n = { [d]: gone ? { t: 0 } : { t: 0, s: o } }; n[d].t = tick ? e.t : Math.max(Date.now(), e ? e.t + 1 : 0); if (tick) delete S[d]; try { ls.setItem(all, mergeArch(JSON.stringify(S), JSON.stringify(n))); } catch (x) {}
+    const tick = !gone && e && e.s && noClock(str(e.s)) === noClock(str(o)), n = { [d]: gone ? { t: 0 } : { t: 0, s: o } }; n[d].t = tick ? e.t : at && !e ? at : Math.max(Date.now(), e ? e.t + 1 : 0); if (tick) delete S[d]; try { ls.setItem(all, mergeArch(JSON.stringify(S), JSON.stringify(n))); } catch (x) {}
   }
   const over = (o) => !!(isObj(o) && o.done && o.counted);      // «Пять букв»: слово отгадано и засчитано, осталось закрыть окно
   function onSlot(k, prev) { const v = parse(getL(k)); if (v) shelve(k, v, over(v)); else { const p = parse(prev); if (p) shelve(k, p, true); } }
   // сохранение, сделанное до появления полки, перекладываем на неё
-  const adoptSlot = (k) => { const v = parse(getL(k)), S = parse(getL(shelfOf(k))) || {}; if (v && !over(v) && !S[archTag(k, v)]) shelve(k, v); };
+  const adoptSlot = (k) => { const v = parse(getL(k)), S = parse(getL(shelfOf(k))) || {}; if (v && !over(v) && !S[archTag(k, v)]) shelve(k, v, false, (getMeta()[k] || {}).t); };
+  // в версии 2.36 начатое из архива лежало в облаке одной записью (sudokuArchSave): переносим её на полку. Что уже лежит на полке и новее, не трогаем
+  function fromOld(k, c) { const o = c && !c.del && parse(c.v), d = archTag(k, o), all = shelfOf(k); if (!d || o.done) return; const l = getL(all), v = mergeArch(l, JSON.stringify({ [d]: { t: c.t || 1, s: o } })); if (v === l) return; try { ls.setItem(all, v); } catch (e) { return; } fromShelf(all); window.dispatchEvent(new CustomEvent('pgsync-applied', { detail: { key: all } })); }
   const setSlot = (k, o) => { try { if (o) rawSet.call(ls, k, JSON.stringify(o)); else rawRem.call(ls, k); } catch (e) {} };
   const onShelf = (k) => { adoptSlot(k); const S = parse(getL(shelfOf(k))) || {}; return Object.keys(S).filter((d) => S[d].s && begun(k, S[d].s)).sort((a, b) => S[b].t - S[a].t).map((d) => ({ d, t: S[d].t, s: S[d].s })); };
   const arch = {
-    days: (k) => onShelf(k).map((e) => e.d), when: (k) => { const S = parse(getL(shelfOf(k))) || {}; return (S[archTag(k, parse(getL(k)))] || {}).t || 0; },
+    full, days: (k) => onShelf(k).map((e) => e.d), when: (k) => { const S = parse(getL(shelfOf(k))) || {}; return (S[archTag(k, parse(getL(k)))] || {}).t || 0; },
     open(k, d) { const e = onShelf(k).find((x) => x.d === d); if (e) setSlot(k, e.s); return !!e; },
     // в меню и на главной показываем последнее начатое; игра при этом не открыта
     last(k) { const l = onShelf(k), v = parse(getL(k)); if (l.length && !begun(k, v) && !(v && v.done && !v.counted)) setSlot(k, l[0].s); return parse(getL(k)); }
@@ -325,7 +327,7 @@
     if (uid !== me) return; const seen = new Set();      // ответ для прежнего аккаунта
     if (isFirst) live = true;
     for (const ch of changes) {
-      const k = ch.key; if (!REG[k]) continue; seen.add(k); if (flight[k] && summed(k)) { held[k] = { ch, me }; continue; } const at = atOf(ch.data), b = getBase()[k] || {}; if (summed(k) && at && b.a && at <= b.a) continue;      // запоздалое известие о записи, которую мы уже учли
+      const k = ch.key; if (SLOT.test(k)) { fromOld(k, ch.data); continue; } if (!REG[k]) continue; seen.add(k); if (flight[k] && summed(k)) { held[k] = { ch, me }; continue; } const at = atOf(ch.data), b = getBase()[k] || {}; if (summed(k) && at && b.a && at <= b.a) continue;      // запоздалое известие о записи, которую мы уже учли
       ch.data = adoptFive(k, ch.data); const r = reconcile(k, ch.data); if (ch.data) putBase(k, ch.data.del ? '{}' : ch.data.v, at);
       const t0 = (getMeta()[k] || {}).t || 0; if (r.apply) applyLocal(k, r.val, r.t); if (ch.data) mark(k, r.apply || r.t ? r.t : t0 || Date.now(), ch.data.t || 0, ch.data.del ? null : ch.data.v, !r.push);
       if (r.push) pushKey(k, true);

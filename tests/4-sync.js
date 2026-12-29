@@ -39,4 +39,12 @@ module.exports = async ({ b, url, report }) => {
     for (const g of K) { const s = await A.get(g + 'ArchSave'); if (await days(A, g) !== '2026-12-25' || await days(B, g) !== '2026-12-25' || !s || (s.dateKey || s.date) !== '2026-12-25') bad.push(g + ': ' + await days(A, g) + ' / ' + await days(B, g)); }
     report(!bad.length, 'архив: законченная на одном устройстве дата не трогает начатую на другом (все восемь игр)', bad);
     for (const g of K) await A.set(g + 'ArchSave', null); await wait(2500); const left = []; for (const g of K) if (await days(B, g)) left.push(g); report(!left.length, 'архив: законченная дата убирается и на втором устройстве', left); await clean(); }
+
+  // запись из версии 2.36 (одна на всю игру) переезжает на полку, а более свежее не затирает
+  { store.sudokuArchSave = { k: 'sudokuArchSave', v: JSON.stringify({ dateKey: '2026-12-25', time: 99999, val: [1] }), del: false, t: Date.now() - 5000, dev: 'old', at: ++seq }; store.fiveArchSave = { k: 'fiveArchSave', v: JSON.stringify({ date: '2026-12-24', answer: 'ветер', guesses: ['касса'], done: false }), del: false, t: Date.now() - 5000, dev: 'old', at: ++seq };
+    const A = await device(); await wait(1800); const d = await A.p.evaluate(() => [PGSync.arch.days('sudokuArchSave').join(), PGSync.arch.days('fiveArchSave').join(), (PGSync.arch.last('sudokuArchSave') || {}).dateKey]); report(d.join() === '2026-12-25,2026-12-24,2026-12-25' && !!cloud('sudokuArchAll')['2026-12-25'], 'архив: начатое в версии 2.36 находится на новом устройстве', d);
+    await A.p.evaluate(() => PGSync.arch.open('sudokuArchSave', '2026-12-25')); await A.set('sudokuArchSave', null); await wait(1500); const B = await device(); await wait(1800); report(await B.p.evaluate(() => PGSync.arch.days('sudokuArchSave').length) === 0, 'архив: законченное не возвращается из старой записи'); await clean(); }
+  // начатого может быть сколько угодно: ничего не исчезает
+  { const A = await device(), B = await device(); await A.p.evaluate(() => { for (let i = 0; i < 60; i++) localStorage.setItem('sudokuArchSave', JSON.stringify({ dateKey: new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10), time: 99999, val: [1] })); }); await wait(2500);
+    const n = [A, B].map((D) => D.p.evaluate(() => PGSync.arch.days('sudokuArchSave').length)); report((await Promise.all(n)).join() === '60,60', 'архив: шестьдесят начатых заданий сохраняются на обоих устройствах', await Promise.all(n)); await clean(); }
 };

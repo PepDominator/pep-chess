@@ -18,10 +18,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=15c57a6713"></script>
+<script src="../shared/pg-settings.js?v=529a36d6d1"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=433c020080"></script>
-<script src="../shared/pg-daily.js?v=51ef9fea2f"></script>
+<script src="../shared/pg-sync.js?v=301908697f"></script>
+<script src="../shared/pg-daily.js?v=79ab45092d"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
@@ -164,7 +164,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 <div class="free-bar hidden" id="free-bar"><button data-l="easy" type="button">Знакомые</button><button data-l="hard" type="button">Редкие</button><span id="free-run"></span><button id="free-next" type="button" class="hidden">Следующее слово</button></div>
 <main><div id="grid" aria-label="Поле: шесть попыток по пять букв"></div></main>
 <div id="kb" aria-label="Клавиатура"></div>
-<footer>Версия 2.37.0 · 29 декабря 2026</footer>
+<footer>Версия 2.37.1 · 29 декабря 2026</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="ov hidden" id="end-ov"><div class="card" id="end-card"></div></div>
 <script>
@@ -221,7 +221,7 @@ function runEnd() {
 // архив: слово прошлого дня. На статистику, серию и таблицу не влияет
 function archive() {
   if (document.activeElement) document.activeElement.blur(); if (mode === 'arch' && G && !busy) persist(); const A = PGSync.arch;
-  PGDaily.archive({ title: 'Слова прошлых дней', stats, lost: (v) => !v || v > ROWS, now: A.days(ARCH), pick: (k) => { if (save.daily && save.daily.date === k && !save.daily.done) return setMode('daily'); if (busy) return; if (G) persist(); G = null; if (!A.open(ARCH, k)) store(ARCH, { answer: dailyWord(k), date: k, guesses: [], done: false, win: false }); setMode('arch'); } });
+  PGDaily.archive({ title: 'Слова прошлых дней', stats, lost: (v) => !v || v > ROWS, now: A.days(ARCH), pick: (k) => { if (save.daily && save.daily.date === k && !save.daily.done) return setMode('daily'); if (busy) return; if (G) persist(); if (A.open(ARCH, k)) { G = null; return setMode('arch'); } PGDaily.archRoom(ARCH, () => { G = null; store(ARCH, { answer: dailyWord(k), date: k, guesses: [], done: false, win: false }); setMode('arch'); }); } });
 }
 function paintRun() {
   const b = $('run-bar'), day = mode === 'daily'; b.classList.toggle('hidden', !side() && !day); if (day) { b.innerHTML = '<button type="button" id="arch-btn" style="margin:0 auto">📅 Слова прошлых дней</button>'; $('arch-btn').onclick = archive; return; } if (!side()) return; if (mode === 'arch') { b.innerHTML = `<span>Слово за <b>${PGDaily.human(G.date)}</b></span><button type="button">Другой день</button>`; b.querySelector('button').onclick = archive; return; } if (mode === 'duel') { b.innerHTML = '<span>Слово загадал друг</span>'; return; }
@@ -392,7 +392,7 @@ window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detai
 // новые сутки, пока страница открыта: слово дня меняется
 setInterval(() => { if (mode === 'daily' && G && G.date !== todayKey() && (G.done ? G.counted : !G.guesses.length) && !cur && $('end-ov').classList.contains('hidden')) setMode('daily'); }, 60000);
 build(); resize(); { const q = new URLSearchParams(location.search), w = dec(q.get('duel') || ''); if (w && VALID.has(w)) { history.replaceState(null, '', location.pathname); const d = load('fiveDuel', null); if (!(okGame(d) && d.answer === w)) store('fiveDuel', { answer: w, guesses: [], done: false, win: false, vs: Math.min(6, Math.max(0, +q.get('n') || 0)) }); mode = 'duel'; toast('Друг загадал вам слово. Удачи!', 3500); } } setMode(mode);
-if (mode === 'daily' && !G.done && G.date !== todayKey()) toast('Закончите слово за ' + PGDaily.human(G.date) + ' — потом откроется сегодняшнее', 4000);
+if (mode === 'daily' && !G.done && G.date !== todayKey() && (!window.PGContinue || PGContinue === 'fiveDailySave')) toast('Закончите слово за ' + PGDaily.human(G.date) + ' — потом откроется сегодняшнее', 4000);
 if (!load('fiveSeenRules', false)) { store('fiveSeenRules', true); setTimeout(() => { if (window.PGRules) PGRules.open('five'); }, 500); }
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 window.__five = { enc, dec, hardMiss, analysis, get R() { return R; }, runEnd, get G() { return G; }, get stats() { return stats; }, get mode() { return mode; }, press, setMode, score, dailyWord, todayKey, ANSWERS, VALID, PERM };

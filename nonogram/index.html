@@ -18,10 +18,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=15c57a6713"></script>
+<script src="../shared/pg-settings.js?v=529a36d6d1"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=433c020080"></script>
-<script src="../shared/pg-daily.js?v=51ef9fea2f"></script>
+<script src="../shared/pg-sync.js?v=301908697f"></script>
+<script src="../shared/pg-daily.js?v=79ab45092d"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
@@ -2568,7 +2568,7 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.37.0 · 29 декабря 2026';
+const BUILD = '2.37.1 · 29 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
 const LS = { save: 'nonogramSave', daily: 'nonogramDailySave', arch: 'nonogramArchSave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };

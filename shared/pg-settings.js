@@ -368,7 +368,7 @@ window.pgInitAppCheck = function (app) {
   };
   // Ссылка «Продолжить» с главной: ?continue=ключ сохранения — сразу открываем эту игру теми же кнопками, что и в меню
   (() => {
-    const m = /[?&]continue=(\w+)/.exec(location.search); if (!m) return; const k = m[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    const m = /[?&]continue=(\w+)/.exec(location.search); if (!m) return; const k = window.PGContinue = m[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {}
     const ids = /VarSave$/.test(k) ? ['var-btn'] : /ArchWeekSave$/.test(k) ? ['old-archw-btn'] : k === 'fiveArchSave' ? ['m-arch'] : /ArchSave$/.test(k) ? ['old-arch-btn'] : /WeekSave$/.test(k) ? ['old-week-btn', 'week-btn'] : k === 'fiveDailySave' ? ['m-daily'] : k === 'fiveSave' ? ['m-free'] : /DailySave$/.test(k) ? ['old-daily-btn', 'daily-btn'] : ['resume-btn'], shown = (e) => e && !e.disabled && e.getClientRects().length > 0; let n = 0;
     const go = () => { if (localStorage.getItem(k) === null) return; const b = ids.map((i) => document.getElementById(i)).find(shown); if (b && b.onclick !== null || (b && b.getAttribute('onclick'))) { b.click(); return; } if (n++ < 60) setTimeout(go, 100); }; const run = () => setTimeout(go, 60); if (document.readyState === 'complete') run(); else window.addEventListener('load', run);
   })();
