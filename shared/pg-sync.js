@@ -20,7 +20,7 @@
     sudokuDailySave: { m: 'lww', slow: true }, crosswordDailySave: { m: 'lww', slow: true }, nonogramDailySave: { m: 'lww', slow: true }, codeDailySave: { m: 'lww', slow: true }, wordsDailySave: { m: 'lww', slow: true }, klondikeDailySave: { m: 'lww', slow: true }, spiderDailySave: { m: 'lww', slow: true },      // начатые задания дня — отдельно от обычных партий
     chessGameHistory: { m: 'history', limit: 100 }, draughtsHistory: { m: 'history', limit: 100 }, chessGameHistoryCleared: { m: 'max' }, draughtsHistoryCleared: { m: 'max' },      // партии объединяются; что было до «Очистить историю», не возвращается
     puzzleRating: { m: 'lww' }, puzzlePrefs: { m: 'lww' }, puzzleSeen: { m: 'set' }, nonogramColor: { m: 'lww' }, nonogramColorSize: { m: 'lww' }, nonogramColorSeen: { m: 'set' }, sudokuLearnSeen: { m: 'set' }, endgameSeen: { m: 'set' }, puzzleStats: { m: 'stats' }, openingSeen: { m: 'set' }, draughtTaskSeen: { m: 'set' }, draughtTaskPrefs: { m: 'lww' }, draughtTaskRatingRu: { m: 'lww' }, draughtTaskRatingIntl: { m: 'lww' }, draughtTaskDay: { m: 'lww' },      // шахматные задачи: списки решённых объединяются
-    sudokuArchSave: { m: 'lww', slow: true }, crosswordArchSave: { m: 'lww', slow: true }, nonogramArchSave: { m: 'lww', slow: true }, codeArchSave: { m: 'lww', slow: true }, wordsArchSave: { m: 'lww', slow: true }, klondikeArchSave: { m: 'lww', slow: true }, spiderArchSave: { m: 'lww', slow: true }, fiveArchSave: { m: 'lww', slow: true },      // начатое из архива прошлых дней
+    sudokuArchAll: { m: 'arch', slow: true }, crosswordArchAll: { m: 'arch', slow: true }, nonogramArchAll: { m: 'arch', slow: true }, codeArchAll: { m: 'arch', slow: true }, wordsArchAll: { m: 'arch', slow: true }, klondikeArchAll: { m: 'arch', slow: true }, spiderArchAll: { m: 'arch', slow: true }, fiveArchAll: { m: 'arch', slow: true }, crosswordWeekArchAll: { m: 'arch', slow: true }, codeWeekArchAll: { m: 'arch', slow: true },      // начатое из архива: каждая дата хранится отдельно
     pgAch: { m: 'ach' },                                                                      // достижения: объединяются, счётчики складываются
     chessCurrent: { m: 'lww', delay: 2500, own: true }, draughtsCurrent: { m: 'lww', delay: 2500, own: true }       // идущая партия с компьютером: продолжить можно на другом устройстве
   };
@@ -115,6 +115,41 @@
   function mergeFive(x, y, b) { const o = fiveDays(mergeNode(fiveDays(x, -1), fiveDays(y, -1), b === undefined ? undefined : fiveDays(b, -1), '', 'fiveStats'), 1); if (x.free || y.free) o.free = mergeFree(x.free, y.free, b === undefined ? undefined : b.free || {}); return o; }
   function mergeW(o, x, y) { if (!x._w && !y._w) return o; const w = o._w = {}; for (const k of keysOf(x._w, y._w)) w[k] = Math.max((x._w || {})[k] || 0, (y._w || {})[k] || 0); return o; }
   function mergeStats(a, b, base, key) { const x = parse(a) || {}, y = parse(b) || {}, z = base == null ? undefined : parse(base) || {}; return JSON.stringify(canon(mergeW(key === 'fiveStats' ? mergeFive(x, y, z) : mergeNode(x, y, z, '', key), x, y))); }
+  // ---- архив прошлых дней ----
+  // Игра работает с одним сохранением (sudokuArchSave — то, что открыто сейчас), а полка (sudokuArchAll) помнит все начатые даты: { дата: { t, s } }.
+  // Законченное или убранное оставляет на полке отметку { t } только для своей даты, поэтому не трогает начатое за другие дни ни здесь, ни на другом устройстве
+  const SLOT = /^(sudoku|crossword|nonogram|code|words|klondike|spider|five)Arch(Week)?Save$/, SLOTS = {}, shelfOf = (k) => { const m = SLOT.exec(k); return m && m[1] + (m[2] || '') + 'ArchAll'; };
+  for (const g of ['sudoku', 'crossword', 'nonogram', 'code', 'words', 'klondike', 'spider', 'five']) SLOTS[g + 'ArchAll'] = g + 'ArchSave'; for (const g of ['crossword', 'code']) SLOTS[g + 'WeekArchAll'] = g + 'ArchWeekSave';
+  const archTag = (k, o) => (isObj(o) ? String((/Week/.test(k) ? o.week : o.dateKey || o.date) || '') : ''), str = (o) => JSON.stringify(canon(o));
+  const begun = (k, o) => { if (!isObj(o) || o.done) return false; const g = SLOT.exec(k)[1]; if (g === 'five') return !!((o.guesses || []).length || o.cur); try { return window.PGDirty ? !!window.PGDirty(g, o) : true; } catch (e) { return false; } };
+  function mergeArch(a, b) {
+    const x = parse(a) || {}, y = parse(b) || {}, o = {};
+    for (const d of keysOf(x, y)) { const p = x[d], q = y[d]; if (!p || !q || p.t !== q.t) { o[d] = !p ? q : !q ? p : p.t > q.t ? p : q; continue; } const P = str(p), Q = str(q), n = clock(P) - clock(Q); o[d] = !p.s ? p : !q.s ? q : n ? (n > 0 ? p : q) : P > Q ? p : q; }
+    // не больше 20 начатых и 200 отметок о законченных на игру, самые свежие
+    for (const [f, n] of [[(d) => o[d].s, 20], [(d) => !o[d].s, 200]]) Object.keys(o).filter(f).sort((p, q) => o[q].t - o[p].t || (p < q ? 1 : -1)).slice(n).forEach((d) => delete o[d]);
+    return str(o);
+  }
+  function shelve(k, o, gone) {      // положить на полку (или отметить, что эту дату убрали)
+    const all = shelfOf(k), d = archTag(k, o); if (!d) return; const S = parse(getL(all)) || {}, e = S[d]; if (gone ? !e || !e.s : !e && !begun(k, o)) return;
+    const tick = !gone && e && e.s && noClock(str(e.s)) === noClock(str(o)), n = { [d]: gone ? { t: 0 } : { t: 0, s: o } }; n[d].t = tick ? e.t : Math.max(Date.now(), e ? e.t + 1 : 0); if (tick) delete S[d]; try { ls.setItem(all, mergeArch(JSON.stringify(S), JSON.stringify(n))); } catch (x) {}
+  }
+  const over = (o) => !!(isObj(o) && o.done && o.counted);      // «Пять букв»: слово отгадано и засчитано, осталось закрыть окно
+  function onSlot(k, prev) { const v = parse(getL(k)); if (v) shelve(k, v, over(v)); else { const p = parse(prev); if (p) shelve(k, p, true); } }
+  // сохранение, сделанное до появления полки, перекладываем на неё
+  const adoptSlot = (k) => { const v = parse(getL(k)), S = parse(getL(shelfOf(k))) || {}; if (v && !over(v) && !S[archTag(k, v)]) shelve(k, v); };
+  const setSlot = (k, o) => { try { if (o) rawSet.call(ls, k, JSON.stringify(o)); else rawRem.call(ls, k); } catch (e) {} };
+  const onShelf = (k) => { adoptSlot(k); const S = parse(getL(shelfOf(k))) || {}; return Object.keys(S).filter((d) => S[d].s && begun(k, S[d].s)).sort((a, b) => S[b].t - S[a].t).map((d) => ({ d, t: S[d].t, s: S[d].s })); };
+  const arch = {
+    days: (k) => onShelf(k).map((e) => e.d), when: (k) => { const S = parse(getL(shelfOf(k))) || {}; return (S[archTag(k, parse(getL(k)))] || {}).t || 0; },
+    open(k, d) { const e = onShelf(k).find((x) => x.d === d); if (e) setSlot(k, e.s); return !!e; },
+    // в меню и на главной показываем последнее начатое; игра при этом не открыта
+    last(k) { const l = onShelf(k), v = parse(getL(k)); if (l.length && !begun(k, v) && !(v && v.done && !v.counted)) setSlot(k, l[0].s); return parse(getL(k)); }
+  };
+  // полка изменилась на другом устройстве: обновляем то, что открыто, — только если изменилась эта же дата
+  function fromShelf(all) {
+    const k = SLOTS[all], v = parse(getL(k)), e = v && (parse(getL(all)) || {})[archTag(k, v)]; if (!e || (!e.s && over(v)) || (e.s && str(e.s) === str(v))) return;
+    const was = str(v); setSlot(k, e.s); window.dispatchEvent(new CustomEvent('pgsync-applied', { detail: { key: k, clock: !!e.s && noClock(was) === noClock(str(e.s)) } }));
+  }
   const mergeSet = (a, b) => { const l = (s) => { const v = parse(s); return Array.isArray(v) ? v : []; }; return JSON.stringify([...new Set(l(a).concat(l(b)))].sort((x, y) => (String(x) < String(y) ? -1 : 1))); };
   // До 2.23.3 слово дня и игра без ограничений лежали в одной записи fiveSave — делим её, сохраняя время правки, чтобы старая запись не вытеснила более новую
   const splitFive = (s) => { const o = parse(s); if (!isObj(o) || !('daily' in o || 'mode' in o)) return null; const daily = o.daily || null, mode = o.mode; delete o.daily; delete o.mode; return { mode, rest: JSON.stringify(o), daily: daily && JSON.stringify(daily) }; };
@@ -195,7 +230,7 @@
       if (ct > lt) return { apply: true, val: cv, t: ct };
       return { push: true, val: local };
     }
-    const merged = spec.m === 'set' ? mergeSet(local, cv) : spec.m === 'history' ? mergeHistory(local, cv, spec.limit, getL(k + 'Cleared')) : spec.m === 'ach' ? mergeAch(local, cv, baseOf(k, cloud)) : mergeStats(local, cv, baseOf(k, cloud), k);
+    const merged = spec.m === 'set' ? mergeSet(local, cv) : spec.m === 'arch' ? mergeArch(local, cv) : spec.m === 'history' ? mergeHistory(local, cv, spec.limit, getL(k + 'Cleared')) : spec.m === 'ach' ? mergeAch(local, cv, baseOf(k, cloud)) : mergeStats(local, cv, baseOf(k, cloud), k);
     // история: если в облаке лишь лишнее (давно очищенное), это не повод пересылать её всем заново
     const extra = spec.m === 'history' && merged !== cv && (() => { const have = new Set((parse(cv) || []).map(recId)); return !(parse(merged) || []).some((x) => !have.has(recId(x))); })();
     return { apply: merged !== local, val: merged, push: merged !== cv && !extra, tidy: extra, t: Math.max(ct, lt) };
@@ -204,6 +239,7 @@
     const prev = getL(k); applying = true; try { if (val == null) rawRem.call(ls, k); else rawSet.call(ls, k, val); } catch (e) {} applying = false;
     if (tagged(k)) { delete parked[k]; putTag(k, val == null ? { x: tagOf(k, prev) } : {}); }
     const m = getMeta(), was = m[k] || {}; m[k] = { t: t || Date.now(), c: Math.max(was.c || 0, t || 0) }; if (was.d) m[k].d = 1; putMeta(m);      // «не отправлено» здесь не снимаем: это решает сверка с облаком
+    if (SLOTS[k]) fromShelf(k);
     if (/Cleared$/.test(k)) { const h = k.slice(0, -7), l = getL(h), f = l && mergeHistory(l, null, 100, val); if (l && f !== l) { applyLocal(h, f, (m[h] || {}).t); const q = getMeta(); q[h].d = 1; putMeta(q); schedule(h); } }      // историю очистили на другом устройстве
     window.dispatchEvent(new CustomEvent('pgsync-applied', { detail: { key: k, clock: noClock(prev) === noClock(val) } }));
   }
@@ -268,7 +304,7 @@
   function take(k, tag) { const h = parked[k]; if (!h || tagOf(k, h.v) !== tag) return false; if (alive(h.v) && solvedOn(k, tag)) { delete parked[k]; return false; } applyLocal(k, h.v, h.t); return getL(k) != null; }
   // Данные из резервной копии: складываем с тем, что есть. Это уже засчитанное прошлое, поэтому при первом входе в аккаунт к облаку они не прибавляются второй раз
   function adopt(k, v) {
-    const l = getL(k), m = REG[k].m; if (m === 'set') return mergeSet(l, v); if (m === 'history') return mergeHistory(l, v, REG[k].limit, getL(k + 'Cleared'));
+    const l = getL(k), m = REG[k].m; if (m === 'set') return mergeSet(l, v); if (m === 'arch') return mergeArch(l, v); if (m === 'history') return mergeHistory(l, v, REG[k].limit, getL(k + 'Cleared'));
     if (!getL(UIDK) && !getBase()[k]) putBase(k, v); return m === 'ach' ? mergeAch(l, v, undefined) : mergeStats(l, v, undefined, k);
   }
   // Перед тем как подводить такой итог, спрашиваем облако (не дольше ms): вдруг игру уже продолжили на другом устройстве
@@ -280,8 +316,8 @@
 
   { const q = splitFive(getL('fiveSave')); if (q) { const m = getMeta(), t = (m.fiveSave || {}).t || 1; try { if (q.daily && getL('fiveDailySave') == null) { rawSet.call(ls, 'fiveDailySave', q.daily); m.fiveDailySave = { t }; } rawSet.call(ls, 'fiveSave', q.rest); m.fiveSave = { t }; if (q.mode && getL('fiveMode') == null) rawSet.call(ls, 'fiveMode', JSON.stringify(q.mode)); putMeta(m); } catch (e) {} } }
   // Любая запись в наши ключи localStorage в этой вкладке отправляется в облако
-  Storage.prototype.setItem = function (k, v) { const prev = this === ls && REG[k] ? getL(k) : undefined; rawSet.apply(this, arguments); if (this === ls && REG[k] && !applying && prev !== String(v)) onLocalChange(k, prev); };
-  Storage.prototype.removeItem = function (k) { const prev = this === ls && REG[k] ? getL(k) : null; rawRem.apply(this, arguments); if (this === ls && REG[k] && !applying && prev !== null) onLocalChange(k, prev); };
+  Storage.prototype.setItem = function (k, v) { const prev = this === ls && (REG[k] || SLOT.test(k)) ? getL(k) : undefined; if (this === ls && SLOT.test(k)) adoptSlot(k); rawSet.apply(this, arguments); if (this === ls && SLOT.test(k) && prev !== String(v)) onSlot(k, prev); if (this === ls && REG[k] && !applying && prev !== String(v)) onLocalChange(k, prev); };
+  Storage.prototype.removeItem = function (k) { const prev = this === ls && (REG[k] || SLOT.test(k)) ? getL(k) : null; rawRem.apply(this, arguments); if (this === ls && SLOT.test(k) && prev !== null) onSlot(k, prev); if (this === ls && REG[k] && !applying && prev !== null) onLocalChange(k, prev); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); window.addEventListener('pagehide', flush);
   window.addEventListener('online', () => { late = 0; clearTimeout(lateT); lateT = null; if (uid) setTimeout(() => syncNow(true), 1500); else retry(1500); });
 
@@ -304,10 +340,10 @@
     drop(); live = false;      // отложенные записи прежнего аккаунта в новый не попадут
     uid = user ? user.uid : null; setSt({ user: user ? { uid: user.uid, name: user.name } : null, status: user ? 'syncing' : 'off', error: '' });
     if (!user) return;
-    const prev = getL(UIDK);
+    Object.values(SLOTS).forEach(adoptSlot); const prev = getL(UIDK);
     if (prev && prev !== user.uid) {                                   // на этом устройстве вошёл другой человек: чужие данные не смешиваем
-      applying = true; Object.keys(REG).forEach((k) => { try { rawRem.call(ls, k); } catch (e) {} }); applying = false; putMeta({}); try { rawRem.call(ls, TAGK); rawRem.call(ls, BASEK); } catch (e) {}
-      Object.keys(REG).forEach((k) => window.dispatchEvent(new CustomEvent('pgsync-applied', { detail: { key: k } })));
+      applying = true; Object.keys(REG).concat(Object.values(SLOTS)).forEach((k) => { try { rawRem.call(ls, k); } catch (e) {} }); applying = false; putMeta({}); try { rawRem.call(ls, TAGK); rawRem.call(ls, BASEK); } catch (e) {}
+      Object.keys(REG).concat(Object.values(SLOTS)).forEach((k) => window.dispatchEvent(new CustomEvent('pgsync-applied', { detail: { key: k } })));
     }
     if (!prev) Object.keys(REG).forEach((k) => { if ((REG[k].m === 'stats' || REG[k].m === 'ach') && !getBase()[k]) putBase(k, '{}'); });      // первый вход на устройстве: сыгранное здесь до входа прибавляется к облаку
     try { rawSet.call(ls, UIDK, user.uid); } catch (e) {}
@@ -372,6 +408,6 @@
     const h = () => { if (!wrap.isConnected) { window.removeEventListener('pgsync-state', h); return; } paint(); }; window.addEventListener('pgsync-state', h); paint();
   }
 
-  window.PGSync = { get state() { return Object.assign({}, st); }, signIn, signOut: signOutNow, syncNow, mountRow, start, REG, follow, FOLLOW, byClock, fresh, take, adopt, five: { read: freeRun, put: putRun }, _merge: { history: mergeHistory, stats: mergeStats, ach: mergeAch, set: mergeSet }, _reconcile: reconcile };
+  window.PGSync = { get state() { return Object.assign({}, st); }, signIn, signOut: signOutNow, syncNow, mountRow, start, REG, follow, FOLLOW, byClock, fresh, take, adopt, arch, five: { read: freeRun, put: putRun }, _merge: { history: mergeHistory, stats: mergeStats, ach: mergeAch, set: mergeSet, arch: mergeArch }, _reconcile: reconcile };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 0)); else setTimeout(start, 0);
 })();

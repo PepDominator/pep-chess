@@ -18,10 +18,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=72e7b7b3c3"></script>
+<script src="../shared/pg-settings.js?v=15c57a6713"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=dc9f5e52d8"></script>
-<script src="../shared/pg-daily.js?v=53e136c8aa"></script>
+<script src="../shared/pg-sync.js?v=433c020080"></script>
+<script src="../shared/pg-daily.js?v=51ef9fea2f"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
@@ -145,7 +145,8 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/pg-theme.css?v=a553a3ac14">
-<script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+<script src="../shared/pg-art.js?v=693cc3d283" defer></script>
+<script src="../shared/pg-card.js?v=a022ec6fcf" defer></script>
 </head>
 <body>
 
@@ -1320,6 +1321,58 @@ const NG = (function () {
     ['st_127', 'Мышь и хлеб', 52, 27, 'AAAAAAAAAAB/gAB8AAAP/AAf8AAA08APg+AB+/YHwAeAf7/g+AAODgveG+AAYYAY4YfAAzAAB5gPADcAAN2AOANgAAnIgMA2AAAcwAwOYYAfjADH5gwB8MAP5mBgMAwA8GYCAwDAHAZgI7AMAYBmB/8AwBgGf/74DAGAZ//PAMAYBj/wAA4BgcD/gAB8GPgAGAAA8fwAP4AAA/4AA/AAAAcAD////////+973ve973A='],
     ['st_128', 'Полицейский и машина', 46, 29, 'AAAAAAAAAPgAAAAAH/wAAAAB+fwAAAAP9/AAAAA//8AAAABgBwAAAAH/+AAAAAP/4AAAAA2dgAAAAHCGAAAAAcIYAAQAAwhgABgADAOAB/wAMAwAP/gAYHAAhCAD/8AGEMAf34AQQQD93wPRhwf2/h+Afj/n/FwA6P/Z8XgHo+Jnx/A/n/n/jn+cf//+DwPB///4GAYP///////4Px+P8f////////w='],
     ['st_129', 'Врач и скорая', 52, 34, 'AAAAAAAAAAfgAAAAAAD/AAAAAAA//AAAAAAH/+AAAAAAeP4AAAAADwfgAAAAAGQOAAAAAAYA4AAAAABgLgAAAAAOEOAAAAAAYY4AAD/8BwDgAAf/4HGMAAP//gMAwAB//+A4HAAP//4H/+ABh+/g/FcAP37+HK04B/eD45uRwH9+/jPZDA/37+YnkOGAf/5kMQY4B//mQxBjgH/+xDEGOAQA7GM4M5xBzsJRAzvkPuwBADHn/zzAEAMGf/MP///wPgPg////AcAcD////////+B/h8H+B/////////8='],
+    ['se_01', 'Домик и ёлка', 37, 23, 'AAAAAAAAAABgABgAB4A/4AAkAz+AAzAZzgAwwMw8AYYGwPAOcDwDwPPDwA8GBjwAPGAZz7zjgc595xwOM+8xgBifeRgAZPgIwAMnwEYAGz4DMAD/+Dz//f//4P8P//8D8H///////////+A='],
+    ['se_02', 'Домик ночью', 26, 23, 'GEAAHAAABgAYE4H/AODP4DwznAeMw8HzYHgc8A8AeAHgPAA8jn3nA595wGfeYgn3kAJ8BACfAQBnwGM/+DwP//8D///////////8'],
+    ['se_03', 'Домик под облаком', 26, 36, 'AAAAAADwAAD/AAB/4AA//AAH/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAP+AAGfwABnOAAZh4AGwPAB4B4A8APAeAB4HPvOBz7zgM+8wBPvIAT4CAE+AgDPgMB/8Hgf//4H//+P////////'],
+    ['se_04', 'Два домика', 41, 23, 'AAAAAAAAAAABwAAYAAPwA/4AA/wDP4AD/wGc4AP/wMw8Af/wbA8B//g8A8H//jwA8f//vAA8///c+87///595yAAEz7zEAAIn3kIAARPgIQfgifAQh/hM+AxD/C/+DyH+F///mP8L///P//3/////////////g=='],
+    ['se_05', 'Избушка у горы', 41, 23, 'AAAAAAAAOAAAAAB+AABwAH+AAEQAf+AAQwB/+AB/wD/+Af/gP/8B//g//8N//j//8T//n//5D/////6D//QAAkA/+gABIA/9AACeA/6D8Ehg/0P8JAd+of4SAABQ/wkAACx/hIAAF//+f////////////////g=='],
+    ['se_06', 'Палатка под луной', 26, 21, 'AAAAAACAAABgAAA4AAAPAAAD8MAADuA//TAP/5wH8ecBvDng7w88O+PPjn/455/+AeP/gPj/8D4f/A/////H+P/////A'],
+    ['se_07', 'Палатка у горы', 41, 22, 'AAAAAAAAAAAA4AAAAACIAABAAIYAAGAA/4AAcAP/wAA8A//wAB+G//wAAOJ//wf/oh//w//hB//j+PCAf/G8OEAf+d4ePAf8748Qwf5z/8gO/Xn/5AAAvH/yAAB+P/0AAD8P/v////////////////w='],
+    ['se_08', 'Чёрный кот под луной', 27, 17, 'AAAAAADwAAgCBgOAI4D4BGAfHJwH7+OAf/x4B/+HgP/w+A/+BwD3wAAe8AAD3gAAasAH////////4A=='],
+    ['se_09', 'Чёрный кот у дома', 36, 22, 'AAAAAAAAAAYAAAAf8AAAAz+AAAAznAAAAzDwADw2B4EAQ8A8OAJ4AefALwAPfHLn3n/fzn3nf/xn3mP/wn3kP/wnwEH/wnwED3xnwGD3j/4PD3j///DVj///////////////'],
+    ['se_10', 'Кот и звезда', 21, 32, 'AOAABwAAfAAD4AH/8B//wP/+A//gD/4AP+AD/4Af/AD/4AMGAAAAAAHgBAEAcAQHwCA+OQP38A//gD/8Af/gB/8AHvgA94AHvAA1YH///8fj////'],
+    ['se_11', 'Пингвин и снежная гора', 41, 23, 'AAAAAAAAeAAAAAD/AABwAMDAAEQAyTAAQwBgGAB/wCPEAf/gEeYB//gcA4N//h4B4T//jgBxD//vADyD//cADkA//4AHoA//wAPeA/+wA2hg/xgBhAd+jgHCAABFgaEAACJ/kIAAEf/4f////////////////g=='],
+    ['se_12', 'Пингвин под звездой', 28, 38, 'ABwAAAHAAAA+AAAD4AAD/+AAf/8AB//wAD/+AAH/wAAP+AAB/8AAH/wAAf/AAAwYAAAAAAAAAAAAAPAAAD/AAAYGAADJMAAMAwAAjxAACPMAAcA4ADwDwAOAHAB4AeAHAA4A8ADwDwAPANgBsAGAGAAcA4ABYGgAE/yAAf/4/////////w=='],
+    ['se_13', 'Два гриба', 35, 24, 'AAAAAAA/AAAAH/gAAA8DwAAD4HwAAHgPgAAYAfgfggYfB8jB4/H8mDw+f/sHgM//YGAb//wAA3/////v/8B+Af/4D8Af/gH4AGYAf4AIQA/wAQgB/gBhAD/AB+H/////+D/D8H//////'],
+    ['se_14', 'Лошадь у хижины', 41, 24, 'AAAAAAAIAAABwB/AAAPwB/gCA/wH/AMD/wf/B4P/wH+Dwf/wP4GB//gf/4H//gf/4f//g//w///N//z///b//iAAEn//EAAJN/+IAATQG8QfggwM4h/hAwxhD/CABDCH+EACMGP8IAAQP//3//////+B4HgfD///////'],
+    ['se_15', 'Бизон и солнце', 30, 36, 'AQAAAAQAAAEpAAAA4AAAB8AAAD+AAAb+wAAD+AAAB8AAAA4AAAEBAAAAQAAAAQAAAAAAAAAAAAAAAAAAGYAAAD/AAAd/wAA5/+AA/+DgA/4AgAXwAwAXwAQA/wAQAfwAwAPwBwAD4RwAD/5wAD4ZwABw/wABwzgABQzgABwjAA//////////'],
+    ['se_16', 'Бизон у горы', 42, 22, 'AAAAAAAAAAAAOADMAAARAB/gAAhgO/4AB/wc//AP/wf/Bwf/4f8ARv/8L4AZP/+L4AKH//f4AKD//P4AaAf/H4A6AP/B8I7wH/B/86GD/B8M6A79A4f6AABA4ZyAABAoZyAABA4Rj/////////////////A='],
+    ['se_17', 'Курица у домика', 41, 23, 'AAAAAAAABwAAAAB/wADAAH/gH/AAP/AZ/AB+eAznADgOBmHgOAMDYHgMAMHgHhwAYeAHnmAR4AH7EAzn3n+ABnPvPsADGfeZ4ACE+8hwAEJ8BDgAMT4CHAAZnwGOAA3/weH/dv//8H/+f////////////////g=='],
+    ['se_18', 'Краб и якорь', 36, 21, 'AAAAAAA4cAAAB4eAAAD4fAAADwPADADADAHgCcRADAC//ADAb/+YPwN/+wf4P//gDAD//ADAf//7DDP//zjHB/+DjHD//BjGCf5AzMAYYAf4AIQAHg////////////A='],
+    ['se_19', 'Парусник и луна', 26, 38, 'AAGAAAHAAABgAAA4AAAOAAADwAAAeAAAHwAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAABAAAAYAAAGAAADQAAA1AAAUgAAFIAAARAAAkQAAJCAAH/wAAEAAD//8AP/+AAIQgH//+B///gf//4///+////////8A=='],
+    ['se_20', 'Парусник и облако', 26, 38, 'DwAAD/AAB/4AA//AAH/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAEAAABgAAAYAAANAAADUAABSAAAUgAABEAACRAAAkIAAf/AAAQAAP//wA//4AAhCAf//4H//+B///g///8////////8A=='],
+    ['se_21', 'Катер в море', 32, 20, 'AAAAQAAAAEAAAYSkAAOA4AB/wfAA/8P4AQxb+wIMw/gP/+Hwf//w4H//9AR///BAOc5wQEYxiAB///gAf//4AH//+AB///88//////////8='],
+    ['se_22', 'Катер и остров', 41, 22, 'AAAAAAAAAAA8PAAAAD8/AAAAP//AADAf/+AAOAP/gAP+AefgA/8A8vACGIB3OAIMwDPsB//wAeAf//wA8A///gB4B///ADwBznOAHwEYxiA44P//8GAMf//4QAM///3///////////////////////w='],
+    ['se_23', 'Остров под солнцем', 32, 22, 'AAAAAAPDwEAH5+BAD//0pA//8OAD/4HwA8/D+APL2/sDucP4Az7B8AA8AOAAPAQEADwAQAA8AEAAPgAAAOOAAAMAYAAEADAAP//8AD///zz//////////w=='],
+    ['se_24', 'Поезд в горах', 42, 22, 'AAAAAAAAAAAAOAAAAAARAAAAAAhgAB/4B/wAD/4P/wAAAYf/4AAAZv/8AQAZP/+AgA6H//B//6D//B//6Af/EAAKAP/NwALwH/MAAKGD/cA/6A79cD/6AABMH/6AABf//6AABf//7/////////////////A='],
+    ['se_25', 'Машина у дома', 41, 22, 'AAAAAAAAAAABgAAAAD/gAAAAM/gAAAAZzgABAAzDwADABsDwB/wDwDwH/wPADwIQg8ADwwhhz7zhBBDn3nejDjPvN+AfifeS4AdE+Al4B6J8BP4H8z4DOf5z/4PHgeH//+GAYP////////////////w='],
+    ['se_26', 'Мотоцикл под луной', 30, 17, 'AAAAAAgAAABgAAwDwADgD+DzABf/HAB//HAA/8HgP//zwfv374ZoeY4ZoeYAfnn4APADwA/////4H4/z/////A=='],
+    ['se_27', 'Скутер у дома', 41, 22, 'AAAAAAAAAAABgAAAAD/gAAAAM/gAAAAZzgA4AAzDwDwABsDwHAADwDwOfgPADwcAA8ADw5/xz7zhz/jn3nDngDPvMDC/CfeR6D/E+An73+J8BP3/8z4DJvv7/4PeAHn//+cAOP////////////////w='],
+    ['se_28', 'Самокат и дом', 41, 23, 'AAAAAAAAAAABgAPAAD/gAwAAM/gBgAAZzgDAAAzDwGAABsDwMAADwDwQAAPADwgAA8ADxAABz7zjAADn3nHAADPvMbAACfeQyAME+Aj2A8J8BP3/sz4Ddn/7/4P+AH3//+4AHP/////////+Pj8f48///////g=='],
+    ['se_29', 'Пикап под солнцем', 31, 32, 'AAAAAAAIAAAAEAAAAlIAAADgAAAD4AAAD+AAAN/YAAA/gAAAPgAAADgAAAICAAAAQAAAAIAAAAAAAAAD8AAAD/AAADxgAAB8wAAB+YAAB/P/4D/n/8DwB/8BgAAGA4AADAY4BxgM+B8wGzAzYD5/58APwPwABwDwf////w=='],
+    ['se_30', 'Замок и луна', 28, 23, 'AAAAAAIAAABgAYAHAHAA8AYA35jgAfgOAJ+Q8B37h4HfuHw//8HD//wAhQoQD///AP//8A///wD///AP8P8A/w/wD/D/AP8P8A/////////w'],
+    ['se_31', 'Замок и звезда', 26, 38, 'AABwAAAcAAAPgAAD4AAP/4AH//AB//wAP/4AB/8AAP+AAH/wAB/8AAf/AADBgAAAAAAAAAAEAAADAAAA4AAAeAABvzAAD8AAE/IADv3AA79wAf/+AH//gEKFCB///gf//4H//+B///gf4f4H+H+B/h/gf4f4////////8A=='],
+    ['se_32', 'Замок у ели', 37, 23, 'AAAAAAABAABgABgAB4AA4AAkAA8AAzAG/MAwwAfgAYYBPyAOcB37gPPA79wGBg//8GAYf/+DgchQoRwOf//5gBv//9gAf//+wAP///YAH/h/sAD/w/z//f4f4P8P8P8D8H///////////+A='],
+    ['se_33', 'Церковь и облако', 26, 36, 'AAAAADwAAD/AAB/4AA//AAH/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAYAAAEAAABgAAB+AAA/wAAf+AADnAAA5wAAP8AAD/AAB/4AB//gA/n8A/5/wPmZ8B5meAeZngH//4D///P////////'],
+    ['se_34', 'Церковь и ель', 37, 23, 'AAAAAAADAABgABgAB4AAgAAkAAYAAzAA/AAwwA/wAYYA/8AOcAOcAPPAHOAGBgD/AGAYB/gDgcB/4BwOD//BgBj+fxgAf/P+wAP5mfYAG8zPMADeZnj//P//wP8P//8D8H///////////+A='],
+    ['se_35', 'Мишка и звезда', 32, 27, 'AAAAAAHAAAABwAAAA+AAAAPgAAA//gAAf/92wH//X6A//n/gH/x/4A/4//Af/PDwH/zw8B/8cOAMGHngAAB/4AAB//gAA/D8AA/gfwAP4H8AD+B/AAew3gABEIgAARmIAACfkAAAcOD/////'],
+    ['se_36', 'Бургер и лимонад', 39, 28, 'AAAAAAAAAAAPAAAAABAAD/wAIAB//gBAAYSGB/ACAAR//AxAjGAwEAAIgCAnA5EAQH//4gCB3e7mAwB4Hg/+AH/4H/wPjx8/+B///n/wH//4/+AgABD/gEAAIf8A///D/gD//wf8H////////////5gAAAAMMAAAABhgAAAAMMAAAABhgAAAAMA='],
+    ['se_37', 'Арбуз и лимонад', 38, 28, 'AAAAAAAMAAAeAHAAAEADsAABAA3gAAQAb8AA/gG/gB//De8AMBg3/gCAIN/cAgCDf3gIAg3f8DAYN//g/+BPu8P/gb7/D/4Hf/s/+Az/3P/gHPzh/wA4Dwf8AH/wH/AAPwB/w////////////8wAAAAMMAAAADDAAAAAwwAAAAMMAAAADA=='],
+    ['se_38', 'Кубок и звезда', 22, 38, 'AA4AADgAAfAAB8AB//AP/+A//4B//AD/4AH/AA/+AD/4AP/gAYMAAAAAAAAA/8ADAwA8DwHwNgfAyB8DYBwOADAwAGGAAPwAAMAAAwAAHgAA/AAf/gD/+APB4A+HwD//AP/8////e97w'],
+    ['se_39', 'Шляпа и звезда', 21, 32, 'AAAAHAAA4AAPgAB8AD/+A//4H//Af/wB/8AH/AB/8AP/gB/8AGDAAAAAA/4AH/AA/4AH/AA/4AH/AA/4AP/gD/+A7+4HAHA8B4D/+AP/g///+973'],
+    ['se_40', 'Ниндзя под луной', 26, 24, 'AAAAAAB+AAA/wAwP+A4H/gMhgYHMYGBxmBgeJ/4Dzf+A+b/ADv/4AB5nAAeZ4AHweAD8PwA/n8AP8/AD/HwA/58AP//////8fh//////'],
+    ['se_41', 'Ниндзя и звёзды', 19, 24, 'AAACPwgP8AH/AH/lDAwxgYMwMif+Bv/Ab/Af/wHmcDzPB8Hh+H4/n8f5+P8fH/Pj//3///x/n///'],
+    ['se_42', 'Пешка и кубок', 26, 23, 'AAAAAAH/gABgYAB4HgA+BsAPgZHD4Gz4OBw+BgYHAMMD4B+A+AGAHABgBwA8AcAfgPg//H8f/x/Hg8fx8Pv+f/7/n/+////973vc'],
+    ['se_43', 'Чемодан и зонт', 31, 18, 'AAAAAAAABwAOAD+AIgH/x//H/9AAT/+gAL//wAF//4OCmTP4/AICEQgEBBwQCAgAIBAQAEAgIACDQH//A4D/////73ve/A=='],
+    ['se_44', 'Дождь начинается', 21, 33, 'APAAL+AH/wD//A//4H//A//4D/+Af/gBkwANmADdgATIAAAAAAAAAAAAA4AAfwAP/gD/+Af/wH//A//4EyZAAQAACAAAQAACAAAQAAaAABwAH//////4'],
+    ['se_45', 'В поход', 38, 23, 'AAAAAAAPAAAAAGYAAcAB+AAIgBgYAEMAn5AD/gXDoH/4Fw6D//D//zf/4//8n//P//Q//74H0H/+9+9AP/u/3QB/7f/3gP+3/tDB/v/7QHfrf/0AAC3/9AAAv//QAAJ//n//+////////////8A='],
+    ['se_46', 'Рюкзак и компас', 37, 23, 'AAAAAAAeAAABgZgAfxIPwA//0YGA8D8T8g4A8XDo4IOLh0YkDP//ceA3//sPwb//2D4N8D7P/m9+9gfDd/uwXht//MC52/9mBAz/+zgg5v/44A43/8PB4f/+D/4H/+APwH//////e973veA='],
+    ['se_47', 'Гора и луна', 30, 23, 'AAAAAAA4AAABEAAACGAAAH/AMA//A4B//gwG//xwE//5wIf/94IP/88IB/8+IA/8OPAf8AIYP8AIDv0AIAAEAIAAEAIAAEAP//8A/////4HweD/////A'],
+    ['se_48', 'Гора под облаком', 30, 37, 'AAAAAAB4AAAH+AAAP/AAAf/gAAP/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAAAEQAAAIYAAAf8AAD/8AAH/+AAb//AAT//gAh//wAg//wAgH/wAgD/wA8B/wAhg/wAgO/QAgAAQAgAAQAgAAQA///wA//////////A=='],
+    ['se_49', 'Щит и мечи', 38, 23, 'AAAAAAA/4AAAAfjDwAPHwQ2AG38HOwDf/Ab2Bv/wCew3v8Aj2bz/AIe94/wCD28P8AgfeD/AYDvAfwEA3wH8BB73h/Awd+4PwID/8D8GA+fAfDAfn4DxgeAHgewHAA4D4AwAM//////+973ve8A='],
+    ['se_50', 'Цветок под солнцем', 32, 36, 'AAABAAAAAQAAABKQAAADgAAAB8AAAA/gAABv7AAAD+AAAAfAAAADgAAAEBAAAAEAAAABAAAAAAAAAAAAAAA8AAAAfgAAAP8AAAD/AAAG/2AAH//4AB/n+AA///wAPyT8AD/D/AAfw/gAD8PwAAeZ4AAH/+AAD//wAA//8AAH/+AAB+fgAAHDgP//////////'],
+    ['se_51', 'Лама и гора', 40, 23, 'AAAAAAAcAAAAAB4AAAOAGgAABEB7AAAIYMcAAB/wxQAA//D5gAH/+HGABv/8MP/E//4wA8h//zAAyD//MADIB/8QAMgD/xgAzwH/DPxoYP8N/igO/Q3vKAABDe+oAAENbegAAQcB7////////////////w=='],
+    ['se_52', 'Парусник и звезда', 30, 24, 'A4AAAA4AAAB8AgAB8AgAf/wwA//4wA//5oAf/xqAP/ikAH/CkAP/giAP/kiAP/khAGDP/gAAAgAAB//+AAf/8AABCEAD///AD///AD///PP/////////////'],
   ];
   const b64 = (s) => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', out = []; let buf = 0, bits = 0; for (const ch of s) { if (ch === '=') break; buf = (buf << 6) | A.indexOf(ch); bits += 6; if (bits >= 8) { bits -= 8; out.push((buf >> bits) & 255); } } return out; };
   const PICS = SCENE_PICS.map(([id, name, W, H, data]) => { const bytes = b64(data), g = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) g[i] = (bytes[i >> 3] >> (7 - (i & 7))) & 1; return { id, name, W, H, g }; });
@@ -2446,6 +2499,7 @@ const NG = (function () {
       if (list && list.length) {
         const fresh = list.filter((q) => !seen.has(q.id)); if (fresh.length) list = fresh; else if (!pack && o.cat !== 'Сюжетные' && !o.pic && rnd0() < 0.7) list = [];
         for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd0() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+        if (o.cat === 'Сюжетные' && lvP && lvP <= 3) list.sort((a, b) => b.id.startsWith('se_') - a.id.startsWith('se_'));      // на лёгких уровнях сначала небольшие сюжеты
         let bestP = null;
         for (let t = 0; t < (lvP ? 6 : 1) && t < list.length; t++) {
           const P = list[t].data ? iconGrid(list[t]) : list[t], b = build(P.g, P.H, P.W); if (!b) continue;
@@ -2514,7 +2568,7 @@ if (typeof module !== 'undefined') module.exports = NG;
 const $ = (id) => document.getElementById(id);
 const NGSRC = $('ng-engine').textContent;
 const NG = new Function(NGSRC + '\nreturn NG;')();
-const BUILD = '2.36.0 · 29 декабря 2026';
+const BUILD = '2.37.0 · 29 декабря 2026';
 const CAT = { small: 'Малые (до 10)', medium: 'Средние (11–25)', large: 'Большие (26–50)', huge: 'Огромные (51–100)' };
 const catOf = (R, C) => { const m = Math.max(R, C); return m <= 10 ? 'small' : m <= 25 ? 'medium' : m <= 50 ? 'large' : 'huge'; };
 const LS = { save: 'nonogramSave', daily: 'nonogramDailySave', arch: 'nonogramArchSave', stats: 'nonogramStats', prefs: 'nonogramPrefs' };
@@ -2760,7 +2814,7 @@ function win() {
   $('w-again').onclick = () => PGFresh('nonogram', () => { ov.remove(); startNew(S.daily ? currentOpts() : { rows: S.R, cols: S.C, cat: catFilter(), mode: modeFilter(), level: S.level || prefs.level }); }); $('w-menu').onclick = () => { ov.remove(); showMenu(); };
   if (window.PGA) PGA.event('nonogram', { rows: S.R, cols: S.C, time: t, hints: S.hints, daily: S.daily && !S.arch, streak: stats.daily.streak, level: S.level || 0, name: String(S.name || '').split(' · ')[0], cat: S.cat || '' });
   if (first && window.PGRec) PGRec.winLine(document.getElementById('pgr-win'), 'jd_' + S.dateKey, { time: t, hints: S.hints });
-  if (S.daily && !S.arch && window.PGShare) PGShare.attach(document.getElementById('pgr-win'), { icon: '🧩', title: 'Картинка дня', date: S.dateKey, time: t, hints: S.hints, streak: (() => { try { return stats.daily.streak || 0; } catch (e) { return 0; } })(), path: 'nonogram/' });
+  if (window.PGShare) { const cl = NG.lineClues(S.sol, S.R, S.C), R = S.R, C = S.C; PGShare.attach(document.getElementById('pgr-win') || document.querySelector('#win-ov .sub'), Object.assign({ icon: '🧩', time: t, hints: S.hints, path: 'nonogram/', pic: { kind: 'picture', R, C, rows: cl.rows, cols: cl.cols, sol: S.sol.slice(), hide: !!S.daily } }, S.daily ? { title: 'Картинка дня', date: S.dateKey, streak: S.arch ? 0 : stats.daily.streak || 0 } : { title: 'Японский кроссворд', sub: `${String(S.name || '').split(' · ')[0]}, ${C} × ${R}` })); }
 }
 
 /* ---------- таймер и пауза ---------- */

@@ -233,7 +233,7 @@
   const fmt = (ms) => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   function text(d) {
     const dt = d.date ? new Date(d.date + 'T12:00:00') : new Date(), day = dt.getDate() + ' ' + months[dt.getMonth()];
-    const lines = [`${d.icon || '🧩'} ${d.title} · ${day}`, `⏱ ${fmt(d.time)}${d.hints ? ` · подсказок: ${d.hints}` : ' · без подсказок'}${d.extra ? ' · ' + d.extra : ''}`];
+    if (d.text) return d.text + '\n' + SITE + (d.path || ''); const lines = [`${d.icon || '🧩'} ${d.title} · ${d.date === undefined && d.sub ? d.sub : day}`, `⏱ ${fmt(d.time)}${d.hints ? ` · подсказок: ${d.hints}` : ' · без подсказок'}${d.extra ? ' · ' + d.extra : ''}`];
     if (d.streak > 1) lines.push(`🔥 серия ${d.streak} ${d.streak % 10 === 1 && d.streak % 100 !== 11 ? 'день' : d.streak % 10 >= 2 && d.streak % 10 <= 4 && (d.streak % 100 < 10 || d.streak % 100 >= 20) ? 'дня' : 'дней'} подряд`);
     lines.push(SITE + (d.path || ''));
     return lines.join('\n');
@@ -245,13 +245,19 @@
     try { await Promise.race([navigator.clipboard.writeText(t), new Promise((_, no) => setTimeout(() => no(new Error('time')), 1500))]); return true; } catch (e) {}
     const ta = document.createElement('textarea'), was = document.activeElement; ta.value = t; ta.readOnly = true; ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0;'; (document.querySelector('.pgs-sheet') || document.body).appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); if (was && was.focus) was.focus({ preventScroll: true }); return ok;
   }
-  function sheet(t, title) {
+  function sheet(t, title, d) {      // d — открытка: тогда главное в окне картинка, а текст — запасной вариант
     const old = document.querySelector('.pgs-sheet'); if (old) old.remove(); const back = document.activeElement, m = t.match(/https?:\/\/\S+\s*$/), url = m ? m[0].trim() : SITE, body = m ? t.slice(0, m.index).trim() : t, E = encodeURIComponent;
     const o = document.createElement('div'); o.className = 'pgs-sheet'; o.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="pgs-sh-t"><h3 id="pgs-sh-t"></h3><p role="status"></p><pre></pre><div class="r"><a target="_blank" rel="noopener" href="https://t.me/share/url?url=${E(url)}&text=${E(body)}">Telegram</a><a target="_blank" rel="noopener" href="https://wa.me/?text=${E(t)}">WhatsApp</a><a href="viber://forward?text=${E(t)}">Viber</a></div><button type="button" class="m">Скопировать</button><button type="button" class="x">Закрыть</button></div>`;
     o.querySelector('h3').textContent = title || 'Поделиться результатом'; o.querySelector('pre').textContent = t; document.body.appendChild(o);
     const say = o.querySelector('p'), btn = o.querySelector('.m'), close = () => { o.remove(); window.removeEventListener('keydown', esc, true); if (back && back.focus && document.contains(back)) back.focus({ preventScroll: true }); };
     const esc = (e) => { if (!document.contains(o)) return window.removeEventListener('keydown', esc, true); if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
       if (e.key === 'Tab') { const f = [...o.querySelectorAll('a,button')], i = f.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); return; } e.stopImmediatePropagation(); };      // игра под окном нажатий не получает
+    if (d) {
+      const u = URL.createObjectURL(d.blob), im = new Image(), pre = o.querySelector('pre'), two = document.createElement('div'), mac = /Mac/.test(navigator.platform || ''); im.src = u; im.alt = 'Картинка с результатом'; im.className = 'pic'; pre.replaceWith(im); two.className = 'r'; two.innerHTML = '<button type="button" data-s>Сохранить файл</button><button type="button" data-t>Скопировать текст</button>'; btn.after(two); o.querySelector('div > .r').before(btn, two); o.querySelector('.r a').parentElement.insertAdjacentHTML('beforebegin', '<small>Или отправить текстом со ссылкой:</small>'); btn.textContent = 'Скопировать картинку';
+      const hint = PHONE() ? 'Картинка скопирована. Вставьте её в сообщение.' : `Картинка скопирована. Откройте чат и нажмите ${mac ? '⌘' : 'Ctrl'} + V.`, go = async () => { const ok = await copyImage(d); say.textContent = ok ? hint : 'Скопировать картинку не получилось. Сохраните её файлом и отправьте в чат.'; btn.textContent = ok ? 'Картинка скопирована ✓' : 'Скопировать картинку'; if (ok) setTimeout(() => { btn.textContent = 'Скопировать ещё раз'; }, 1800); };
+      two.querySelector('[data-s]').onclick = () => { save(d); say.textContent = 'Файл сохранён в загрузки. Прикрепите его к сообщению.'; }; two.querySelector('[data-t]').onclick = async () => { say.textContent = await copy(t) ? 'Текст со ссылкой скопирован.' : 'Скопировать текст не получилось.'; };
+      window.addEventListener('keydown', esc, true); o.onclick = (e) => { if (e.target === o) close(); }; btn.onclick = go; o.querySelector('.x').onclick = () => { close(); URL.revokeObjectURL(u); }; btn.focus({ preventScroll: true }); go(); return;
+    }
     const run = async () => { const ok = await copy(t); say.textContent = ok ? 'Текст скопирован. Вставьте его в сообщение или выберите приложение:' : 'Выделите текст и скопируйте его или выберите приложение:'; btn.textContent = ok ? 'Скопировано ✓' : 'Скопировать'; if (ok) setTimeout(() => { btn.textContent = 'Скопировать ещё раз'; }, 1800); };
     window.addEventListener('keydown', esc, true); o.onclick = (e) => { if (e.target === o) close(); }; btn.onclick = run; o.querySelector('.x').onclick = close; btn.focus({ preventScroll: true }); run();
   }
@@ -259,12 +265,27 @@
     if (!PHONE()) return sheet(t, title); const at = Date.now();
     try { await navigator.share({ text: t }); } catch (e) { if (!(e && e.name === 'AbortError' && Date.now() - at > 700)) sheet(t, title); }      // отказ «мгновенно» — меню не открылось, показываем своё окно
   }
-  const share = (d) => send(text(d));
+  // ---- открытка: картинка с результатом (рисует pg-card.js) ----
+  const dayName = (k) => { const [y, m, d] = k.split('-').map(Number); return d + ' ' + months[m - 1] + ' ' + y; };
+  function card(d) {      // рисуем заранее, при показе итога: по нажатию картинка уже готова
+    if (!d.pic || !window.PGCard) return Promise.reject(new Error('нет рисунка')); if (d.made) return d.made; const pl = window.PGPl || ((n, a, b, c) => c);
+    const facts = d.facts || [[fmt(d.time), 'время'], d.hints ? [d.hints, pl(d.hints, 'подсказка', 'подсказки', 'подсказок')] : ['0', 'подсказок']].concat(d.streak > 1 ? [[d.streak, pl(d.streak, 'день подряд', 'дня подряд', 'дней подряд')]] : []);
+    d.made = window.PGCard.make({ game: d.path.split('/')[0], title: d.title, sub: d.sub || (d.date ? dayName(d.date) : ''), facts, pic: d.pic }); d.made.then((b) => { d.blob = b; }).catch(() => {}); return d.made;
+  }
+  const fileOf = (d) => new File([d.blob], 'pep-games-' + d.path.split('/')[0] + '.png', { type: 'image/png' });
+  async function copyImage(d) { try { if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) return false; await Promise.race([navigator.clipboard.write([new ClipboardItem({ 'image/png': d.blob })]), new Promise((_, no) => setTimeout(() => no(new Error('time')), 2500))]); return true; } catch (e) { return false; } }
+  function save(d) { const u = URL.createObjectURL(d.blob), a = document.createElement('a'); a.href = u; a.download = 'pep-games-' + d.path.split('/')[0] + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+  async function share(d) {
+    try { await Promise.race([card(d), new Promise((_, no) => setTimeout(() => no(new Error('time')), 6000))]); } catch (e) { return send(text(d)); }
+    const t = text(d); if (PHONE()) { const at = Date.now(), files = [fileOf(d)], q = { files, text: (d.short || t.split('\n')[0]) + '\n' + SITE + (d.path || '') };
+      if (navigator.canShare && navigator.canShare(q)) try { return await navigator.share(q); } catch (e) { if (e && e.name === 'AbortError' && Date.now() - at > 700) return; } else return send(t); }
+    sheet(t, null, d);
+  }
   // кнопка под строкой рекордов в окне победы
   function attach(host, d) {
     if (!host) return; let b = host.parentNode.querySelector('.pgs-share'); if (b) b.remove();
-    b = document.createElement('button'); b.type = 'button'; b.className = 'pgs-share'; b.textContent = '📤 Поделиться результатом'; b.onclick = () => share(d);
-    host.parentNode.insertBefore(b, host.nextSibling);
+    b = document.createElement('button'); b.type = 'button'; b.className = 'pgs-share'; b.textContent = '📤 Поделиться результатом'; b.onclick = () => share(d); setTimeout(() => card(d).catch(() => {}), 60);
+    host.parentNode.insertBefore(b, host.nextSibling); return b;
   }
   // ---- сезонное оформление на главной: зимой снежинки, весной лепестки, осенью листья ----
   function season() {
@@ -278,7 +299,7 @@
     document.body.appendChild(box);
   }
   const css = '.pgs-share { display:block; margin:10px auto 0; border:1px solid var(--k-line,var(--k-line)); background:var(--k-panel,var(--k-panel)); color:var(--k-tx,var(--k-tx)); padding:10px 16px; font:700 14px "Noto Sans",system-ui,sans-serif; cursor:pointer; } .pgs-share:hover { background:var(--k-hover,var(--k-hover)); }'
-    + ' .pgs-sheet { position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.5); } .pgs-sheet > div { box-sizing:border-box; width:100%; max-width:400px; max-height:100%; overflow-y:auto; padding:20px; border:1px solid var(--k-line); border-radius:14px; background:var(--k-panel); color:var(--k-tx); font:400 14.5px/1.45 Geologica,"Noto Sans",system-ui,sans-serif; } .pgs-sheet h3 { margin:0 0 6px; font-size:20px; } .pgs-sheet p { margin:0 0 12px; min-height:42px; } .pgs-sheet pre { margin:0 0 12px; padding:12px; max-height:210px; overflow:auto; border:1px solid var(--k-line); border-radius:10px; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; } .pgs-sheet .r { display:flex; gap:8px; } .pgs-sheet :is(a,button) { box-sizing:border-box; display:block; flex:1; width:100%; min-height:44px; margin:0 0 8px; padding:11px 6px; border:1px solid var(--k-line); border-radius:10px; background:var(--k-panel); color:var(--k-tx); font:600 14px Geologica,"Noto Sans",system-ui,sans-serif; text-align:center; text-decoration:none; cursor:pointer; } .pgs-sheet button.m { background:var(--k-tx); color:var(--k-panel); } .pgs-sheet button.x { margin:0; } .pgs-sheet :is(a,button):hover { filter:brightness(1.08); }'
+    + ' .pgs-sheet { position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.5); } .pgs-sheet > div { box-sizing:border-box; width:100%; max-width:400px; max-height:100%; overflow-y:auto; padding:20px; border:1px solid var(--k-line); border-radius:14px; background:var(--k-panel); color:var(--k-tx); font:400 14.5px/1.45 Geologica,"Noto Sans",system-ui,sans-serif; } .pgs-sheet h3 { margin:0 0 6px; font-size:20px; } .pgs-sheet p { margin:0 0 12px; min-height:42px; } .pgs-sheet pre { margin:0 0 12px; padding:12px; max-height:210px; overflow:auto; border:1px solid var(--k-line); border-radius:10px; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; } .pgs-sheet .pic { display:block; width:auto; max-width:100%; height:min(46vh,430px); margin:0 auto 14px; border-radius:12px; } .pgs-sheet small { display:block; margin:6px 0 8px; font-size:13.5px; } .pgs-sheet .r { display:flex; gap:8px; } .pgs-sheet :is(a,button) { box-sizing:border-box; display:block; flex:1; width:100%; min-height:44px; margin:0 0 8px; padding:11px 6px; border:1px solid var(--k-line); border-radius:10px; background:var(--k-panel); color:var(--k-tx); font:600 14px Geologica,"Noto Sans",system-ui,sans-serif; text-align:center; text-decoration:none; cursor:pointer; } .pgs-sheet button.m { background:var(--k-tx); color:var(--k-panel); } .pgs-sheet button.x { margin:0; } .pgs-sheet :is(a,button):hover { filter:brightness(1.08); }'
     + ' .pgs-season { position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; } .pgs-season i { position:absolute; top:-40px; font-style:normal; animation:pgsFall linear infinite; } .pgs-season.snow i { color:#fff; text-shadow:0 0 1px #5E9DBF, 0 0 3px #8FC3DD; } @keyframes pgsFall { 0% { transform:translate(0,-40px) rotate(0deg); } 50% { transform:translate(30px,50vh) rotate(160deg); } 100% { transform:translate(-10px,105vh) rotate(320deg); } }';
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
   // Новый год: 15 декабря — 14 января. Гирлянда и ёлка — в отдельном файле, в остальное время он не загружается
@@ -287,7 +308,7 @@
   const seasonAll = () => { season(); newYear(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', seasonAll); else seasonAll();
   let seasonOn = window.PGS.get().seasonal !== false; window.addEventListener('pgs-change', () => { const v = window.PGS.get().seasonal !== false; if (v !== seasonOn) { seasonOn = v; season(); } });      // переключатель действует сразу
-  window.PGShare = { text, share, send, copy, attach };
+  window.PGShare = { text, share, send, copy, attach, card, dayName };
 })();
 
 // ============ App Check: Firebase принимает запросы только с нашего сайта (защита квоты от чужих скриптов) ============
@@ -348,7 +369,7 @@ window.pgInitAppCheck = function (app) {
   // Ссылка «Продолжить» с главной: ?continue=ключ сохранения — сразу открываем эту игру теми же кнопками, что и в меню
   (() => {
     const m = /[?&]continue=(\w+)/.exec(location.search); if (!m) return; const k = m[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    const ids = /VarSave$/.test(k) ? ['var-btn'] : /ArchSave$/.test(k) ? ['old-arch-btn'] : /WeekSave$/.test(k) ? ['old-week-btn', 'week-btn'] : k === 'fiveDailySave' ? ['m-daily'] : k === 'fiveSave' ? ['m-free'] : /DailySave$/.test(k) ? ['old-daily-btn', 'daily-btn'] : ['resume-btn'], shown = (e) => e && !e.disabled && e.getClientRects().length > 0; let n = 0;
+    const ids = /VarSave$/.test(k) ? ['var-btn'] : /ArchWeekSave$/.test(k) ? ['old-archw-btn'] : k === 'fiveArchSave' ? ['m-arch'] : /ArchSave$/.test(k) ? ['old-arch-btn'] : /WeekSave$/.test(k) ? ['old-week-btn', 'week-btn'] : k === 'fiveDailySave' ? ['m-daily'] : k === 'fiveSave' ? ['m-free'] : /DailySave$/.test(k) ? ['old-daily-btn', 'daily-btn'] : ['resume-btn'], shown = (e) => e && !e.disabled && e.getClientRects().length > 0; let n = 0;
     const go = () => { if (localStorage.getItem(k) === null) return; const b = ids.map((i) => document.getElementById(i)).find(shown); if (b && b.onclick !== null || (b && b.getAttribute('onclick'))) { b.click(); return; } if (n++ < 60) setTimeout(go, 100); }; const run = () => setTimeout(go, 60); if (document.readyState === 'complete') run(); else window.addEventListener('load', run);
   })();
   // выбор из двух равных вариантов: закрыть, не ответив, нельзя

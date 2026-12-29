@@ -29,4 +29,14 @@ module.exports = async ({ b, url, report }) => {
 
   // случайные истории: несколько устройств, задержки, обрывы связи, потерянные ответы. Итог обязан совпасть с настоящим числом побед
   const { run, CASES } = require('./sync-sim'); for (const [name, o, count] of CASES) { let bad = null, n = 0; for (let s = 1; s <= count; s++) { const r = await run(s * 7919, o); if (!r.ok) { n++; bad = bad || { s, v: r.v, total: r.total }; } } report(!n, `${count} случайных историй (${name}): счёт сходится`, bad); }
+
+  // архив: у каждой даты своё сохранение. На компьютере начато 25-е, на телефоне закончили 26-е — 25-е остаётся
+  { const A = await device(), B = await device(), T = { five: (d) => ({ date: d, answer: 'ветер', guesses: ['касса'], done: false }), klondike: (d) => ({ dateKey: d, mv: ['d'] }), spider: (d) => ({ dateKey: d, mv: ['d'] }) }, K = ['sudoku', 'crossword', 'nonogram', 'code', 'words', 'klondike', 'spider', 'five'], mk = (g, d) => (T[g] || ((x) => ({ dateKey: x, time: 99999, val: [1] })))(d), bad = [];
+    for (const g of K) { await A.set(g + 'ArchSave', mk(g, '2026-12-25')); await B.set(g + 'ArchSave', mk(g, '2026-12-26')); } await wait(3000);
+    const days = (D, g) => D.p.evaluate((k) => PGSync.arch.days(k).sort().join(), g + 'ArchSave');
+    for (const g of K) if (await days(A, g) !== '2026-12-25,2026-12-26' || await days(B, g) !== '2026-12-25,2026-12-26') bad.push(g + ' обе даты: ' + await days(A, g) + ' / ' + await days(B, g));
+    A.on = false; for (const g of K) { await A.set(g + 'ArchSave', mk(g, '2026-12-25')); await B.set(g + 'ArchSave', null); } await wait(2500); await A.back(); await wait(1500);
+    for (const g of K) { const s = await A.get(g + 'ArchSave'); if (await days(A, g) !== '2026-12-25' || await days(B, g) !== '2026-12-25' || !s || (s.dateKey || s.date) !== '2026-12-25') bad.push(g + ': ' + await days(A, g) + ' / ' + await days(B, g)); }
+    report(!bad.length, 'архив: законченная на одном устройстве дата не трогает начатую на другом (все восемь игр)', bad);
+    for (const g of K) await A.set(g + 'ArchSave', null); await wait(2500); const left = []; for (const g of K) if (await days(B, g)) left.push(g); report(!left.length, 'архив: законченная дата убирается и на втором устройстве', left); await clean(); }
 };

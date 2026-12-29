@@ -77,6 +77,6 @@
     }
   };
   const paint = () => document.querySelectorAll('[data-art]').forEach((el) => { if (!el.firstChild && ART[el.dataset.art]) el.innerHTML = ART[el.dataset.art](); });
-  window.PGArt = { get: (k) => (ART[k] ? ART[k]() : ''), paint };
+  window.PGArt = { get: (k) => (ART[k] ? ART[k]() : ''), paint, PIECES };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint); else paint();
 })();

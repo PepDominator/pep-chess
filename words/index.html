@@ -18,10 +18,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=72e7b7b3c3"></script>
+<script src="../shared/pg-settings.js?v=15c57a6713"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=dc9f5e52d8"></script>
-<script src="../shared/pg-daily.js?v=53e136c8aa"></script>
+<script src="../shared/pg-sync.js?v=433c020080"></script>
+<script src="../shared/pg-daily.js?v=51ef9fea2f"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
@@ -312,7 +312,8 @@ table.stats td { border-bottom-color:var(--border); }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/pg-theme.css?v=a553a3ac14">
-<script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+<script src="../shared/pg-art.js?v=693cc3d283" defer></script>
+<script src="../shared/pg-card.js?v=a022ec6fcf" defer></script>
 <style>/* невысокое или узкое окно: все кнопки партии помещаются */
 @media (min-width:641px) and (max-width:860px) { .side { width:clamp(230px, 36vw, 290px); } .play { gap:12px; } }
 @media (pointer:fine) and (max-height:700px) { .topbar { margin-bottom:6px; } .play { gap:8px; } .panel { padding:8px 12px; } #wlist { overflow-y:auto; } }
@@ -375,7 +376,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.36.0 · 29 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.37.0 · 29 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', arch: 'wordsArchSave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -558,7 +559,7 @@ table.stats td { border-bottom-color:var(--border); }
     const me = S; setTimeout(() => {
       if (S !== me) return;      // уже вышли в меню или начали новую игру
       $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'fw_' + S.dateKey, { time: S.time * 1000, hints: S.hints });
-      const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (S.daily && !S.arch && !S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), { icon: '🔍', title: 'Филворд дня', date: S.dateKey, time: S.time * 1000, hints: S.hints, streak: stats.daily.streak, path: 'words/' });
+      const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (!S.gaveUp && window.PGShare) { const p = S.p, own = S.daily ? null : p.grid.map(() => -1); if (own) p.words.forEach((w, i) => w.cells.forEach((c) => { own[c] = i; })); PGShare.attach($('pgr-win'), Object.assign({ icon: '🔍', time: S.time * 1000, hints: S.hints, path: 'words/', pic: { kind: 'letters', R: p.R, C: p.C, grid: p.grid.slice(), own } }, S.daily ? { title: 'Филворд дня', date: S.dateKey, streak: S.arch ? 0 : stats.daily.streak } : { title: MODES[S.mode].name, sub: LV(S.mode, p.level, p.custom).name + (p.theme === 'Всё' ? '' : ', ' + p.theme) + ', слов: ' + p.words.length })); }
       $('win').classList.remove('hidden'); $('w-brand').textContent = S.mode === 'fil' ? 'Филворд решён' : 'Слова найдены'; $('w-time').textContent = S.gaveUp ? 'Слова открыты' : fmt(S.time);
       $('w-lines').innerHTML = (S.mode === 'line' ? `Тайное слово: <b>${S.p.secret.w}</b>${S.secretGuessed ? ' — вы его разгадали!' : ''}<br>` : '') + `Слов: ${S.p.words.length} · подсказок: ${S.hints}${S.def ? ' · по определениям' : !S.list && !S.gaveUp ? ' · без списка слов' : ''}${!S.gaveUp && st.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`;
     }, 900);

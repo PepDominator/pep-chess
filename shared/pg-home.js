@@ -33,7 +33,8 @@
     } catch (e) {} return 'Не закончено';
   }
   function unfinished() {
-    const out = [], meta = J('pgSyncMeta') || {}, when = (k, t) => (meta[k] || {}).t || t || 0, dirty = (g, s) => { try { return !!s && !s.done && window.PGDirty(g, s); } catch (e) { return false; } }, add = (g, k, title, sub, t) => out.push({ g, k, title, sub, t: when(k, t) });
+    const out = [], meta = J('pgSyncMeta') || {}, AR = window.PGSync && window.PGSync.arch, when = (k, t) => (AR && /Arch/.test(k) ? AR.when(k) : (meta[k] || {}).t) || t || 0, dirty = (g, s) => { try { return !!s && !s.done && window.PGDirty(g, s); } catch (e) { return false; } }, add = (g, k, title, sub, t) => out.push({ g, k, title, sub, t: when(k, t) });
+    if (AR) for (const k of ['sudoku', 'crossword', 'nonogram', 'words', 'code', 'klondike', 'spider', 'five'].map((g) => g + 'ArchSave').concat('crosswordArchWeekSave', 'codeArchWeekSave')) AR.last(k);
     for (const [g, k, moves] of [['chess', 'chessCurrent', 'san'], ['draughts', 'draughtsCurrent', 'hub']]) {
       const on = J(g === 'chess' ? 'pgActiveChess' : 'pgActiveDraughts'); if (on && on.id && Date.now() - on.t < 432e5) out.push({ g, k: '', title: NAME[g] + ' по сети', sub: 'Партия ещё идёт', t: on.t });
       const s = J(k); if (s && Array.isArray(s[moves]) && s[moves].length && s.timers) add(g, k, NAME[g], `Ход ${Math.ceil(s[moves].length / 2)}, уровень ${s.level}`, s.at);
@@ -44,7 +45,7 @@
       const a = J(g + 'ArchSave'); if (dirty(g, a) && a.dateKey) add(g, g + 'ArchSave', DAY[g] + ' за ' + human(a.dateKey), how(g, a));
     }
     const x = J('sudokuVarSave'), KN = { x: 'Диагональное судоку', j: 'Фигурное судоку', k: 'Судоку «Суммы»', t: 'Судоку «Термометры»' }; if (x && KN[x.kind] && dirty('sudoku', x)) add('sudoku', 'sudokuVarSave', KN[x.kind], how('sudoku', x));
-    const w = J('crosswordWeekSave'); if (dirty('crossword', w)) add('crossword', 'crosswordWeekSave', 'Суперкроссворд недели', how('crossword', w)); const kw = J('codeWeekSave'); if (dirty('code', kw)) add('code', 'codeWeekSave', 'Ключворд недели', how('code', kw)); const t = J('stoSave'); if (dirty('sto', t)) add('sto', 'stoSave', NAME.sto, how('sto', t));
+    const w = J('crosswordWeekSave'); if (dirty('crossword', w)) add('crossword', 'crosswordWeekSave', 'Суперкроссворд недели', how('crossword', w)); const kw = J('codeWeekSave'); if (dirty('code', kw)) add('code', 'codeWeekSave', 'Ключворд недели', how('code', kw)); const wa = J('crosswordArchWeekSave'), ka = J('codeArchWeekSave'), fa = J('fiveArchSave'); if (dirty('crossword', wa)) add('crossword', 'crosswordArchWeekSave', 'Суперкроссворд из архива', how('crossword', wa)); if (dirty('code', ka)) add('code', 'codeArchWeekSave', 'Ключворд недели из архива', how('code', ka)); if (fa && fa.date && !fa.done && Array.isArray(fa.guesses) && (fa.guesses.length || fa.cur)) add('five', 'fiveArchSave', 'Слово за ' + human(fa.date), how('five', fa)); const t = J('stoSave'); if (dirty('sto', t)) add('sto', 'stoSave', NAME.sto, how('sto', t));
     const began = (s) => s && !s.done && Array.isArray(s.guesses) && (s.guesses.length || s.cur), f = J('fiveDailySave'), r = (J('fiveSave') || {}).free; if (began(f)) add('five', 'fiveDailySave', 'Слово дня' + (f.date === today() ? '' : ' за ' + human(f.date)), how('five', f)); if (began(r)) add('five', 'fiveSave', 'Пять букв без ограничений', how('five', r));
     return out.sort((a, b) => b.t - a.t);
   }
@@ -92,8 +93,8 @@
   function restore(d) {
     const S = window.PGSync, solved = (k) => { const s = J(k.replace(/(Daily|Week)Save$/, 'Stats')) || {}, o = JSON.parse(d[k]) || {}, r = ((/Week/.test(k) ? s.weekly : s.daily) || {}).results || {}; return r[o.dateKey || o.week || o.date] != null; }, keys = Object.keys(d).sort((a, b) => /Save$|Current$/.test(a) - /Save$|Current$/.test(b)); let n = 0;
     for (const k of keys) try {
-      const now = localStorage.getItem(k); let v = d[k]; const how = S && S.REG[k] ? S.REG[k].m : '';
-      if (how === 'stats' || how === 'ach' || how === 'history' || how === 'set') v = S.adopt(k, v); else if (k === 'pgSettings') v = JSON.stringify(Object.assign(JSON.parse(v) || {}, JSON.parse(now || '{}') || {})); else if (now !== null) continue;
+      if (/Arch(Week)?Save$/.test(k) && d[k.replace(/Arch(Week)?Save$/, '$1ArchAll')]) continue; const now = localStorage.getItem(k); let v = d[k]; const how = S && S.REG[k] ? S.REG[k].m : '';
+      if (how === 'stats' || how === 'ach' || how === 'history' || how === 'set' || how === 'arch') v = S.adopt(k, v); else if (k === 'pgSettings') v = JSON.stringify(Object.assign(JSON.parse(v) || {}, JSON.parse(now || '{}') || {})); else if (now !== null) continue;
       if (/(Daily|Week)Save$/.test(k) && solved(k)) continue; if (/Current$/.test(k)) { const id = (JSON.parse(v) || {}).id, h = J(k === 'chessCurrent' ? 'chessGameHistory' : 'draughtsHistory'); if (id && Array.isArray(h) && h.some((r) => r && r.cid === id)) continue; }
       if (v !== now) { localStorage.setItem(k, v); n++; }
     } catch (e) { console.warn('копия:', k, e); }

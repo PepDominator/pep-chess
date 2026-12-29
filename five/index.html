@@ -18,10 +18,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=72e7b7b3c3"></script>
+<script src="../shared/pg-settings.js?v=15c57a6713"></script>
 <script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=dc9f5e52d8"></script>
-<script src="../shared/pg-daily.js?v=53e136c8aa"></script>
+<script src="../shared/pg-sync.js?v=433c020080"></script>
+<script src="../shared/pg-daily.js?v=51ef9fea2f"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
@@ -136,7 +136,8 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/pg-theme.css?v=a553a3ac14">
-<script src="../shared/pg-art.js?v=e9b2b6fa16" defer></script>
+<script src="../shared/pg-art.js?v=693cc3d283" defer></script>
+<script src="../shared/pg-card.js?v=a022ec6fcf" defer></script>
 <style>/* невысокое или узкое окно: все кнопки партии помещаются */
 @media (max-height:560px) { header { padding-top:4px !important; padding-bottom:4px !important; } .modes { padding-top:2px; } .modes button { padding:4px 6px; } main { padding:4px 0; } #grid, .row { gap:4px; } #kb { gap:4px; padding:4px 6px; } }
 .modes { grid-template-columns:repeat(3,minmax(0,1fr)); } .modes button { min-width:0; } @media (max-width:420px) { .modes button { font-size:13px; padding-left:3px; padding-right:3px; } .modes button small { font-size:10.5px; } }
@@ -159,11 +160,11 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
   <button id="m-free" role="tab">Без ограничений<small>сколько угодно</small></button>
   <button id="m-run" role="tab">Испытания<small>марафон и время</small></button>
 </div>
-<div class="free-bar run-bar hidden" id="run-bar"></div>
+<button type="button" id="m-arch" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0;pointer-events:none"></button><div class="free-bar run-bar hidden" id="run-bar"></div>
 <div class="free-bar hidden" id="free-bar"><button data-l="easy" type="button">Знакомые</button><button data-l="hard" type="button">Редкие</button><span id="free-run"></span><button id="free-next" type="button" class="hidden">Следующее слово</button></div>
 <main><div id="grid" aria-label="Поле: шесть попыток по пять букв"></div></main>
 <div id="kb" aria-label="Клавиатура"></div>
-<footer>Версия 2.36.0 · 29 декабря 2026</footer>
+<footer>Версия 2.37.0 · 29 декабря 2026</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="ov hidden" id="end-ov"><div class="card" id="end-card"></div></div>
 <script>
@@ -219,8 +220,8 @@ function runEnd() {
 }
 // архив: слово прошлого дня. На статистику, серию и таблицу не влияет
 function archive() {
-  if (document.activeElement) document.activeElement.blur(); const s = load(ARCH, null), has = okGame(s) && !s.counted && started(s);
-  PGDaily.archive({ title: 'Слова прошлых дней', stats, lost: (v) => !v || v > ROWS, now: has ? s.date : '', pick: (k) => { if (save.daily && save.daily.date === k && !save.daily.done) return setMode('daily'); const go = () => { store(ARCH, { answer: dailyWord(k), date: k, guesses: [], done: false, win: false }); setMode('arch'); }; if (has && s.date === k) return setMode('arch'); if (has) return PGAsk('Начать новое слово?', `Слово за ${PGDaily.human(s.date)} ещё не угадано. Новое займёт его место.`, 'Начать новое', go); go(); } });
+  if (document.activeElement) document.activeElement.blur(); if (mode === 'arch' && G && !busy) persist(); const A = PGSync.arch;
+  PGDaily.archive({ title: 'Слова прошлых дней', stats, lost: (v) => !v || v > ROWS, now: A.days(ARCH), pick: (k) => { if (save.daily && save.daily.date === k && !save.daily.done) return setMode('daily'); if (busy) return; if (G) persist(); G = null; if (!A.open(ARCH, k)) store(ARCH, { answer: dailyWord(k), date: k, guesses: [], done: false, win: false }); setMode('arch'); } });
 }
 function paintRun() {
   const b = $('run-bar'), day = mode === 'daily'; b.classList.toggle('hidden', !side() && !day); if (day) { b.innerHTML = '<button type="button" id="arch-btn" style="margin:0 auto">📅 Слова прошлых дней</button>'; $('arch-btn').onclick = archive; return; } if (!side()) return; if (mode === 'arch') { b.innerHTML = `<span>Слово за <b>${PGDaily.human(G.date)}</b></span><button type="button">Другой день</button>`; b.querySelector('button').onclick = archive; return; } if (mode === 'duel') { b.innerHTML = '<span>Слово загадал друг</span>'; return; }
@@ -346,9 +347,13 @@ function finish() {
 }
 function shareText() {
   const rows = G.guesses.map((w) => score(w, G.answer).map((s) => ['⬜', '🟨', '🟩'][s]).join('')).join('\n');
-  return `Пять букв · ${mode === 'daily' ? human(G.date) : 'без ограничений'} · ${G.win ? G.guesses.length : 'X'}/6\n${rows}\n${location.origin + location.pathname}`;
+  return `Пять букв · ${mode === 'daily' || mode === 'arch' ? human(G.date) : 'без ограничений'} · ${G.win ? G.guesses.length : 'X'}/6\n${rows}\n${location.origin + location.pathname}`;
 }
-const share = () => PGShare.send(shareText());
+function shareCard() {
+  const n = G.guesses.length, day = mode === 'daily' || mode === 'arch', st = mode === 'daily' ? PGStreak(stats.daily) : 0, [head, ...rest] = shareText().split('\n'); rest.pop();
+  return { path: 'five/', title: 'Пять букв', sub: day ? 'Слово за ' + PGShare.dayName(G.date) : G.lv === 'hard' ? 'Редкое слово' : 'Без ограничений', short: head, text: [head, ...rest].join('\n'), facts: [[(G.win ? n : 'X') + '/6', G.win ? PGPl(n, 'попытка', 'попытки', 'попыток') : 'не угадано']].concat(st > 1 ? [[st, PGPl(st, 'день подряд', 'дня подряд', 'дней подряд')]] : []), pic: { kind: 'five', rows: G.guesses.map((w) => score(w, G.answer)) } };
+}
+const share = () => PGShare.share(card || shareCard()); let card = null;
 function statsHtml() {
   const s = stats, pct = s.played ? Math.round(100 * s.wins / s.played) : 0, mx = Math.max(1, ...s.dist), me = G && G.done && G.win ? G.guesses.length - 1 : -1;
   return `<div class="stats"><div><b>${s.played}</b><span>сыграно</span></div><div><b>${pct}%</b><span>угадано</span></div><div><b>${PGStreak(s.daily)}</b><span>серия дней</span></div><div><b>${s.daily.best || 0}</b><span>лучшая серия</span></div></div>${(s.free || {}).p ? `<div class="fstat">Без ограничений: угадано <b>${s.free.w}</b> из <b>${s.free.p}</b>, подряд <b>${s.free.run}</b>, рекорд <b>${s.free.top}</b></div>` : ''}
@@ -358,28 +363,28 @@ function showEnd() {
   const duel = mode === 'duel', arch = mode === 'arch', daily = mode === 'daily', c = $('end-card'), late = daily && G.date !== todayKey();
   c.innerHTML = `<h2>${G.win ? ['Гениально!', 'Блестяще!', 'Отлично!', 'Хорошо!', 'Неплохо!', 'Фух, успели!'][G.guesses.length - 1] : 'Не угадано'}</h2>
     <div class="word">${G.answer}</div><div class="sub">${duel ? (G.vs ? `У друга попыток: ${G.vs}` : 'Друг это слово не угадал') : daily ? 'Слово дня · ' + human(G.date) : arch ? 'Из архива · ' + human(G.date) : G.lv === 'hard' ? 'Редкое слово' : 'Без ограничений'}${G.win ? (duel ? ' · у вас: ' : ' · попыток: ') + G.guesses.length : ''}${G.hard ? ' · сложный режим' : ''}</div>${duel ? `<div class="vs">${!G.win && !G.vs ? 'Слово победило обоих' : !G.win ? 'В этот раз сильнее друг' : !G.vs || G.guesses.length < G.vs ? 'Вы победили!' : G.guesses.length === G.vs ? 'Ничья!' : 'В этот раз сильнее друг'}</div>` : ''}<p class="mean" id="mean"></p>${anaHtml(G)}${duel || arch ? '' : statsHtml()}
-    <div class="btns">${late ? '<button class="big" id="e-today">Сегодняшнее слово</button>' : ''}${daily ? `<button class="big ${late ? 'light' : ''}" id="e-share">Поделиться результатом</button>` : ''}<button class="big ${daily ? 'light' : ''}" id="e-free">${daily ? 'Играть дальше без ограничений' : arch ? 'Другой день' : duel ? 'Играть дальше' : 'Следующее слово'}</button>${daily ? '' : '<button class="big light" id="e-duel">Загадать это слово другу</button>'}<button class="big light" id="e-close">Закрыть</button></div>
+    <div class="btns">${late ? '<button class="big" id="e-today">Сегодняшнее слово</button>' : ''}${duel ? '' : `<button class="big ${late || !daily ? 'light' : ''}" id="e-share">Поделиться результатом</button>`}<button class="big ${daily ? 'light' : ''}" id="e-free">${daily ? 'Играть дальше без ограничений' : arch ? 'Другой день' : duel ? 'Играть дальше' : 'Следующее слово'}</button>${daily ? '' : '<button class="big light" id="e-duel">Загадать это слово другу</button>'}<button class="big light" id="e-close">Закрыть</button></div>
     ${daily && !late ? '<div class="next">Новое слово дня — завтра</div>' : ''}`;
   $('end-ov').classList.remove('hidden');
   { const g = G; meaning(G.answer).then((m) => { const e = $('mean'); if (e && g === G && m) e.textContent = m; }); } if ($('e-duel')) $('e-duel').onclick = challenge;
-  if ($('e-share')) $('e-share').onclick = share;
+  if ($('e-share')) { card = shareCard(); PGShare.card(card).catch(() => {}); $('e-share').onclick = share; }
   $('e-free').onclick = () => { $('end-ov').classList.add('hidden'); if (mode === 'arch') { closeEnd(); archive(); } else if (mode === 'free') nextFree(); else setMode('free'); };
   if ($('e-today')) $('e-today').onclick = closeEnd;
   $('e-close').onclick = closeEnd;
 }
 // закончили вчерашнее слово — открываем сегодняшнее
-function closeEnd() { $('end-ov').classList.add('hidden'); if (mode === 'duel' && G.counted) { localStorage.removeItem('fiveDuel'); setMode('free'); return; } if (mode === 'arch' && G.counted) { localStorage.removeItem(ARCH); setMode('daily'); return; } if (mode === 'daily' && G.done && G.counted && G.date !== todayKey()) setMode('daily'); }
+function closeEnd() { $('end-ov').classList.add('hidden'); if (mode === 'duel' && G.counted) { G = null; localStorage.removeItem('fiveDuel'); setMode('free'); return; } if (mode === 'arch' && G.counted) { G = null; localStorage.removeItem(ARCH); setMode('daily'); return; } if (mode === 'daily' && G.done && G.counted && G.date !== todayKey()) setMode('daily'); }
 function showStats() { const c = $('end-card'); c.innerHTML = `<h2>Статистика</h2><div class="sub">Сколько попыток понадобилось</div>${statsHtml()}<div class="btns"><button class="big light" id="e-close">Закрыть</button></div>`; $('end-ov').classList.remove('hidden'); $('e-close').onclick = () => $('end-ov').classList.add('hidden'); }
 $('end-ov').addEventListener('click', (e) => { if (e.target.id === 'end-ov') closeEnd(); });
 /* ---------- режимы ---------- */
 function setMode(m) { if (G && !busy) persist(); mode = m; if (m === 'run') { if (!R) { const r = load('fiveRun', null); R = okRun(r) ? r : null; } if (R && R.G.counted) R.G = { answer: pickWord(), guesses: [], done: false, win: false }; G = R ? R.G : blank(); } else if (m === 'duel') { const d = load('fiveDuel', null); if (okGame(d)) G = d; else { mode = 'free'; G = freshFree(); } } else if (m === 'arch') { const d = load(ARCH, null); if (okGame(d) && d.date) G = d; else { mode = 'daily'; G = freshDaily(); } } else G = m === 'daily' ? freshDaily() : freshFree(); cur = typeof G.cur === 'string' && !G.done ? G.cur.slice(0, LEN) : ''; persist(); resize(); render(); if (mode === 'run') { if (G.done && !G.idle) runNext(); return; } if (G.done) { const g = G; setTimeout(() => { if (g !== G) return; if (g.counted) showEnd(); else finish(); }, 200); } }      // ушли сразу после последней попытки — засчитываем при возвращении
 document.querySelectorAll('#free-bar [data-l]').forEach((b) => { b.onclick = () => { b.blur(); if (busy || (save.lv === 'hard' ? 'hard' : 'easy') === b.dataset.l) return; save.lv = b.dataset.l; if (!G.guesses.length) save.free = null; storeFree(); if (!G.guesses.length) nextFree(); else { render(); toast(save.lv === 'hard' ? 'Следующее слово будет редким' : 'Следующее слово будет знакомым', 2200); } }; });
 $('free-next').onclick = () => { $('free-next').blur(); nextFree(); };
-$('m-daily').onclick = () => setMode('daily'); $('m-free').onclick = () => setMode('free'); $('m-run').onclick = () => { const d = load('fiveDuel', null); setMode(mode !== 'duel' && okGame(d) && !d.counted && !R && !okRun(load('fiveRun', null)) ? 'duel' : 'run'); };
+$('m-daily').onclick = () => setMode('daily'); $('m-arch').onclick = () => setMode('arch'); $('m-free').onclick = () => setMode('free'); $('m-run').onclick = () => { const d = load('fiveDuel', null); setMode(mode !== 'duel' && okGame(d) && !d.counted && !R && !okRun(load('fiveRun', null)) ? 'duel' : 'run'); };
 window.PGGameRow = (host) => { const on = !!five2().hard; host.innerHTML = `<div class="pg-row"><div><b>Сложный режим</b><span class="d">Открытые буквы обязательно использовать в следующих попытках. Действует с нового слова</span></div><button type="button" class="pg-sw${on ? ' on' : ''}" aria-pressed="${on}" aria-label="Сложный режим"></button></div>`; host.querySelector('button').onclick = () => { store('fivePrefs', Object.assign(five2(), { hard: !five2().hard })); window.PGGameRow(host); }; };
 $('stats-btn').onclick = showStats; $('set-btn').onclick = () => { $('set-btn').blur(); if (window.openPgSettings) openPgSettings(); }; $('rules-btn').onclick = () => { if (window.PGRules) PGRules.open('five'); };
 // данные пришли с другого устройства
-window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if (k === 'fiveStats') { stats = load('fiveStats', stats); render(); }
+window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if (k === ARCH && mode === 'arch' && !e.detail.clock && G && !G.done) { busy = false; G = null; const on = !!load(ARCH, null); setMode('arch'); toast(on ? PGSync.FOLLOW.more : PGSync.FOLLOW.gone, 4000); return; } if (k === 'fiveStats') { stats = load('fiveStats', stats); render(); }
   if (k !== 'fiveSave' && k !== 'fiveDailySave') return; const its = k === 'fiveDailySave' ? 'daily' : 'free', s = readSave(); if (its === 'free') { save.lv = s.lv; save.recent = s.recent; }
   if (side() || its !== mode) { save[its] = s[its]; render(); return; }
   if (busy || (cur && G.guesses.length) || !$('end-ov').classList.contains('hidden')) return;      // посреди слова игру не подменяем
