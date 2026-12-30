@@ -432,7 +432,7 @@ window.PGSet = {
 // При каждом открытии сайт и так берёт свежие файлы. Здесь — про вкладку, которая висит давно, и приложение, которое свернули и развернули.
 // Узнаём из version.json, что вышла новая версия, и перезагружаем страницу, только когда это никому не мешает: открыто меню, нет окон, музыки, ожидания соперника и набранного текста.
 // Лучше всего — пока вкладка скрыта; иначе — сразу при возвращении, пока ничего не нажали, или после двух минут без действий. Идущую игру не трогаем никогда
-window.PGVersion = '3.0.0';
+window.PGVersion = '3.0.1';
 (function () {
   const src = (document.currentScript || {}).src || ''; if (!src || window.PGUpdate) return; const FILE = src.replace(/shared\/pg-settings\.js.*$/, 'version.json'), KEY = 'pgUpdate', IDLE = 120000;
   let fresh = null, last = 0, input = Date.now(), back = 0, going = false;

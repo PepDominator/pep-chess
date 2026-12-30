@@ -18,9 +18,9 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=2b9b8fd0b8"></script>
-<script src="../shared/pg-music.js?v=c6e4f95519"></script>
-<script src="../shared/pg-sync.js?v=cf89797ddc"></script>
+<script src="../shared/pg-settings.js?v=703a222e50"></script>
+<script src="../shared/pg-music.js?v=912068fb9e"></script>
+<script src="../shared/pg-sync.js?v=258666331b"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=668c52e139"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
@@ -368,6 +368,7 @@ table.stats { width:100%; border-collapse:collapse; font-size:13.5px; } table.st
 .rname { font-weight:700; font-size:15px; text-align:center; } .rname small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
 .score { font-weight:800; font-size:18px; min-width:64px; text-align:right; } .score small { display:block; font-weight:400; font-size:11px; color:var(--muted); }
 .stage { background:var(--tile2); padding:16px; border:1px solid #121a2e; box-shadow:0 14px 40px rgba(20,28,50,.25); }
+#sto-info { font-size:13.5px; line-height:1.4; color:var(--k-mu); margin:0 0 12px; } #sto-info.few { color:var(--k-tx); background:var(--k-warm); border-radius:10px; padding:9px 12px; } .bq small { display:block; font-size:12px; color:#FFD766; margin-top:2px; }
 .question { color:#fff; font-size:20px; line-height:1.35; text-align:center; padding:6px 8px 14px; min-height:58px; } .question .qn { display:block; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
 .board { display:grid; grid-template-columns:1fr; gap:6px; }
 .row { position:relative; height:48px; perspective:600px; }
@@ -453,7 +454,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 .card.main button { color:#2A2E24; } table.stats td, .flines div { border-bottom-color:var(--border); }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=a553a3ac14">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=4463f12a8f">
 <script src="../shared/pg-art.js?v=693cc3d283" defer></script>
 <script src="../shared/pg-card.js?v=a022ec6fcf" defer></script>
 <style>/* невысокое или узкое окно: все кнопки партии помещаются */
@@ -480,6 +481,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     <select id="sto-theme" style="margin-bottom:12px;width:100%;min-width:0;max-width:100%"></select>
     <div class="title"><label for="sto-year">Годы передачи</label></div>
     <select id="sto-year" style="margin-bottom:12px;width:100%;min-width:0;max-width:100%"></select>
+    <div id="sto-info" class="hidden" role="status"></div>
     <div class="card main"><div><b>Новая игра</b><small>Простая, двойная и тройная игра, «Игра наоборот» и большая игра на время</small></div><button id="play-btn">Играть</button></div>
     <div id="team-card" class="card hidden"><div><b>Продолжить игру команд</b><small id="team-info"></small></div><button id="team-go">Играть</button></div>
     <div class="card"><div><b>Две команды</b><small>Игра для компании на одном устройстве: розыгрыш, перехват и большая игра для победителей</small></div><button id="team-btn">Собрать</button></div>
@@ -527,7 +529,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 3.0.0 · 29 декабря 2026';
+  const VERSION = 'Версия 3.0.1 · 30 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -541,7 +543,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   const ref = (x) => [x.id, x.q], find = ([id, q]) => (Q[id] && Q[id].q === q ? Q[id] : Q.find((x) => x.q === q)) || null;
   function save() {
     if (!G || G.mode !== 'full' || G.counted) return; const c = G.cur, B = G.big;
-    store(LS.save, { v: 1, round: G.round, total: G.total, scores: G.scores, used: [...G.used], full: G.full, answers: G.answers,
+    store(LS.save, { v: 1, round: G.round, total: G.total, scores: G.scores, used: [...G.used], full: G.full, answers: G.answers, out: G.out || {},
       cur: c && !B ? { item: ref(c.item), open: [...c.open], strikes: c.strikes, pts: c.pts, done: c.done, full: !!c.full, said: [...(c.said || [])] } : null,
       big: B ? { qs: B.qs.map(ref), pass: B.pass, k: B.k, ans: B.ans, sum: B.sum, passed: B.passed, run: !!B.timer, end: B.timer ? B.end : 0, left: B.timer ? Math.max(0, B.end - Date.now()) : B.left || 0 } : null });
   }
@@ -558,7 +560,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     if (s.big && s.big.run && s.big.end > 0 && s.big.end <= Date.now() && window.PGSync && PGSync.fresh) { const b = $('resume-btn'), was = b.textContent; if (!b.disabled) { b.disabled = true; b.textContent = 'Сверяем…'; try { await PGSync.fresh(LS.save, 4000); } catch (e) {} b.disabled = false; b.textContent = was; } if (my !== turn) return; s = readSave(); if (!s) return renderMenu(); }
     loadQ().then(() => {
       if (my !== turn) return; const qs = s.big && s.big.qs.map(find), item = s.cur && find(s.cur.item); if (s.big ? qs.some((x) => !x) : !item || s.cur.open.some((i) => !item.board[i])) { dropSave(); renderMenu(); toast('Вопросы обновились — начните новую игру.'); return; }
-      G = { mode: 'full', round: s.round, total: s.total, scores: s.scores, used: new Set(s.used), full: s.full, answers: s.answers }; $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden');
+      G = { mode: 'full', round: s.round, total: s.total, scores: s.scores, used: new Set(s.used), full: s.full, answers: s.answers, out: s.out || {} }; $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden');
       if (s.big) startBig(Object.assign({}, s.big, { qs })); else beginBoard(item, ROUNDS[s.round], s.cur);
     }).catch(() => toast('Не удалось загрузить вопросы. Проверьте интернет и попробуйте ещё раз.'));
   }
@@ -575,26 +577,44 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   // коллекции по годам: у каждого вопроса известна дата выпуска
   const ERAS = [['', 'Все годы', 0, 9999], ['e1', 'Первые выпуски коллекции', 2013, 2016], ['e2', 'Конец десятых', 2017, 2019], ['e3', 'Начало двадцатых', 2020, 2022], ['e4', 'Последние сезоны', 2023, 2026]].concat(Array.from({ length: 14 }, (_, i) => ['y' + (2026 - i), String(2026 - i), 2026 - i, 2026 - i])); let year = load('stoYear', ''); if (!ERAS.some((e) => e[0] === year)) year = '';
   const yr = (x) => +String(x.date).slice(0, 4), inYear = (x) => { const e = ERAS.find((q) => q[0] === year); return yr(x) >= e[2] && yr(x) <= e[3]; };
-  const paintYears = () => { const n = (e) => (Q ? Q.filter((x) => yr(x) >= e[2] && yr(x) <= e[3]).length : 0), o = (e) => `<option value="${e[0]}"${e[0] === year ? ' selected' : ''}>${e[0][0] === 'e' ? `${e[1]}: ${e[2]}–${e[3]}` : e[1]}${Q ? ` (${n(e)})` : ''}</option>`; $('sto-year').innerHTML = o(ERAS[0]) + '<optgroup label="Эпохи">' + ERAS.slice(1, 5).map(o).join('') + '</optgroup><optgroup label="Один год">' + ERAS.slice(5).map(o).join('') + '</optgroup>'; };
-  function pick(pool, avoid) {
-    const seen = new Set(load(LS.seen, [])); let cand = Q.filter((x) => (pool === 0 ? x.r !== 4 : x.r === pool) && !avoid.has(x.id)); if (year) { const y = cand.filter(inYear); if (y.length) cand = y; } if (theme) { const t = cand.filter((x) => themed(x)); if (t.length) cand = t; }
-    let fresh = cand.filter((x) => !seen.has(x.id)); if (!fresh.length) fresh = cand;
-    const x = fresh[Math.floor(Math.random() * fresh.length)]; const s = load(LS.seen, []); s.push(x.id); store(LS.seen, s.slice(-1500)); avoid.add(x.id); return x;
+  // сколько вопросов подходит под тему и годы вместе
+  const inTheme = (x, t) => { if (!t) return true; const m = x.th || (x.th = {}); return t in m ? m[t] : (m[t] = themed(x, t)); }, fits = (x) => inYear(x) && inTheme(x, theme);
+  const paintYears = () => {
+    const l = Q && Q.filter((x) => inTheme(x, theme)), n = (e) => l.filter((x) => yr(x) >= e[2] && yr(x) <= e[3]).length, o = (e) => `<option value="${e[0]}"${e[0] === year ? ' selected' : ''}>${e[0][0] === 'e' ? `${e[1]}: ${e[2]}–${e[3]}` : e[1]}${Q ? ` (${n(e)})` : ''}</option>`;
+    $('sto-year').innerHTML = o(ERAS[0]) + '<optgroup label="Эпохи">' + ERAS.slice(1, 5).map(o).join('') + '</optgroup><optgroup label="Один год">' + ERAS.slice(5).map(o).join('') + '</optgroup>';
+    const y = Q && Q.filter(inYear); $('sto-theme').innerHTML = [''].concat(Object.keys(THEMES)).map((t) => `<option value="${t}"${t === theme ? ' selected' : ''}>${t || 'Все вопросы'}${Q ? ` (${y.filter((x) => inTheme(x, t)).length})` : ''}</option>`).join('');
+    const c = Q ? Q.filter(fits).length : 0, box = $('sto-info'); box.classList.toggle('hidden', !Q || !(theme || year)); if (!Q) return; const few = lacks('full'); box.classList.toggle('few', few);
+    box.textContent = !c ? 'Подходящих вопросов нет. Выберите другую тему или другие годы.' : `${PGPl(c, 'Подходит', 'Подходят', 'Подходит')} ${c} ${PGPl(c, 'вопрос', 'вопроса', 'вопросов')}. ${!few ? 'Хватит на любую игру.' : lacks('practice') ? 'Они только для «Игры наоборот», поэтому для любой игры понадобятся ещё вопросы не из выборки.' : lacks('big') ? 'Хватит только на тренировку: для других игр понадобятся вопросы не из выборки.' : 'Хватит на тренировку и большую игру, для полной понадобятся вопросы не из выборки.'}`;
+  };
+  // где искать вопрос: 0 — тема и годы, 1 — та же тема за другие годы, 2 — любые
+  const TIERS = [fits, (x) => inTheme(x, theme), () => true], tier = (pool, avoid) => { const c = Q.filter((x) => (pool === 0 ? x.r !== 4 : x.r === pool) && !(avoid && avoid.has(x.id))), i = TIERS.findIndex((f) => c.some(f)); return { i: i < 0 ? 2 : i, c }; };
+  // не хватит ли вопросов на игру; f — какие вопросы считать подходящими. Кругам нужно по вопросу каждого вида, большой игре — ещё пять разных
+  function lacks(mode, f) { f = f || fits; const n = [1, 2, 3, 4].map((r) => Q.filter((x) => x.r === r && f(x)).length), all = n[0] + n[1] + n[2]; return mode === 'practice' ? !all : mode === 'big' ? all < 5 : n.some((k) => !k) || all < 8; }
+  const chosen = () => [theme && `тема «${theme}»`, year && ERAS.find((e) => e[0] === year)[1].replace(/^\d+$/, '$& год').replace(/^[А-Я]/, (c) => c.toLowerCase())].filter(Boolean).join(', '), wider = (mode) => (!theme ? 'за другие годы' : !year ? 'на другие темы' : !lacks(mode, TIERS[1]) ? 'на ту же тему за другие годы' : 'на ту же тему за другие годы, а если и их не хватит — на другие темы');
+  let agreed = '';
+  function enough(mode, go) {      // выборка слишком мала — сначала спрашиваем
+    const k = [mode, theme, year].join('|'); if (agreed === k || !lacks(mode)) return go(); const c = Q.filter((x) => fits(x) && (x.r !== 4 || mode === 'full' || mode === 'team')).length;
+    PGAsk(c ? 'Вопросов не хватает' : 'Подходящих вопросов нет', `Вы выбрали: ${chosen()}. ${c ? `Для этой игры есть ${c} ${PGPl(c, 'вопрос', 'вопроса', 'вопросов')}, этого мало. Добавить недостающие` : 'Взять вопросы'} ${wider(mode)}? Такие вопросы будут отмечены.`, c ? 'Добавить' : 'Взять', () => { agreed = k; go(); });
   }
-  $('sto-theme').innerHTML = '<option value="">Все вопросы</option>' + Object.keys(THEMES).map((t) => `<option${t === theme ? ' selected' : ''}>${t}</option>`).join(''); $('sto-theme').onchange = () => { theme = $('sto-theme').value; store('stoTheme', theme); }; paintYears(); $('sto-year').onchange = () => { year = $('sto-year').value; store('stoYear', year); }; loadQ().then(paintYears).catch(() => {});
+  function pick(pool, avoid) {
+    const seen = new Set(load(LS.seen, [])), t = tier(pool, avoid); let cand = t.c.filter(TIERS[t.i]); if (!cand.length) cand = Q.filter((x) => (pool === 0 ? x.r !== 4 : x.r === pool));
+    let fresh = cand.filter((x) => !seen.has(x.id)); if (!fresh.length) fresh = cand;
+    const x = fresh[Math.floor(Math.random() * fresh.length)]; const s = load(LS.seen, []); s.push(x.id); store(LS.seen, s.slice(-1500)); avoid.add(x.id); if (G && !fits(x)) (G.out = G.out || {})[x.id] = inTheme(x, theme) ? 'другой год' : 'другая тема'; return x;
+  }
+  paintYears(); $('sto-theme').onchange = () => { theme = $('sto-theme').value; store('stoTheme', theme); paintYears(); }; $('sto-year').onchange = () => { year = $('sto-year').value; store('stoYear', year); paintYears(); }; loadQ().then(paintYears).catch(() => {});
   // ---------- раунды ----------
   function startGame(mode, team) {
     const my = ++turn; loadQ().then(() => {
-      if (my !== turn) return;
-      G = { mode, team: team || null, round: 0, total: 0, scores: [], used: new Set(), full: 0, answers: 0 };
+      if (my !== turn) return; enough(mode, () => { if (my !== turn) return;
+      G = { mode, team: team || null, round: 0, total: 0, scores: [], used: new Set(), full: 0, answers: 0, out: {} };
       $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden');
-      if (mode === 'practice') nextPractice(); else if (mode === 'big') { G.round = 5; paintTeams(); startBig(); } else nextRound();
+      if (mode === 'practice') { G.wide = tier(0).i; nextPractice(); } else if (mode === 'big') { G.round = 5; paintTeams(); startBig(); } else nextRound(); });
     }).catch(() => toast('Не удалось загрузить вопросы. Проверьте интернет и попробуйте ещё раз.'));
   }
   // ---------- две команды ----------
   // Как в передаче: розыгрыш (кто назовёт ответ популярнее), потом команда играет до трёх промахов, потом у соперников одна попытка забрать очки. Большую игру играют победители
   const TS = 'stoTeamSave', TN = 'stoTeams';
-  function saveTeam() { if (!G || !G.team) return; const c = G.cur, B = G.big; store(TS, { v: 1, team: G.team, round: G.round, scores: G.scores, used: [...G.used], total: G.total, cur: c && !B ? { item: ref(c.item), open: [...c.open], strikes: c.strikes, pts: c.pts, done: c.done, said: [...(c.said || [])] } : null, big: B ? { qs: B.qs.map(ref), pass: B.passed, ans: B.passed ? B.ans : [[], []], sum: B.passed ? B.sum : 0 } : null }); }
+  function saveTeam() { if (!G || !G.team) return; const c = G.cur, B = G.big; store(TS, { v: 1, team: G.team, round: G.round, scores: G.scores, used: [...G.used], out: G.out || {}, total: G.total, cur: c && !B ? { item: ref(c.item), open: [...c.open], strikes: c.strikes, pts: c.pts, done: c.done, said: [...(c.said || [])] } : null, big: B ? { qs: B.qs.map(ref), pass: B.passed, ans: B.passed ? B.ans : [[], []], sum: B.passed ? B.sum : 0 } : null }); }
   const readTeam = () => { const s = load(TS, null); return s && s.v === 1 && s.team && Array.isArray(s.team.names) && Array.isArray(s.used) && (s.big ? Array.isArray(s.big.qs) && s.big.qs.length === 5 : s.cur && Array.isArray(s.cur.item)) ? s : null; };
   function dropTeam() { try { localStorage.removeItem(TS); } catch (e) {} }
   function teamSetup() {
@@ -605,7 +625,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     $('tn0').focus();
   }
   function resumeTeam() { const s = readTeam(); if (!s) return renderMenu(); const my = ++turn; loadQ().then(() => { if (my !== turn) return; const qs = s.big && s.big.qs.map(find), item = s.cur && find(s.cur.item); if (s.big ? qs.some((x) => !x) : !item) { dropTeam(); renderMenu(); toast('Вопросы обновились — начните новую игру.'); return; }
-    G = { mode: 'team', team: s.team, round: s.round, total: s.total || 0, scores: s.scores || [], used: new Set(s.used), full: 0, answers: 0 }; $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden'); if (s.big) { startBig(); G.used = new Set(s.used); G.big = Object.assign(G.big, { qs, ans: s.big.ans, sum: s.big.sum, passed: s.big.pass }); bigReady(); } else beginBoard(item, ROUNDS[s.round], s.cur); }).catch(() => toast('Не удалось загрузить вопросы. Проверьте интернет и попробуйте ещё раз.')); }
+    G = { mode: 'team', team: s.team, round: s.round, total: s.total || 0, scores: s.scores || [], used: new Set(s.used), full: 0, answers: 0, out: s.out || {} }; $('menu').classList.add('hidden'); $('final').classList.add('hidden'); $('game').classList.remove('hidden'); if (s.big) { startBig(); G.used = new Set(s.used); G.big = Object.assign(G.big, { qs, ans: s.big.ans, sum: s.big.sum, passed: s.big.pass }); bigReady(); } else beginBoard(item, ROUNDS[s.round], s.cur); }).catch(() => toast('Не удалось загрузить вопросы. Проверьте интернет и попробуйте ещё раз.')); }
   const tname = (t) => esc(G.team.names[t]), tman = (t) => { const p = G.team.players[t]; return p.length ? esc(p[G.team.who[t] % p.length]) : ''; };
   function paintTeams() { const T = G && G.team; $('teams').classList.toggle('hidden', !T); if (!T) return; const live = !G.big && G.cur && !G.cur.done && (T.phase !== 'duel' || T.first !== null); $('teams').innerHTML = [0, 1].map((t) => `<div class="${live && T.turn === t ? 'on' : ''}${G.big && T.big === t ? ' on' : ''}"><b>${tname(t)}</b><span>${T.score[t]}</span></div>`).join('') + '<button type="button" id="tv-btn" title="На весь экран" aria-label="На весь экран">⛶</button>'; $('tv-btn').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); else toast('Этот браузер не умеет показывать страницу на весь экран'); }; }
   function teamTurn(lead) {      // кто сейчас отвечает
@@ -633,13 +653,16 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     if (R.big) return startBig();
     beginBoard(pick(R.pool, G.used), R);
   }
-  function nextPractice() { beginBoard(pick(0, G.used), { name: 'Тренировка', mult: 1, practice: true }); }
+  function nextPractice() {
+    const g = G, i = tier(0, g.used).i, go = () => { if (G !== g) return; g.wide = Math.max(g.wide || 0, i); beginBoard(pick(0, g.used), { name: 'Тренировка', mult: 1, practice: true }); };
+    if (i > (g.wide || 0)) PGAsk('Вопросы закончились', `Вы прошли все вопросы ${g.wide === 1 ? 'на эту тему' : 'своей выборки'}. Продолжить с вопросами ${i === 1 ? 'на ту же тему за другие годы' : theme ? 'на другие темы' : 'за другие годы'}?`, 'Продолжить', go); else go();
+  }
   // old — сохранённое состояние табло
   function beginBoard(item, R, old) {
     G.cur = old ? { item, R, open: new Set(old.open), strikes: Math.min(3, old.strikes), pts: old.pts, done: !!old.done, full: old.full, said: new Set(old.said || []) } : { item, R, open: new Set(), strikes: 0, pts: 0, done: false };
     $('round-view').classList.remove('hidden'); $('big-view').classList.add('hidden');
     $('rname').innerHTML = `${R.name}<small>${R.practice ? 'без промахов' : R.rev ? 'угадайте самые редкие ответы' : R.mult > 1 ? 'очки × ' + R.mult : 'раунд ' + G.round + ' из 5'}</small>`;
-    $('question').innerHTML = `<span class="qn">Вопрос · ${yr(item)} год</span>${item.q}`;
+    $('question').innerHTML = `<span class="qn">Вопрос · ${yr(item)} год${G.out && G.out[item.id] ? ` (${G.out[item.id]})` : ''}</span>${item.q}`;
     $('board').innerHTML = item.board.map((b, i) => `<div class="row" data-i="${i}" role="img" aria-label="Ответ ${i + 1}: закрыт"><div class="face front"><span>${i + 1}</span></div><div class="face back"><span></span><em></em></div></div>`).join('');
     $('strikes').innerHTML = R.practice ? '' : '<i>✕</i><i>✕</i><i>✕</i>';
     $('answer-box').classList.remove('hidden'); $('answer').value = ''; $('say').innerHTML = R.rev ? 'Чем реже ответ, тем больше за него очков. Три промаха — и раунд окончен.' : R.practice ? 'Отвечайте сколько угодно. Не получается — откройте ответы.' : 'Назовите ответ. Три промаха — и раунд окончен.';
@@ -704,7 +727,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     const B = G.big;
     $('blist').innerHTML = B.qs.map((x, i) => {
       const cell = (p) => { const a = B.ans[p][i]; if (a && G.team && p === 0 && B.passed && !B.over) return '<div class="ans zero"><span>скрыто</span></div>'; if (!a) return `<div>${p === B.pass && i === B.k && B.timer ? '…' : ''}</div>`; return `<div class="ans${a.pts ? '' : ' zero'}"><span>${esc(a.text)}</span><em>${a.pts}</em></div>`; };
-      return `<div class="bq"><div class="${B.timer && i === B.k ? 'cur' : ''}">${x.q}</div>${cell(0)}${cell(1)}</div>`;
+      return `<div class="bq"><div class="${B.timer && i === B.k ? 'cur' : ''}"><span>${x.q}${G.out && G.out[x.id] ? `<small>${G.out[x.id]}</small>` : ''}</span></div>${cell(0)}${cell(1)}</div>`;
     }).join('');
     $('bsum').innerHTML = G.team && B.passed && !B.over ? '' : `Сумма: <b>${B.sum}</b> из 200`;
   }
@@ -785,7 +808,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if ((k === LS.save || k === LS.stats) && !G) renderMenu(); });
   if (window.PGSync) { PGSync.mountRow($('sync-row'), true); const quit = () => { if (G.big && G.big.timer) clearInterval(G.big.timer); G = null; }; PGSync.follow(() => (G && G.mode === 'full' && !G.counted ? LS.save : null), () => { quit(); resume(); toast(PGSync.FOLLOW.more, 4000); }, () => { quit(); toMenu(); toast(PGSync.FOLLOW.gone, 4000); }); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
-  window.__sto = { setYear(y) { year = y; }, inYear, THEMES, themed, pick, setTheme(t) { theme = t; }, loadQ, E, find: (q) => find(q), teamAnswer, endPass, bigSubmit, BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
+  window.__sto = { setYear(y) { year = y; }, lacks, fits, get year() { return year; }, get theme() { return theme; }, inYear, THEMES, themed, pick, setTheme(t) { theme = t; }, loadQ, E, find: (q) => find(q), teamAnswer, endPass, bigSubmit, BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
   renderMenu(); loadQ().catch(() => {});
 })();
 </script>

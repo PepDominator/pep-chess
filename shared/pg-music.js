@@ -42,8 +42,11 @@
     const r = await fetch(web() + '?x=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('нет файла'); return r.blob();
   }
   const heard = () => { const b = a.buffered; return b.length ? b.end(b.length - 1) : 0; };
-  function play() {
-    if (!active) return; const my = ++run; since = Date.now(); if (phase !== 'play') go('load');
+  // без интернета берём другую сохранённую композицию: сначала из очереди, а если слушают все коллекции — любую
+  let tried = new Set(); function stored() { const ok = (t) => t !== cur && have.has(web(t)) && !tried.has(t.f), n = queue.indexOf(cur); return queue.slice(n + 1).concat(queue.slice(0, n + 1)).find(ok) || (pref().set === 'all' ? ALL.find(ok) : null) || null; }
+  async function play() {
+    if (!active) return; if (!a && !kept && navigator.onLine === false) { const my = ++run; since = Date.now(); if (phase !== 'play') go('load'); await count(); if (my !== run || !active) return; if (!have.has(web())) { const t = stored(); if (t) become(t); } }
+    const my = ++run; since = Date.now(); if (phase !== 'play') go('load');
     if (!a) {
       if (way === 2 || (navigator.onLine === false && !kept)) { const again = way === 2 && kept; whole(again).then((b) => { if (my !== run) return; kept = URL.createObjectURL(b); a = make(kept); begin(my); }, () => { if (my === run) other('нет файла'); }); return; }
       a = make(way === 1 ? web() + '?again=' + Date.now() : navigator.onLine === false && kept ? kept : web());
@@ -59,7 +62,8 @@
   function other(why) {      // этот способ не сработал — следующий
     if (!active) { if (a && a.error) { kill(a); a = null; } return; } code = way + ':' + why + (a ? ',r' + a.readyState + 'n' + a.networkState : ''); savePos(); kill(a); a = null; run++; clearNext();
     if (way < 2 && navigator.onLine !== false) { way++; if (phase === 'play') phase = 'load'; play(); return; }
-    active = false; way = 0; go('fail'); clearTimeout(retryT); retryT = setTimeout(() => { if (want() && phase === 'fail') start(); }, [15000, 60000, 180000][Math.min(fails++, 2)]);
+    tried.add(cur.f); const t = stored(); if (t) { become(t); way = 2; if (phase === 'play') phase = 'load'; play(); return; }      // сеть не отвечает, но есть что сыграть с устройства
+    tried.clear(); active = false; way = 0; go('fail'); clearTimeout(retryT); retryT = setTimeout(() => { if (want() && phase === 'fail') start(); }, [15000, 60000, 180000][Math.min(fails++, 2)]);
   }
   function start() { if (active) return; active = true; clearTimeout(retryT); play(); }
   function clearNext() { clearInterval(ramp); ramp = null; kill(next); next = null; kill(soon); soon = null; }
@@ -103,7 +107,7 @@
     if (!active) return; if (!a) { if (Date.now() - since > 20000) other('долго'); return; }
     if (a.ended && !ramp) { advance(); return; }
     if (a.paused && phase === 'play' && !ramp) { active = false; go('pause'); return; }      // остановили снаружи: звонок, отключили наушники
-    if (!a.paused && a.currentTime !== seen && a.currentTime > 0) { if (seen >= 0) { if (phase !== 'play') { go('play'); if (Date.now() - begun < 30000) back(a); } since = Date.now(); fails = 0; if (Date.now() - begun > 6000) keep(); } seen = a.currentTime; }
+    if (!a.paused && a.currentTime !== seen && a.currentTime > 0) { if (seen >= 0) { if (phase !== 'play') { go('play'); if (Date.now() - begun < 30000) back(a); } since = Date.now(); fails = 0; tried.clear(); if (Date.now() - begun > 6000) keep(); } seen = a.currentTime; }
     else {
       const h = heard(), slow = h > got && a.readyState < 3; if (slow) { got = h; since = Date.now(); }      // данные идут, просто медленно, — ждём
       if (phase === 'play' && Date.now() - since > 1000) go('load'); if (Date.now() - since > 4000) { other('тишина'); return; }
@@ -128,7 +132,7 @@
 
   // ---------- надписи ----------
   const status = () => (!isOn() ? 'Три коллекции, в каждой игре свои мелодии' : phase === 'play' ? 'Играет «' + cur.t + '»' : phase === 'load' ? 'Загружаем «' + cur.t + '»…' : phase === 'pause' ? 'На паузе. Щёлкните в любом месте страницы, чтобы продолжить'
-    : phase === 'fail' ? (navigator.onLine === false ? 'Нет интернета, а эта мелодия ещё не сохранена' : 'Сама не включилась. Нажмите ▶ (код ' + code + ')')
+    : phase === 'fail' ? (navigator.onLine === false ? (pref().set === 'all' ? 'Нет интернета, а сохранённых мелодий пока нет' : 'Нет интернета, а в этой коллекции ничего не сохранено') : 'Сама не включилась. Нажмите ▶ (код ' + code + ')')
     : phase === 'wait' ? (refused > 1 ? 'Браузер запрещает звук на этом сайте. Разрешите его: значок слева от адреса → «Звук»' : 'Заиграет, как только вы щёлкнете в любом месте страницы') : 'Включаем…');
   const rowHtml = (on) => `<div class="pgm-row"><div class="pgm-tx"><b>🎵 Музыка</b><span></span></div>${on && SOFT ? `<input class="pgm-vol" type="range" min="5" max="100" value="${Math.round(volSet() * 100)}" aria-label="Громкость музыки">` : ''}<button type="button" class="pgm-btn${on ? ' on' : ''}" aria-pressed="${on}">${on ? 'Выключить' : 'Включить'}</button>${on ? '<button type="button" class="pgm-btn pgm-next" title="Следующая композиция" aria-label="Следующая композиция">⏭</button>' : ''}</div>`;
   let said = null;

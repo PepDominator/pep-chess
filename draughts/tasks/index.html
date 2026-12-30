@@ -13,9 +13,9 @@
 <meta property="og:title" content="Задачи по шашкам — Pep Games">
 <meta property="og:description" content="Комбинации в русских и международных шашках: жертвы, удары, прорывы в дамки.">
 <meta property="og:image" content="https://pepdominator.github.io/pep-chess/shared/og/draughts.png">
-<script src="../../shared/pg-settings.js?v=2b9b8fd0b8"></script>
-<script src="../../shared/pg-music.js?v=c6e4f95519"></script>
-<script src="../../shared/pg-sync.js?v=cf89797ddc"></script>
+<script src="../../shared/pg-settings.js?v=703a222e50"></script>
+<script src="../../shared/pg-music.js?v=912068fb9e"></script>
+<script src="../../shared/pg-sync.js?v=258666331b"></script>
 <script src="../../shared/pg-ach.js?v=668c52e139"></script>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
@@ -76,7 +76,7 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
 #board i { width:calc(100% / var(--n)); height:calc(100% / var(--n)); } #board .p { transition:left .22s ease, top .22s ease; } #board .can { box-shadow:inset 0 0 0 3px #FFD766; } #board .nm { font:600 calc(var(--s) * 8 / var(--n) * .17)/1 Geologica,system-ui,sans-serif; color:rgba(255,255,255,.8); padding:3px 4px; }
 </style>
 <link rel="preload" href="../../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../shared/pg-theme.css?v=a553a3ac14">
+<link rel="stylesheet" href="../../shared/pg-theme.css?v=4463f12a8f">
 <script src="../../shared/pg-art.js?v=693cc3d283" defer></script>
 </head>
 <body>
@@ -97,7 +97,7 @@ table.stats { width:100%; border-collapse:collapse; font-size:14px; } table.stat
     <table class="stats" id="stats"></table>
     <div id="sync-row" style="margin-top:16px"></div>
     <div class="src">Позиции составлены и проверены программой: на каждом шаге к цели ведёт только один ход</div>
-    <div class="ver">Версия 3.0.0 · 29 декабря 2026</div>
+    <div class="ver">Версия 3.0.1 · 30 декабря 2026</div>
   </div>
 </div>
 <div id="game" class="hidden">
@@ -477,7 +477,7 @@ const pgCaptureWav = pgWav((t, r) => { const a = (Math.sin(2 * Math.PI * 150 * t
   $('day-btn').onclick = async () => { const k = dayKind(), t = today(); let l; try { l = await get(k); } catch (e) { $('day-info').textContent = 'Не загрузилась. Проверьте интернет'; return; } let b = null, m = Infinity; for (const q of l) { if (q.lv > 3) continue; const h = hash(t + q.id); if (h < m) { m = h; b = q; } } start(b, k, { day: t }); };
   $('rated-btn').onclick = () => { const q = pickRated(); if (q) start(q, prefs.k, { rated: true }); };
   const files = {}, get = (k) => files[k] || (files[k] = fetch(k + '.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then((t) => t.trim().split('\n').map((l) => { const [id, pos, mv, lv, th] = l.split(','); return { id, pos, mv: mv.split('.').map((x) => x.split('-').map(Number)), lv: +lv, th, rt: RT(mv, pos, th, k) }; })).catch((e) => { delete files[k]; throw e; }));
-  let prefs = Object.assign({ k: 'ru', lv: 1, th: '' }, load('draughtTaskPrefs', {})), list = [], P = null, turn = 0; if (!KIND[prefs.k]) prefs.k = 'ru'; if (!LV[prefs.lv - 1]) prefs.lv = 1; if (prefs.th !== '!' && !TH[prefs.th]) prefs.th = '';
+  let prefs = Object.assign({ k: 'ru', lv: 1, th: '' }, load('draughtTaskPrefs', {})), list = [], P = null, turn = 0; if (!KIND[prefs.k]) prefs.k = 'ru'; if (!LV[prefs.lv - 1]) prefs.lv = 1; { const v = load('draughtsSettings', {}).variant === 'ru' ? 'ru' : 'intl'; if (prefs.from !== v) { if (prefs.from || !load('draughtTaskPrefs', null)) prefs.k = v; prefs.from = v; store('draughtTaskPrefs', prefs); } } if (prefs.th !== '!' && !TH[prefs.th]) prefs.th = '';
   const seen = () => new Set(load('draughtTaskSeen', [])), mark = (id, how) => { const a = load('draughtTaskSeen', []), v = id + how; if (!a.includes(v)) { a.push(v); store('draughtTaskSeen', a); } }, wrong = (q, s) => !s.has(q.id) && (s.has(q.id + '!') || s.has(q.id + '?')), left = (q, s) => !s.has(q.id) && !wrong(q, s);
   const total = (s) => { const all = new Set(), clean = new Set(); for (const x of s) { const id = x.slice(0, 6); if (x[6] !== '?') all.add(id); if (!x[6] && !s.has(id + '!') && !s.has(id + '?')) clean.add(id); } return { all: all.size, clean: clean.size }; };
 

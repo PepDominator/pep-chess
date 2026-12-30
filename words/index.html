@@ -18,9 +18,9 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=2b9b8fd0b8"></script>
-<script src="../shared/pg-music.js?v=c6e4f95519"></script>
-<script src="../shared/pg-sync.js?v=cf89797ddc"></script>
+<script src="../shared/pg-settings.js?v=703a222e50"></script>
+<script src="../shared/pg-music.js?v=912068fb9e"></script>
+<script src="../shared/pg-sync.js?v=258666331b"></script>
 <script src="../shared/pg-daily.js?v=79ab45092d"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
 <script src="../shared/pg-ach.js?v=668c52e139"></script>
@@ -311,7 +311,7 @@ table.stats td { border-bottom-color:var(--border); }
 @media (max-width:420px) { .seg:not(.two):not(.three):not(#wpals) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 </style>
 <link rel="preload" href="../shared/fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/pg-theme.css?v=a553a3ac14">
+<link rel="stylesheet" href="../shared/pg-theme.css?v=4463f12a8f">
 <script src="../shared/pg-art.js?v=693cc3d283" defer></script>
 <script src="../shared/pg-card.js?v=a022ec6fcf" defer></script>
 <style>/* невысокое или узкое окно: все кнопки партии помещаются */
@@ -377,7 +377,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 3.0.0 · 29 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 3.0.1 · 30 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', arch: 'wordsArchSave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
