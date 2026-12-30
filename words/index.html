@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=b84f6f8714"></script>
-<script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=301908697f"></script>
+<script src="../shared/pg-settings.js?v=2b9b8fd0b8"></script>
+<script src="../shared/pg-music.js?v=c6e4f95519"></script>
+<script src="../shared/pg-sync.js?v=cf89797ddc"></script>
 <script src="../shared/pg-daily.js?v=79ab45092d"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
+<script src="../shared/pg-ach.js?v=668c52e139"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -328,6 +328,7 @@ table.stats td { border-bottom-color:var(--border); }
   <div class="content">
     <div id="resume-card" class="card hidden"><div><b>Продолжить</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div class="card"><div><b>Филворд дня</b><small id="daily-info">Один и тот же для всех, средний уровень</small></div><button id="daily-btn">Играть</button></div>
+    <button class="rec-btn" id="set-btn" type="button"></button>
     <button class="rec-btn" id="pgr-btn" type="button">🏆 Таблица рекордов филворда дня</button>
     <button class="rec-btn" data-rules="words" type="button">📖 Правила и советы</button>
     <button class="rec-btn" id="tut-btn" type="button" style="margin-top:-4px">🎓 Обучение: как играть (1 минута)</button>
@@ -376,7 +377,7 @@ table.stats td { border-bottom-color:var(--border); }
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 2.37.2 · 29 декабря 2026';
+  const $ = (id) => document.getElementById(id), WS = window.WS, VERSION = 'Версия 3.0.0 · 29 декабря 2026';
   const LS = { stats: 'wordsStats', save: 'wordsSave', daily: 'wordsDailySave', arch: 'wordsArchSave', prefs: 'wordsPrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -418,6 +419,13 @@ table.stats td { border-bottom-color:var(--border); }
       openGame(); if (p.mixed) setTimeout(() => toast(`В теме «${p.theme}» мало подходящих слов — добавлено ${p.outside} из других тем`), 400);
     }).catch(() => toast('Не удалось загрузить словарь'));
   }
+  // ---------- коллекция тематических филвордов (sets.txt): 62 темы по четыре поля ----------
+  let SETS = null; const setDone = () => { const a = load('wordsSetDone', []); return Array.isArray(a) ? a : []; }, STEP = { d: (C) => C, u: (C) => -C, r: () => 1, l: () => -1 };
+  const loadSets = () => SETS || (SETS = fetch('sets.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then((t) => t.trim().split('\n').map((l) => { const [theme, R, C, g, w] = l.split('|'), grid = [...g]; return { theme, R: +R, C: +C, grid, words: w.split(',').map((x) => { let at = parseInt(x.slice(0, 2), 36); const cells = [at].concat([...x.slice(2)].map((q) => (at += STEP[q](+C)))); return { w: cells.map((i) => grid[i]).join(''), cells }; }) }; })).catch((e) => { SETS = null; throw e; }));
+  const setName = (no, p) => `${p.theme} · ${(no - 1) % 4 + 1} из 4`;
+  const openSet = (no) => loadSets().then((l) => { const q = l[no - 1], p = { kind: 'fil', level: 6, custom: { R: q.R, C: q.C, min: 3, max: 12, maxL: 5 }, R: q.R, C: q.C, grid: q.grid.slice(), words: q.words.map((x) => ({ w: x.w, cells: x.cells.slice() })), theme: q.theme, seed: 0, mixed: false, outside: 0 }; S = { p, mode: 'fil', found: [], time: 0, hints: 0, daily: false, dateKey: null, secretDone: false, list: prefs.list || prefs.def, def: false, no }; openGame(); }).catch(() => toast('Коллекция не загрузилась. Проверьте интернет', 3500));
+  const playSet = (no) => { const sv = readSave(); if (sv && sv.no === no) return resume(); PGFresh('words', () => openSet(no)); }, setNext = () => { const d = new Set(setDone()); return SETN.find((n) => !d.has(n)); }, SETN = Array.from({ length: 248 }, (_, i) => i + 1);
+  const collection = () => loadSets().then((l) => { const ch = []; l.forEach((q, i) => { if (i % 4 === 0) ch.push({ name: q.theme, items: [] }); ch[ch.length - 1].items.push({ id: i + 1, label: i % 4 + 1, sub: q.R + '×' + q.C }); }); const sv = readSave(); PGSet.open({ title: 'Тематические филворды', text: '62 темы, в каждой четыре поля — от маленького до большого. Все слова на поле только из этой темы.', chapters: ch, rows: true, done: new Set(setDone()), now: sv && sv.no ? sv.no : null, pick: playSet }); }).catch(() => toast('Коллекция не загрузилась. Проверьте интернет', 3500));
   const slot = (s) => (s.arch ? LS.arch : s.daily ? LS.daily : LS.save);      // задание дня хранится отдельно от обычной партии
   PGDaily.move(LS.save, LS.daily);
   function newDaily(day) {
@@ -429,7 +437,7 @@ table.stats td { border-bottom-color:var(--border); }
   function resume(k) { const sv = readSave(k); if (!sv) return; loadD().then(() => { S = sv; if (!S.mode) S.mode = S.p.kind || 'line'; openGame(); }); }
   function openGame() {
     $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden');
-    const L = LV(S.mode, S.p.level, S.p.custom); $('lv').innerHTML = `${S.daily ? 'Филворд дня' + (S.arch ? ' · ' + PGDaily.human(S.dateKey) : '') : MODES[S.mode].name + ' · ' + L.name}<small>${S.p.theme === 'Всё' ? 'все темы' : S.p.theme} · ${S.p.R} × ${S.p.C}</small>`;
+    const L = LV(S.mode, S.p.level, S.p.custom); $('lv').innerHTML = `${S.daily ? 'Филворд дня' + (S.arch ? ' · ' + PGDaily.human(S.dateKey) : '') : S.no ? 'Коллекция · ' + ((S.no - 1) % 4 + 1) + ' из 4' : MODES[S.mode].name + ' · ' + L.name}<small>${S.p.theme === 'Всё' ? 'все темы' : S.p.theme} · ${S.p.R} × ${S.p.C}</small>`;
     path = []; pending = null; buildBoard(); render(); startClock();
   }
   // ---------- поле ----------
@@ -550,8 +558,8 @@ table.stats td { border-bottom-color:var(--border); }
       freshStats(); const lv = S.p.level, st = S.mode === 'fil' ? stats.fil : stats; st.solved[lv] = (st.solved[lv] || 0) + 1; if (!st.best[lv] || S.time < st.best[lv]) st.best[lv] = S.time; if (S.secretGuessed) stats.secrets = (stats.secrets || 0) + 1;
       if (S.arch) PGDaily.archDone(stats, S.dateKey, S.time);
       else if (S.daily) { const d = stats.daily; if (d.results[S.dateKey] == null) { d.results[S.dateKey] = S.time; PGDaily.streak(d, S.dateKey); d.hints = d.hints || {}; d.hints[S.dateKey] = S.hints; S.firstDaily = true; } }
-      store(LS.stats, stats);
-      if (window.PGA) PGA.event('words', { mode: S.mode, level: lv, time: S.time, hints: S.hints, secret: !!S.secretGuessed, daily: S.daily && !S.arch, streak: stats.daily.streak, words: S.p.words.length, noList: !S.list && !S.def, def: !!S.def, result: 'win' });
+      store(LS.stats, stats); if (S.no) { const a = setDone(); if (!a.includes(S.no)) { a.push(S.no); store('wordsSetDone', a); } }
+      if (window.PGA) PGA.event('words', { set: S.no ? setDone().length : 0, mode: S.mode, level: lv, time: S.time, hints: S.hints, secret: !!S.secretGuessed, daily: S.daily && !S.arch, streak: stats.daily.streak, words: S.p.words.length, noList: !S.list && !S.def, def: !!S.def, result: 'win' });
     }
     if (S.tutorial) return;      // обучение начатую игру не трогает
     try { localStorage.removeItem(slot(S)); } catch (e) {}
@@ -559,9 +567,9 @@ table.stats td { border-bottom-color:var(--border); }
     const me = S; setTimeout(() => {
       if (S !== me) return;      // уже вышли в меню или начали новую игру
       $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'fw_' + S.dateKey, { time: S.time * 1000, hints: S.hints });
-      const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (!S.gaveUp && window.PGShare) { const p = S.p, own = S.daily ? null : p.grid.map(() => -1); if (own) p.words.forEach((w, i) => w.cells.forEach((c) => { own[c] = i; })); PGShare.attach($('pgr-win'), Object.assign({ icon: '🔍', time: S.time * 1000, hints: S.hints, path: 'words/', pic: { kind: 'letters', R: p.R, C: p.C, grid: p.grid.slice(), own } }, S.daily ? { title: 'Филворд дня', date: S.dateKey, streak: S.arch ? 0 : stats.daily.streak } : { title: MODES[S.mode].name, sub: LV(S.mode, p.level, p.custom).name + (p.theme === 'Всё' ? '' : ', ' + p.theme) + ', слов: ' + p.words.length })); }
-      $('win').classList.remove('hidden'); $('w-brand').textContent = S.mode === 'fil' ? 'Филворд решён' : 'Слова найдены'; $('w-time').textContent = S.gaveUp ? 'Слова открыты' : fmt(S.time);
-      $('w-lines').innerHTML = (S.mode === 'line' ? `Тайное слово: <b>${S.p.secret.w}</b>${S.secretGuessed ? ' — вы его разгадали!' : ''}<br>` : '') + `Слов: ${S.p.words.length} · подсказок: ${S.hints}${S.def ? ' · по определениям' : !S.list && !S.gaveUp ? ' · без списка слов' : ''}${!S.gaveUp && st.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`;
+      const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (!S.gaveUp && window.PGShare) { const p = S.p, own = S.daily ? null : p.grid.map(() => -1); if (own) p.words.forEach((w, i) => w.cells.forEach((c) => { own[c] = i; })); PGShare.attach($('pgr-win'), Object.assign({ icon: '🔍', time: S.time * 1000, hints: S.hints, path: 'words/', pic: { kind: 'letters', R: p.R, C: p.C, grid: p.grid.slice(), own } }, S.daily ? { title: 'Филворд дня', date: S.dateKey, streak: S.arch ? 0 : stats.daily.streak } : S.no ? { title: 'Филворд', sub: p.theme + ', слов: ' + p.words.length } : { title: MODES[S.mode].name, sub: LV(S.mode, p.level, p.custom).name + (p.theme === 'Всё' ? '' : ', ' + p.theme) + ', слов: ' + p.words.length })); }
+      $('w-again').textContent = S.no && setNext() ? 'Следующий в коллекции' : 'Ещё один'; $('win').classList.remove('hidden'); $('w-brand').textContent = S.mode === 'fil' ? 'Филворд решён' : 'Слова найдены'; $('w-time').textContent = S.gaveUp ? 'Слова открыты' : fmt(S.time);
+      $('w-lines').innerHTML = (S.mode === 'line' ? `Тайное слово: <b>${S.p.secret.w}</b>${S.secretGuessed ? ' — вы его разгадали!' : ''}<br>` : '') + `Слов: ${S.p.words.length} · подсказок: ${S.hints}${S.def ? ' · по определениям' : !S.list && !S.gaveUp ? ' · без списка слов' : ''}${!S.gaveUp && !S.no && st.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`;
     }, 900);
   }
   // ---------- время и сохранение ----------
@@ -575,10 +583,11 @@ table.stats td { border-bottom-color:var(--border); }
   PGDaily.move(LS.save, LS.daily);
     stats = Object.assign(defStats(), load(LS.stats, stats)); if (!stats.fil) stats.fil = { solved: {}, best: {} };
     const sv = readSave(); $('resume-card').classList.toggle('hidden', !sv);
-    if (sv) { const m = sv.mode || 'line'; $('resume-info').textContent = `${sv.daily ? 'Филворд дня' : MODES[m].name + ' · ' + LV(m, sv.p.level, sv.p.custom).name} · ${sv.found.length === sv.p.words.length ? 'осталось тайное слово' : `найдено ${sv.found.length} из ${sv.p.words.length}`} · ${fmt(sv.time)}`; }
+    if (sv) { const m = sv.mode || 'line'; $('resume-info').textContent = `${sv.daily ? 'Филворд дня' : sv.no ? 'Коллекция · ' + setName(sv.no, sv.p) : MODES[m].name + ' · ' + LV(m, sv.p.level, sv.p.custom).name} · ${sv.found.length === sv.p.words.length ? 'осталось тайное слово' : `найдено ${sv.found.length} из ${sv.p.words.length}`} · ${fmt(sv.time)}`; }
     const dsv = readSave(LS.daily), dcur = dsv && dsv.dateKey === todayKey(), prog = (s) => `найдено ${s.found.length} из ${s.p.words.length} · ${fmt(s.time)}`;
     PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Филворд дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончен: ' + prog(dsv) : '', () => resume(LS.daily));
     PGDaily.archMenu({ game: 'words', title: 'Филворды прошлых дней', what: 'Филворд дня', g: 'm', stats: () => stats, daily: dsv, saved: readSave(LS.arch), prog, resume: (own) => resume(own ? LS.daily : LS.arch), begin: newDaily });
+    { const n = setDone().length; $('set-btn').textContent = '🧭 Коллекция: 248 тематических филвордов' + (n ? ` — решено ${n}` : ''); }
     const dr = stats.daily.results[todayKey()]; $('daily-btn').textContent = dcur ? 'Продолжить' : dr != null ? 'Ещё раз' : 'Играть'; $('daily-info').textContent = dcur ? 'Идёт решение: ' + prog(dsv) : dr != null ? `Решён сегодня за ${fmt(dr)} · серия ${stats.daily.streak} дн.` : 'Один и тот же для всех, средний уровень';
     $('mode-sub').textContent = MODES[prefs.mode].sub;
     $('modes').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.m === prefs.mode); b.onclick = () => { prefs.mode = b.dataset.m; store(LS.prefs, prefs); renderMenu(); }; });
@@ -591,7 +600,7 @@ table.stats td { border-bottom-color:var(--border); }
     $('new-btn').textContent = prefs.mode === 'fil' ? 'Новый филворд' : 'Новый поиск слов';
     const sum = (o) => [1, 2, 3, 4, 5, 6].reduce((a, l) => a + (o.solved[l] || 0), 0), cell = (o, l) => `${o.solved[l] || 0} / ${o.best[l] ? fmt(o.best[l]) : '—'}`;
     const total = sum(stats.fil) + sum(stats);
-    $('stats').innerHTML = [['Решено филвордов', sum(stats.fil)]].concat([1, 2, 3, 4, 5].map((l) => [`· ${WS.FIL[l].name}: решено / лучшее время`, cell(stats.fil, l)]), [['· Свои филворды: решено', stats.fil.solved[6] || 0]], [['Решено «Поиск слов»', sum(stats)], ['Разгадано тайных слов', stats.secrets || 0], ['Найдено слов всего', stats.words || 0]]).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+    $('stats').innerHTML = [['Решено филвордов', sum(stats.fil)]].concat([1, 2, 3, 4, 5].map((l) => [`· ${WS.FIL[l].name}: решено / лучшее время`, cell(stats.fil, l)]), [['· Свои и из коллекции: решено', stats.fil.solved[6] || 0]], [['Решено «Поиск слов»', sum(stats)], ['Разгадано тайных слов', stats.secrets || 0], ['Найдено слов всего', stats.words || 0]]).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
     $('ver').textContent = VERSION; let later = false; try { later = !!localStorage.getItem('wordsTutorLater'); } catch (e) {}
     $('tut-offer').classList.toggle('hidden', !!(total || sv || later || (window.PGTutor && PGTutor.isDone('words'))));
   }
@@ -632,7 +641,7 @@ table.stats td { border-bottom-color:var(--border); }
   $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => resume(); $('menu-btn').onclick = showMenu;
   $('hint-btn').onclick = hint; $('give-btn').onclick = () => { if (confirm('Открыть все слова? Игра не будет засчитана.')) giveUp(); };
   $('secret-btn').onclick = checkSecret; $('secret').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkSecret(); }); $('secret-show').onclick = () => showSecret(false);
-  $('w-again').onclick = () => PGFresh('words', () => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list, def: prefs.def })); $('w-menu').onclick = showMenu;
+  $('set-btn').onclick = collection; $('w-again').onclick = () => S && S.no && setNext() ? openSet(setDone().includes(S.no) && S.no % 4 && !setDone().includes(S.no + 1) ? S.no + 1 : setNext()) : PGFresh('words', () => startNew({ mode: prefs.mode, level: prefs.level, theme: prefs.theme, list: prefs.list, def: prefs.def })); $('w-menu').onclick = showMenu;
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('wordsTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   addEventListener('resize', () => { if (S) { sizeBoard(); render(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -644,7 +653,7 @@ table.stats td { border-bottom-color:var(--border); }
     local: (id) => { const k = id.slice(3), d = stats.daily; return d && d.results[k] != null && d.hints && d.hints[k] != null ? { time: d.results[k] * 1000, hints: d.hints[k] } : null; } });
   if (window.PGSync) { PGSync.mountRow($('sync-row'), true); PGSync.follow(() => (S && !S.tutorial && !S.secretDone && !$('game').classList.contains('hidden') && S.found.length < S.p.words.length ? slot(S) : null), (k) => { resume(k); toast(PGSync.FOLLOW.more, 4000); }, () => { S = null; showMenu(); toast(PGSync.FOLLOW.gone, 4000); }); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
-  window.__ws = { get S() { return S; }, startNew, startDaily, tryWord, tryPath, lineCells, hint, loadD, showMenu, todayKey, get path() { return path; } };
+  window.__ws = { openSet, loadSets, collection, get S() { return S; }, startNew, startDaily, tryWord, tryPath, lineCells, hint, loadD, showMenu, todayKey, get path() { return path; } };
   renderMenu(); loadD().catch(() => {}); PGDaily.prefetch();
 })();
 </script>

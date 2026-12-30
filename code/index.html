@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=b84f6f8714"></script>
-<script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=301908697f"></script>
+<script src="../shared/pg-settings.js?v=2b9b8fd0b8"></script>
+<script src="../shared/pg-music.js?v=c6e4f95519"></script>
+<script src="../shared/pg-sync.js?v=cf89797ddc"></script>
 <script src="../shared/pg-daily.js?v=79ab45092d"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
+<script src="../shared/pg-ach.js?v=668c52e139"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -460,7 +460,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
 <script>
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), VERSION = 'Версия 2.37.2 · 29 декабря 2026';
+  const $ = (id) => document.getElementById(id), VERSION = 'Версия 3.0.0 · 29 декабря 2026';
   const LS = { stats: 'codeStats', save: 'codeSave', daily: 'codeDailySave', arch: 'codeArchSave', archw: 'codeArchWeekSave', week: 'codeWeekSave', prefs: 'codePrefs' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -503,19 +503,22 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
     startNew(Object.assign({ level: 9, ready: { level: 9, rows, cols, grid, num, letters, keys: [], words, theme: 'Всё', unique: true } }, o));
   }
   const lost = () => toast('Не загрузилось. Проверьте интернет', 3500);
+  // главы кампании: название, номера в hard.txt, сколько слов. Номера не меняются — по ним помним решённое
+  const CAMP = [['Первые шифры', 101, 125, '34–38 слов'], ['Уверенный шаг', 126, 150, '38–42 слова'], ['Дорога без подсказок', 1, 25, '40–50 слов'], ['Плотная сетка', 26, 50, '50–60 слов'], ['Длинная партия', 51, 75, '60–80 слов'], ['Сотня слов', 76, 100, '80–102 слова'], ['За сотней', 151, 175, '104–110 слов'], ['Большая карта', 176, 200, '110–116 слов'], ['Почти вслепую', 201, 225, '116–122 слова'], ['Мастер шифров', 226, 250, '122–128 слов']];
+  const campName = (no) => { const i = CAMP.findIndex(([, a, b]) => no >= a && no <= b); return i < 0 ? '№ ' + no : `глава ${i + 1}, № ${no - CAMP[i][1] + 1}`; }, campNext = () => PGSet.next({ chapters: CAMP.map(([, a, b]) => ({ items: Array.from({ length: b - a + 1 }, (_, i) => ({ id: a + i })) })), done: new Set(doneSet()) });
+  const playNo = (no) => { const sv = readSave(); if (sv && sv.no === no) return resume(); PGFresh('code', () => openHard(no)); };
   const openHard = (no) => loadL('hard.txt').then((l) => openReady(l[no - 1], { no })).catch(lost);
   const openWeek = (k, arch) => loadL('week.txt').then((l) => openReady(l[((weekIdx(k) % l.length) + l.length) % l.length], { week: k, arch })).catch(lost);
   function startWeek() { const k = weekKey(), sv = readSave(LS.week); PGDaily.start(sv, 'week', k, 'code', sv ? 'Ключворд недели с ' + PGDaily.human(sv.week) : '', 'm', () => resume(LS.week), () => openWeek(k), 'week'); }
   function collection() {
-    const d = new Set(doneSet()), ov = document.createElement('div'); ov.className = 'kset'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Коллекция ключвордов'); ov.innerHTML = `<div><h3>100 ключвордов без ключа</h3><p style="margin:0 0 14px;color:var(--k-mu);font-size:14px;line-height:1.5">Ни одной открытой буквы, только повторы чисел и длина слов. Чем дальше, тем больше поле: от 40 до 100 слов.</p><div class="pw">${Array.from({ length: 100 }, (_, i) => `<button type="button" data-n="${i + 1}" class="${d.has(i + 1) ? 'done' : ''}" aria-label="Номер ${i + 1}${d.has(i + 1) ? ', решён' : ''}">${i + 1}</button>`).join('')}</div><button class="big" type="button" data-x style="margin-top:14px">Закрыть</button></div>`;
-    const off = () => { ov.remove(); document.removeEventListener('keydown', esc); }, esc = (e) => { if (e.key === 'Escape') off(); }; document.addEventListener('keydown', esc); ov.onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { off(); const sv = readSave(); if (sv && sv.no === +b.dataset.n) return resume(); PGFresh('code', () => openHard(+b.dataset.n)); } else if (e.target === ov || e.target.closest('[data-x]')) off(); }; document.body.appendChild(ov);
+    const sv = readSave(); PGSet.open({ title: 'Кампания: 250 ключвордов без ключа', text: 'Ни одной открытой буквы: только повторы чисел и длина слов. От главы к главе поле растёт — с 34 до 128 слов.', chapters: CAMP.map(([name, a, b, w]) => ({ name, note: w, items: Array.from({ length: b - a + 1 }, (_, i) => ({ id: a + i, label: i + 1 })) })), done: new Set(doneSet()), now: sv && sv.no ? sv.no : null, pick: playNo });
   }
   function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'code', sv ? 'Ключворд дня за ' + PGDaily.human(sv.dateKey) : '', 'm', () => resume(LS.daily), () => newDaily()); }
   const readSave = (k) => { const d = load(k || LS.save, null), P = d && d.p; return P && Array.isArray(P.letters) && Array.isArray(P.keys) && Array.isArray(d.ans) && KW.LEVELS[P.level] ? d : null; };      // повреждённое сохранение не показываем
   function resume(k) { const sv = readSave(k); if (!sv) return; loadD().then(() => { S = sv; openGame(); }); }
   function openGame() {
     $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('game').classList.remove('hidden');
-    const L = KW.LEVELS[S.p.level]; $('lv').innerHTML = `${S.daily ? 'Ключворд дня' + (S.arch ? ' · ' + PGDaily.human(S.dateKey) : '') : S.week ? 'Ключворд недели' : S.no ? `Коллекция · № ${S.no}` : 'Ключворд · ' + L.name + (S.p.theme && S.p.theme !== 'Всё' ? ' · ' + S.p.theme : '')}<small>разных букв: ${S.p.letters.length}${S.p.keys.length ? ' · в ключе: ' + S.p.keys.length : ' · без ключа'}</small>`;
+    const L = KW.LEVELS[S.p.level]; $('lv').innerHTML = `${S.daily ? 'Ключворд дня' + (S.arch ? ' · ' + PGDaily.human(S.dateKey) : '') : S.week ? 'Ключворд недели' : S.no ? `Кампания · ${campName(S.no)}` : 'Ключворд · ' + L.name + (S.p.theme && S.p.theme !== 'Всё' ? ' · ' + S.p.theme : '')}<small>разных букв: ${S.p.letters.length}${S.p.keys.length ? ' · в ключе: ' + S.p.keys.length : ' · без ключа'}</small>`;
     if (S.sel == null) S.sel = firstOpen(); buildBoard(); buildKbd(); render(); startClock();
   }
   const firstOpen = () => { for (let n = 1; n <= S.p.letters.length; n++) if (!S.ans[n]) return n; return 1; };
@@ -593,7 +596,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
     }
     if (S.tutorial) return;      // обучение начатую игру не трогает
     try { localStorage.removeItem(slot(S)); } catch (e) {}
-    const me = S; setTimeout(() => { if (S !== me) return; $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'kw_' + S.dateKey, { time: S.time * 1000, hints: S.hints }); const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (!S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), Object.assign({ icon: '🔑', time: S.time * 1000, hints: S.hints, path: 'code/', pic: { kind: 'cells', grid: S.p.grid, num: S.p.num, big: true, ink: '#4A1E08', tint: '#FFD3B0', mark: (r, c) => S && S.p.num[r][c] % 3 === 1 } }, S.daily ? { title: 'Ключворд дня', date: S.dateKey, streak: S.arch ? 0 : stats.daily.streak } : S.week ? { title: 'Ключворд недели', sub: 'неделя с ' + PGDaily.human(S.week) } : { title: 'Ключворд', sub: S.no ? 'Коллекция, № ' + S.no : KW.LEVELS[S.p.level].name })); $('win').classList.remove('hidden'); $('w-time').textContent = S.gaveUp ? 'Ответы открыты' : fmt(S.time);
+    const me = S; setTimeout(() => { if (S !== me) return; $('pgr-win').innerHTML = ''; if (S.firstDaily && window.PGRec) PGRec.winLine($('pgr-win'), 'kw_' + S.dateKey, { time: S.time * 1000, hints: S.hints }); const shb = document.querySelector('#win .pgs-share'); if (shb) shb.remove(); if (!S.gaveUp && window.PGShare) PGShare.attach($('pgr-win'), Object.assign({ icon: '🔑', time: S.time * 1000, hints: S.hints, path: 'code/', pic: { kind: 'cells', grid: S.p.grid, num: S.p.num, big: true, ink: '#4A1E08', tint: '#FFD3B0', mark: (r, c) => S && S.p.num[r][c] % 3 === 1 } }, S.daily ? { title: 'Ключворд дня', date: S.dateKey, streak: S.arch ? 0 : stats.daily.streak } : S.week ? { title: 'Ключворд недели', sub: 'неделя с ' + PGDaily.human(S.week) } : { title: 'Ключворд', sub: S.no ? 'Кампания, ' + campName(S.no) : KW.LEVELS[S.p.level].name })); $('w-again').textContent = S.no && campNext() ? 'Следующий в кампании' : 'Ещё один'; $('win').classList.remove('hidden'); $('w-time').textContent = S.gaveUp ? 'Ответы открыты' : fmt(S.time);
       $('w-lines').innerHTML = `Букв: ${S.p.letters.length} · подсказок: ${S.hints} · проверок: ${S.checks}${!S.gaveUp && stats.best[S.p.level] === S.time ? '<br>Лучшее время на этом уровне!' : ''}`; }, 700);
   }
   // ---------- время, сохранение, меню ----------
@@ -605,12 +608,12 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   PGDaily.move(LS.save, LS.daily);
     moveWeek(); stats = readStats();
     const sv = readSave(); $('resume-card').classList.toggle('hidden', !sv);
-    if (sv) $('resume-info').textContent = `${sv.daily ? 'Ключворд дня' : sv.no ? `Коллекция, № ${sv.no}` : KW.LEVELS[sv.p.level].name} · разгадано ${sv.ans.filter(Boolean).length} из ${sv.p.letters.length} · ${fmt(sv.time)}`;
+    if (sv) $('resume-info').textContent = `${sv.daily ? 'Ключворд дня' : sv.no ? `Кампания, ${campName(sv.no)}` : KW.LEVELS[sv.p.level].name} · разгадано ${sv.ans.filter(Boolean).length} из ${sv.p.letters.length} · ${fmt(sv.time)}`;
     const dsv = readSave(LS.daily), dcur = dsv && dsv.dateKey === todayKey(), prog = (s) => `разгадано ${s.ans.filter(Boolean).length} из ${s.p.letters.length} · ${fmt(s.time)}`;
     PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Ключворд дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончен: ' + prog(dsv) : '', () => resume(LS.daily));
     PGDaily.archMenu({ game: 'code', title: 'Ключворды прошлых дней', what: 'Ключворд дня', g: 'm', stats: () => stats, daily: dsv, saved: readSave(LS.arch), prog, resume: (own) => resume(own ? LS.daily : LS.arch), begin: newDaily, week: { title: 'Ключворды прошлых недель', what: 'Ключворд недели', from: W0, id: (m) => m, monday: (w) => w, val: (id) => { const r = weekDone(id); return r; }, own: readSave(LS.week), saved: readSave(LS.archw), resume: (own) => resume(own ? LS.week : LS.archw), begin: (id) => openWeek(id, true) } });
     const dr = stats.daily.results[todayKey()]; $('daily-btn').textContent = dcur ? 'Продолжить' : dr != null ? 'Ещё раз' : 'Играть'; $('daily-info').textContent = dcur ? 'Идёт решение: ' + prog(dsv) : dr != null ? `Решён сегодня за ${fmt(dr)} · серия ${stats.daily.streak} дн.` : 'Один и тот же для всех, средний уровень';
-    { const w = weekKey(), d = doneSet(), wsv = readSave(LS.week), on = wsv && wsv.week === w, wr = weekDone(w); PGDaily.old('old-week', wsv && !on, wsv ? 'Ключворд недели с ' + PGDaily.human(wsv.week) : '', wsv ? 'Не закончен: ' + prog(wsv) : '', () => resume(LS.week)); $('week-info').textContent = on ? 'Идёт решение: ' + prog(wsv) : wr != null ? (wr ? `Решён за ${fmt(wr)}` : 'Решён') + '. Новый — в понедельник' : 'Большой, без единой открытой буквы. Один для всех'; $('week-btn').textContent = on ? 'Продолжить' : wr != null ? 'Ещё раз' : 'Играть'; $('set-btn').textContent = `🗿 Коллекция: 100 ключвордов без ключа${d.length ? ` — решено ${d.length}` : ''}`; if (!$('theme').options.length) $('theme').innerHTML = THEMES.map((t) => `<option>${t}</option>`).join(''); $('theme').value = THEMES.includes(prefs.theme) ? prefs.theme : 'Всё'; }
+    { const w = weekKey(), d = doneSet(), wsv = readSave(LS.week), on = wsv && wsv.week === w, wr = weekDone(w); PGDaily.old('old-week', wsv && !on, wsv ? 'Ключворд недели с ' + PGDaily.human(wsv.week) : '', wsv ? 'Не закончен: ' + prog(wsv) : '', () => resume(LS.week)); $('week-info').textContent = on ? 'Идёт решение: ' + prog(wsv) : wr != null ? (wr ? `Решён за ${fmt(wr)}` : 'Решён') + '. Новый — в понедельник' : 'Большой, без единой открытой буквы. Один для всех'; $('week-btn').textContent = on ? 'Продолжить' : wr != null ? 'Ещё раз' : 'Играть'; $('set-btn').textContent = `🗿 Кампания: 250 ключвордов без ключа${d.length ? ` — решено ${d.length}` : ''}`; if (!$('theme').options.length) $('theme').innerHTML = THEMES.map((t) => `<option>${t}</option>`).join(''); $('theme').value = THEMES.includes(prefs.theme) ? prefs.theme : 'Всё'; }
     $('levels').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((l) => `<button data-l="${l}" class="${prefs.level === l ? 'on' : ''}">${KW.LEVELS[l].name}<small>${KW.LEVELS[l].words} ${PGPl(KW.LEVELS[l].words, 'слово', 'слова', 'слов')}${KW.LEVELS[l].keys ? ` · ключ: ${KW.LEVELS[l].keys} ${PGPl(KW.LEVELS[l].keys, 'буква', 'буквы', 'букв')}` : ', ни одной открытой буквы'}</small></button>`).join('');
     $('levels').querySelectorAll('button').forEach((b) => { b.onclick = () => { prefs.level = +b.dataset.l; store(LS.prefs, prefs); renderMenu(); }; });
     const total = [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((a, l) => a + (stats.solved[l] || 0), 0);
@@ -638,7 +641,7 @@ html[data-theme="dark"] #codes button.on small, html[data-theme="dark"] #board .
   // ---------- кнопки ----------
   $('theme').onchange = () => { prefs.theme = $('theme').value; store(LS.prefs, prefs); }; $('week-btn').onclick = startWeek; $('set-btn').onclick = collection; $('new-btn').onclick = () => startNew({ level: prefs.level, theme: prefs.theme }); $('daily-btn').onclick = startDaily; $('resume-btn').onclick = () => resume(); $('menu-btn').onclick = showMenu;
   $('hint-btn').onclick = hint; $('check-btn').onclick = check; $('give-btn').onclick = () => { if (confirm('Открыть все буквы? Ключворд не будет засчитан.')) giveUp(); };
-  $('w-again').onclick = () => PGFresh('code', () => startNew({ level: prefs.level, theme: prefs.theme })); $('w-menu').onclick = showMenu;
+  $('w-again').onclick = () => { if (S && S.no) { const n = campNext(); if (n) return openHard(n.id); } PGFresh('code', () => startNew({ level: prefs.level, theme: prefs.theme })); }; $('w-menu').onclick = showMenu;
   $('tut-btn').onclick = startTutorial; $('tut-start').onclick = () => { $('tut-offer').classList.add('hidden'); startTutorial(); }; $('tut-later').onclick = () => { try { localStorage.setItem('codeTutorLater', '1'); } catch (e) {} $('tut-offer').classList.add('hidden'); };
   addEventListener('resize', () => { if (S) sizeBoard(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

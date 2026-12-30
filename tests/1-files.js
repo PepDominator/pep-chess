@@ -1,8 +1,8 @@
 // Все ли файлы загружены и подходят ли они друг другу. Чаще всего ломается именно это: часть файлов не долетела до GitHub
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), vm = require('vm'), { ROOT, GAMES } = require('./lib');
 module.exports = async ({ report }) => {
-  const read = (f) => fs.readFileSync(path.join(ROOT, f)), has = (f) => fs.existsSync(path.join(ROOT, f)), text = (f) => read(f).toString('utf8'), dirs = [''].concat(GAMES.map((g) => g + '/')), pages = [...dirs, 'licenses/', 'profile/', 'chess/puzzles/', 'chess/openings/', 'chess/endgames/', 'sudoku/learn/', 'draughts/tasks/', 'nonogram/color/'].filter((d) => has(d + 'index.html')).map((d) => d + 'index.html');
-  report(pages.length === GAMES.length + 9, 'все страницы на месте', pages.length); let miss = [], old = new Set(), vers = new Map();
+  const read = (f) => fs.readFileSync(path.join(ROOT, f)), has = (f) => fs.existsSync(path.join(ROOT, f)), text = (f) => read(f).toString('utf8'), dirs = [''].concat(GAMES.map((g) => g + '/')), pages = [...dirs, 'licenses/', 'profile/', 'chess/puzzles/', 'chess/openings/', 'chess/endgames/', 'sudoku/learn/', 'draughts/tasks/', 'draughts/openings/', 'nonogram/color/'].filter((d) => has(d + 'index.html')).map((d) => d + 'index.html');
+  report(pages.length === GAMES.length + 10, 'все страницы на месте', pages.length); let miss = [], old = new Set(), vers = new Map();
   for (const f of pages) {
     const s = text(f), dir = path.posix.dirname(f); for (const m of s.matchAll(/(?:src|href)="([^"#]+?)(?:\?v=(\w+))?"/g)) {
       if (/^(https?:|data:|mailto:|javascript:|\/\/)|[$'{+]/.test(m[1])) continue; let q = path.posix.join(dir, m[1].split('?')[0]); if (m[1].startsWith('/')) q = m[1].slice(1); if (q === '.' || q.endsWith('/')) q = path.posix.join(q, 'index.html'); if (q.startsWith('..')) continue; if (!has(q)) { miss.push(f + ' → ' + q); continue; }

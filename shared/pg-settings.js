@@ -11,7 +11,7 @@
     coral: { n: 'Коралл', l: '#F4E1D2', d: '#C97C63' },
     night: { n: 'Синяя ночь', l: '#C9D3E6', d: '#51628A' }
   };
-  const DEFAULTS = { sound: true, music: false, musicVol: 0.5, confirm: false, board: 'classic', nums: true, chat: true, showGames: true, theme: 'auto', palLight: 'paper', palDark: 'night', vibro: true, seasonal: true, notify: false };
+  const DEFAULTS = { sound: true, music: false, musicVol: 0.5, musicSet: 'all', musicMix: false, musicFade: true, confirm: false, board: 'classic', nums: true, chat: true, showGames: true, theme: 'auto', palLight: 'paper', palDark: 'night', vibro: true, seasonal: true, notify: false };
   function get() { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } }
   // Тема оформления: светлая, тёмная или как в системе
   const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -144,7 +144,7 @@
     if (document.getElementById('pg-ov')) return;
     const ov = document.createElement('div'); ov.className = 'pg-ov'; ov.id = 'pg-ov';
     const isDr = !!window.PG_DRAUGHTS, noBoard = document.documentElement.dataset.game === 'five';      // в «Пяти буквах» нет доски и соперника — лишние строки не показываем
-    const musText = (s) => (s.music && window.PGMusic && window.PGMusic.status ? window.PGMusic.status : 'Джаз-фьюжн: в каждой игре — своя мелодия. Около 4 МБ на игру, скачивается один раз');
+    const musText = (s) => (s.music && window.PGMusic && window.PGMusic.status ? window.PGMusic.status : '36 композиций в трёх коллекциях, у каждой игры свои мелодии. Около 4 МБ каждая, загружаются по одной');
     const musLive = () => { const e = ov.querySelector('#pg-mus-st'), t = musText(get()); if (e && e.textContent !== t) e.textContent = t; if (e && window.PGMusic && window.PGMusic.native) window.PGMusic.native(e.parentNode); };      // надпись меняется вместе с тем, что слышно
     function paint() {
       const s = get();
@@ -156,7 +156,7 @@
         <div class="pg-row"><div><b>Вибрация</b><span class="d">Лёгкий отклик телефона на верный ответ, промах и победу</span></div>${sw('vibro')}</div>
         <div class="pg-row"><div><b>Сезонное оформление</b><span class="d">Гирлянда и ёлка на Новый год, снежинки зимой, листья осенью, лепестки весной</span></div>${sw('seasonal')}</div>
         <div class="pg-row"><div><b>Музыка</b><span class="d" id="pg-mus-st">${musText(s)}</span></div>${sw('music')}</div>
-        ${s.music && !(window.PGMusic && window.PGMusic.soft === false) ? `<label class="pg-row pg-vol"><span>Громкость музыки</span><input type="range" min="5" max="100" value="${Math.round(s.musicVol * 100)}"></label>` : ''}
+        ${s.music && !(window.PGMusic && window.PGMusic.soft === false) ? `<label class="pg-row pg-vol"><span>Громкость музыки</span><input type="range" min="5" max="100" value="${Math.round(s.musicVol * 100)}"></label>` : ''}${s.music && window.PGMusic && window.PGMusic.panel ? '<div id="pg-mus-panel"></div>' : ''}
         ${noBoard ? '' : `<div class="pg-row"><div><b>Подтверждать ход</b><span class="d">После хода появляется кнопка «Подтвердить» — удобно на телефоне, чтобы не ходить случайно</span></div>${sw('confirm')}</div>
         <div class="pg-row"><div><b>Чат в партии</b><span class="d">Кнопка чата и сообщения соперника в онлайн-партиях. Выключите, если не хотите видеть сообщения</span></div>${sw('chat')}</div>`}
         <div id="pg-game-row"></div>
@@ -171,7 +171,7 @@
       window.PGS.mountThemeRow(ov.querySelector('#pg-theme-row')); window.PGS.install.mountRow(ov.querySelector('#pg-install-row'));
       if (window.PGGameRow) window.PGGameRow(ov.querySelector('#pg-game-row')); if (window.PGSync) window.PGSync.mountRow(ov.querySelector('#pg-sync-row')); if (window.PGHome) window.PGHome.row(ov.querySelector('#pg-bak-row'));
       ov.querySelectorAll('.pg-sw[data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; set({ [k]: !get()[k] }); paint(); }; });
-      const mv = ov.querySelector('.pg-vol input'); if (mv) mv.oninput = () => set({ musicVol: mv.value / 100 });
+      if (window.PGMusic && window.PGMusic.panel) window.PGMusic.panel(ov.querySelector('#pg-mus-panel')); const mv = ov.querySelector('.pg-vol input'); if (mv) mv.oninput = () => set({ musicVol: mv.value / 100 });
       ov.querySelectorAll('.pg-th').forEach((b) => { b.onclick = () => { set({ board: b.dataset.b }); paint(); }; });
       const hideRow = ov.querySelector('#pg-hide-row'); if (hideRow && typeof window.pgHideMine === 'function') { hideRow.style.display = 'flex'; ov.querySelector('#pg-hide-btn').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = '…'; try { const n = await window.pgHideMine(); b.textContent = n ? 'Скрыто: ' + n : 'Нечего скрывать'; } catch (err) { console.error(err); b.textContent = 'Не удалось'; } }; }
       ov.querySelector('.pg-close').onclick = close;
@@ -414,11 +414,25 @@ window.PGFx = function () {
     if (T < 170) requestAnimationFrame(step); else cv.remove(); }; requestAnimationFrame(step);
 };
 
+// ============ Окно коллекции: главы с номерами заданий (ключворды, филворды, судоку) ============
+// o: title, text, chapters: [{ name, note, items: [{ id, label, sub }] }], done — Set решённых id, now — начатое, pick(id), rows — главы в одну строку
+window.PGSet = {
+  next: (o) => { for (const c of o.chapters) for (const x of c.items) if (!o.done.has(x.id)) return x; return null; },
+  open(o) {
+    const old = document.querySelector('.pg-set'); if (old) old.remove(); const ov = document.createElement('div'), was = document.activeElement, all = o.chapters.reduce((n, c) => n + c.items.length, 0), got = o.chapters.reduce((n, c) => n + c.items.filter((x) => o.done.has(x.id)).length, 0), nx = window.PGSet.next(o); ov.className = 'pg-set'; ov.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="pg-set-t"><h3 id="pg-set-t"></h3><p></p><div class="bar"><i></i></div><button type="button" class="go"></button><div class="l"></div><button type="button" class="x">Закрыть</button></div>';
+    ov.querySelector('h3').textContent = o.title; ov.querySelector('p').textContent = `${o.text} Решено ${got} из ${all}.`; ov.querySelector('.bar i').style.width = 100 * got / all + '%'; const go = ov.querySelector('.go'); go.textContent = o.now != null ? 'Продолжить начатое' : got ? 'Следующее задание' : 'Начать с первого'; go.hidden = !nx && o.now == null; go.onclick = () => { close(); o.pick(o.now != null ? o.now : nx.id); };
+    ov.querySelector('.l').innerHTML = o.chapters.map((c, i) => { const d = c.items.filter((x) => o.done.has(x.id)).length; return `<section class="${o.rows ? 'row' : ''}"><h4>${c.name}<small>${d === c.items.length ? '✓ пройдено' : d ? `${d} из ${c.items.length}` : c.note || ''}</small></h4><div>${c.items.map((x) => `<button type="button" data-c="${i}" data-id="${x.id}" class="${o.done.has(x.id) ? 'done' : ''}${o.now === x.id ? ' now' : ''}" aria-label="${c.name}, ${x.label}${x.sub ? ', ' + x.sub : ''}${o.done.has(x.id) ? ', решено' : ''}">${x.label}${x.sub ? `<small>${x.sub}</small>` : ''}</button>`).join('')}</div></section>`; }).join('');
+    function close() { ov.remove(); document.removeEventListener('keydown', key, true); if (was && was.focus) was.focus({ preventScroll: true }); } const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', key, true); ov.onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) { close(); o.pick(+b.dataset.id); } else if (e.target === ov || e.target.closest('.x')) close(); }; document.body.appendChild(ov); const cur = ov.querySelector(`[data-id="${o.now != null ? o.now : nx ? nx.id : -1}"]`); if (cur && got) cur.scrollIntoView({ block: 'center' }); ov.firstChild.scrollTop = Math.max(0, ov.firstChild.scrollTop - 60); go.focus({ preventScroll: true });
+  }
+};
+{ const st = document.createElement('style'); st.textContent = '.pg-set { position:fixed; inset:0; z-index:400; background:rgba(20,26,22,.5); display:flex; align-items:center; justify-content:center; padding:16px; } .pg-set > div { box-sizing:border-box; width:100%; max-width:600px; max-height:calc(100dvh - 32px); overflow-y:auto; border-radius:22px; padding:22px; background:var(--k-panel); color:var(--k-tx); } .pg-set h3 { margin:0 0 8px; font-size:23px; } .pg-set p { margin:0 0 12px; color:var(--k-mu); font-size:14px; line-height:1.5; } .pg-set .bar { height:8px; border-radius:4px; background:var(--k-hover); overflow:hidden; } .pg-set .bar i { display:block; height:100%; background:var(--k-acc); } .pg-set button { border:1px solid var(--k-line); border-radius:12px; background:var(--k-surf); color:var(--k-tx); font:650 15px inherit; font-family:inherit; cursor:pointer; } .pg-set .go, .pg-set .x { display:block; width:100%; min-height:48px; margin-top:14px; } .pg-set .go { background:var(--k-acc); border-color:var(--k-acc); color:#fff; } .pg-set .go[hidden] { display:none; } .pg-set h4 { margin:18px 0 8px; font-size:15.5px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; } .pg-set h4 small { font-weight:400; font-size:13px; color:var(--k-mu); text-align:right; } .pg-set section > div { display:grid; grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:7px; } .pg-set section button { min-height:44px; padding:5px 0; } .pg-set section button small { display:block; font-size:11px; font-weight:400; opacity:.8; } .pg-set .done { background:var(--k-acc); border-color:var(--k-acc); color:#fff; } .pg-set .now { outline:2px solid var(--k-tx); outline-offset:1px; } .pg-set .row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; border-top:1px solid var(--k-line); padding:9px 0; margin-top:0; } .pg-set .row:first-child { margin-top:14px; } .pg-set .row h4 { display:block; margin:0; } .pg-set .row h4 small { display:block; text-align:left; margin-top:1px; } .pg-set .row > div { grid-template-columns:repeat(4,48px); }'; document.head.appendChild(st); }
+
 // ============ Незаметное обновление открытой страницы ============
 // При каждом открытии сайт и так берёт свежие файлы. Здесь — про вкладку, которая висит давно, и приложение, которое свернули и развернули.
 // Узнаём из version.json, что вышла новая версия, и перезагружаем страницу, только когда это никому не мешает: открыто меню, нет окон, музыки, ожидания соперника и набранного текста.
 // Лучше всего — пока вкладка скрыта; иначе — сразу при возвращении, пока ничего не нажали, или после двух минут без действий. Идущую игру не трогаем никогда
-window.PGVersion = '2.37.2';
+window.PGVersion = '3.0.0';
 (function () {
   const src = (document.currentScript || {}).src || ''; if (!src || window.PGUpdate) return; const FILE = src.replace(/shared\/pg-settings\.js.*$/, 'version.json'), KEY = 'pgUpdate', IDLE = 120000;
   let fresh = null, last = 0, input = Date.now(), back = 0, going = false;
@@ -427,7 +441,7 @@ window.PGVersion = '2.37.2';
   function quiet() {
     try {
       if (window.PGQuiet) { if (!window.PGQuiet()) return false; } else { const m = document.getElementById('menu') || document.getElementById('setup'), g = document.getElementById('game') || document.getElementById('game-ui'); if ((m && !seen(m)) || seen(g)) return false; }
-      if (['setup-view-waiting', 'setup-view-join-prompt', 'lobby'].some((i) => seen(document.getElementById(i)))) return false;
+      if (['setup-view-waiting', 'setup-view-join-prompt', 'v-wait', 'v-invite', 'lobby'].some((i) => seen(document.getElementById(i)))) return false;
       if (window.PGMusic && window.PGMusic.state !== 'off') return false; if (window.PGTutor && window.PGTutor.active && window.PGTutor.active()) return false;
       if ([...document.querySelectorAll('[role="dialog"], .pg-ov, .pg-ask, .ov, .pga-ov, .pgf-ov, .pgi-ov, .pgl-ov, .pgs-sheet')].some(seen)) return false;
       const a = document.activeElement; if (a && (a.isContentEditable || /^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range)$/.test(a.type)))) return false;

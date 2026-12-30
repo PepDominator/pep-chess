@@ -18,11 +18,11 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=b84f6f8714"></script>
-<script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=301908697f"></script>
+<script src="../shared/pg-settings.js?v=2b9b8fd0b8"></script>
+<script src="../shared/pg-music.js?v=c6e4f95519"></script>
+<script src="../shared/pg-sync.js?v=cf89797ddc"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
+<script src="../shared/pg-ach.js?v=668c52e139"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <script>
@@ -477,7 +477,9 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   <div class="content">
     <div id="resume-card" class="card hidden"><div><b>Продолжить</b><small id="resume-info"></small></div><button id="resume-btn">Играть</button></div>
     <div class="title" style="margin-top:4px"><label for="sto-theme">Тема вопросов</label></div>
-    <select id="sto-theme" style="margin-bottom:12px"></select>
+    <select id="sto-theme" style="margin-bottom:12px;width:100%;min-width:0;max-width:100%"></select>
+    <div class="title"><label for="sto-year">Годы передачи</label></div>
+    <select id="sto-year" style="margin-bottom:12px;width:100%;min-width:0;max-width:100%"></select>
     <div class="card main"><div><b>Новая игра</b><small>Простая, двойная и тройная игра, «Игра наоборот» и большая игра на время</small></div><button id="play-btn">Играть</button></div>
     <div id="team-card" class="card hidden"><div><b>Продолжить игру команд</b><small id="team-info"></small></div><button id="team-go">Играть</button></div>
     <div class="card"><div><b>Две команды</b><small>Игра для компании на одном устройстве: розыгрыш, перехват и большая игра для победителей</small></div><button id="team-btn">Собрать</button></div>
@@ -525,7 +527,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), E = window.STO;
-  const VERSION = 'Версия 2.37.2 · 29 декабря 2026';
+  const VERSION = 'Версия 3.0.0 · 29 декабря 2026';
   const LS = { stats: 'stoStats', seen: 'stoSeen', save: 'stoSave' };
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -570,12 +572,16 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   const THEMES = { 'Праздники, свадьбы и гости': /нов(ый|ого|ому|ым|огодн)[а-я]* год|новогодн|праздн|елк|дед[а-я]* мороз|снегур|подар|день рожд|дня рожд|юбиле|8 март|23 февр|рождеств|салют|торт|(?<![а-я])гост(и|ей|ям|ях|ь|ю|я)(?![а-я])|(?<![а-я])тост(а|е|у|ы|ов|ом|ующ)?(?![а-я])|шампанск|маскарад|карнавал|свадьб|свадеб|бракосочет|молодожен|невест|приданое|фейерверк|гирлянд|вечеринк|застол|банкет|выпускн(ой|ого|ых|ые) (бал|вечер)|выпускной|маслениц|пасх|хэллоуин|петард|сюрприз|поздрав|1 апреля|розыгрыш|тамад|шашлык|именин|дискотек|годовщин|(?<![а-я])тан(ец|ц[а-я]*)|торжеств|веселит|корпоратив|пикник|каникул|утренник|открытк|воздушн[а-я]* шар|юбиляр|(?<!в)выходной день|(?<!в)выходные|приглашени|пригласили|маскировк|новосел|угощ|проставл|первого числа/, 'Семья и дети': /(?<![а-я])семь|(?<![а-я])семей|(?<![а-я])мам[аыуе]|(?<![а-я])пап[аыуе](?![а-я])|бабушк|дедушк|(?<![а-я])дет(и|ей|ям|ск)|реб[ее]н|муж(а|у|ем|ья)?(?![а-я])|(?<![а-я])жен[аыуе](?![а-я])|родител|теща|свекров|внук|(?<![а-я])сын|(?<![а-я])дочь|(?<![а-я])дочк|малыш|младен|молодожен|родствен|сестр|(?<![а-я])брат(?![ья]*ск)|игрушк|дочер|свекр|зять|невестк|подрост|школьник|дошколь|детсад|детск/, 'Любовь и отношения': /любов|влюб|свидан|свадьб|жених|невест|поцел|измен|девушк|мужчин|женщин|замуж|женить|парень|парня|молодожен|невест|ухаж|комплимент|романтич|чувств|ревну|ревн|(?<![а-я])муж|(?<![а-я])жен(а|ы|е|у|ой)(?![а-я])|подруг|друг(а|у|ом|зья|зей)?(?![а-я])|дружб|свах|разлук|разв[ео]д/, 'Путешествия и транспорт': /путешеств|турист|отпуск|самолет|поезд|чемодан|пляж|(?<![а-я])мор[еяю](?![а-я])|курорт|загран|дорог[аеу]|автомоб|машин|метро|автобус|корабл|водител|такси|остров|страна|стран[ыеу]|город/, 'Еда': /(?<![а-я])ед(а|у|ы|ой)(?![а-я])|(?<![а-я])едят|блюд|суп|борщ|завтрак|обед|ужин|продукт|холодильник|кухн|приготов|повар|овощ|фрукт|сладк|конфет|пьют|напит|чай|кофе|колбас|картош|мяс|рыб[аыу](?![а-я])|каш[аиу]|хлеб|вкус|сало|салат|пельмен|ресторан|кафе|официант|соус|выпечк|шашлык|арбуз|яблок|морожен|пирог|пирож|молок|масло|(?<![а-я])сыр|специи|десерт|голодн|аппетит|спел(ые|ый)|варенье|варень|(?<![а-я])есть после|диетолог|перекус|бутерброд|пицц|кулинар|кондитер|сахар|печень|шоколад|вино|пив[ао](?![а-я])|блин/, 'Животные': /животн|кош|(?<![а-я])кот|собак|птиц|(?<![а-я])звер|лошад|медвед|(?<![а-я])волк|(?<![а-я])лис|заяц|зайц|обезьян|корова|коров|рыб|насеком|змея|змеи|мыш|слон|(?<![а-я])лев(?![а-я])|льва|пингвин|зоопарк|хвост/, 'Кино, музыка и знаменитости': /кино|фильм|актер|актрис|сериал|мультф|мультик|телевиз|передач|песн|певец|певиц|музык|артист|звезд|театр|цирк|режисс|сказк|герой|герои|книг|писател|концерт/, 'Школа и работа': /школ|учител|ученик|урок|студент|экзамен|двойк|институт|работ[аеуы]|начальник|професс|коллег|зарплат|офис|директор|урок|учеб/, 'Дом и быт': /(?<![а-я])дом[ае]?(?![а-я])|квартир|ремонт|сосед|уборк|посуд|мебел|кроват|диван|ванн|туалет|подъезд|лифт|утюг|стира|пылесос|шкаф|ключ|балкон|дач[аеу](?![а-я])|огород|(?<![а-я])дом(ой|ом|у|ов|ик)?(?![а-я])|мебел|окн|двер|(?<![а-я])стен[аыу]|обои|забор|дачник|сантехник|кран|мастер|гвозд|инструмент|ведр|лампоч|свет(а)?(?![а-я])|часы|будильник|зеркал|подушк|одеял|ковер|ковр|садовод|огородник|грядк|сад(у|а)?(?![а-я])|хозяйк|магазин|покупател|продавец|продавц|рынок|рынк|одежд|шкаф/, 'Спорт и здоровье': /спорт|футбол|хокке|боксер|болел|болезн|врач|больниц|лекарств|похуд|худе|диет|зуб|простуд|таблет|здоров|олимп|тренер|бег(ать|ает|ут)|плава|матч|теннис|лыж|биатл|гонк|спортсмен|чемпион|шахмат|стадион|боксер|боксёр|гимнаст|альпинист|карат|марафон|велосипед|турнир|болельщик|аптек|медсестр|пациент|температур|кашл|насморк|(?<![а-я])сон(?![а-я])|бессонниц|массаж|трениров|фитнес|мышц|сердц|нерв|стоматолог|хирург|йог[аи]|плов|ныря|дайвер|тяжелоатлет|фигурист|бегун/, 'Слова и пословицы': /пословиц|поговорк|крылат|синоним|одним словом|одним-двумя|продолжите|продолжить|образный ряд|переносн|прилагательн|глагол|(?<![а-я])слов(о|а|ом|е|осочетан[а-я]*)(?![а-я])|символ|фраз|называют|можно назвать|начинается/, 'Искусство и книги': /картин|художник|скульпт|музе[йяе]|писател|книг|литератур|поэт|стих|роман(а|е|ов)?(?![а-я])|сказк|сказоч|басн|пушкин|шедевр|изобра|портрет|рисун|рисов|персонаж|театр|балет|опер(а|ы|е|у)(?![а-я])|фотограф/ };
   const HOL = 'Праздники, свадьбы и гости', HOLA = /праздник|новый год|нового года|день рожд|дня рожд|(?<![а-я])свадьб|юбиле|(?<![а-я])елк|дед мороз|снегуроч|(?<![а-я])подар|8 марта|шампанск|поздрав/, low = (t) => t.toLowerCase().replace(/ё/g, 'е');      // праздник узнаём и по главным ответам: «Когда загадывают желание?» — «На Новый год»
   let theme = load('stoTheme', ''); if (theme === 'Праздники и подарки') theme = HOL; if (!THEMES[theme]) theme = ''; const themed = (x, t) => { const s = low(x.q), k = t || theme; return k === 'Слова и пословицы' ? THEMES[k].test(s) : !/пословиц|есть слово|однокоренн/.test(s) && (THEMES[k].test(s) || (k === HOL && x.board.slice(0, 2).some((a) => HOLA.test(low(a[0]))))); };
+  // коллекции по годам: у каждого вопроса известна дата выпуска
+  const ERAS = [['', 'Все годы', 0, 9999], ['e1', 'Первые выпуски коллекции', 2013, 2016], ['e2', 'Конец десятых', 2017, 2019], ['e3', 'Начало двадцатых', 2020, 2022], ['e4', 'Последние сезоны', 2023, 2026]].concat(Array.from({ length: 14 }, (_, i) => ['y' + (2026 - i), String(2026 - i), 2026 - i, 2026 - i])); let year = load('stoYear', ''); if (!ERAS.some((e) => e[0] === year)) year = '';
+  const yr = (x) => +String(x.date).slice(0, 4), inYear = (x) => { const e = ERAS.find((q) => q[0] === year); return yr(x) >= e[2] && yr(x) <= e[3]; };
+  const paintYears = () => { const n = (e) => (Q ? Q.filter((x) => yr(x) >= e[2] && yr(x) <= e[3]).length : 0), o = (e) => `<option value="${e[0]}"${e[0] === year ? ' selected' : ''}>${e[0][0] === 'e' ? `${e[1]}: ${e[2]}–${e[3]}` : e[1]}${Q ? ` (${n(e)})` : ''}</option>`; $('sto-year').innerHTML = o(ERAS[0]) + '<optgroup label="Эпохи">' + ERAS.slice(1, 5).map(o).join('') + '</optgroup><optgroup label="Один год">' + ERAS.slice(5).map(o).join('') + '</optgroup>'; };
   function pick(pool, avoid) {
-    const seen = new Set(load(LS.seen, [])); let cand = Q.filter((x) => (pool === 0 ? x.r !== 4 : x.r === pool) && !avoid.has(x.id)); if (theme) { const t = cand.filter((x) => themed(x)); if (t.length) cand = t; }
+    const seen = new Set(load(LS.seen, [])); let cand = Q.filter((x) => (pool === 0 ? x.r !== 4 : x.r === pool) && !avoid.has(x.id)); if (year) { const y = cand.filter(inYear); if (y.length) cand = y; } if (theme) { const t = cand.filter((x) => themed(x)); if (t.length) cand = t; }
     let fresh = cand.filter((x) => !seen.has(x.id)); if (!fresh.length) fresh = cand;
     const x = fresh[Math.floor(Math.random() * fresh.length)]; const s = load(LS.seen, []); s.push(x.id); store(LS.seen, s.slice(-1500)); avoid.add(x.id); return x;
   }
-  $('sto-theme').innerHTML = '<option value="">Все вопросы</option>' + Object.keys(THEMES).map((t) => `<option${t === theme ? ' selected' : ''}>${t}</option>`).join(''); $('sto-theme').onchange = () => { theme = $('sto-theme').value; store('stoTheme', theme); };
+  $('sto-theme').innerHTML = '<option value="">Все вопросы</option>' + Object.keys(THEMES).map((t) => `<option${t === theme ? ' selected' : ''}>${t}</option>`).join(''); $('sto-theme').onchange = () => { theme = $('sto-theme').value; store('stoTheme', theme); }; paintYears(); $('sto-year').onchange = () => { year = $('sto-year').value; store('stoYear', year); }; loadQ().then(paintYears).catch(() => {});
   // ---------- раунды ----------
   function startGame(mode, team) {
     const my = ++turn; loadQ().then(() => {
@@ -633,7 +639,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
     G.cur = old ? { item, R, open: new Set(old.open), strikes: Math.min(3, old.strikes), pts: old.pts, done: !!old.done, full: old.full, said: new Set(old.said || []) } : { item, R, open: new Set(), strikes: 0, pts: 0, done: false };
     $('round-view').classList.remove('hidden'); $('big-view').classList.add('hidden');
     $('rname').innerHTML = `${R.name}<small>${R.practice ? 'без промахов' : R.rev ? 'угадайте самые редкие ответы' : R.mult > 1 ? 'очки × ' + R.mult : 'раунд ' + G.round + ' из 5'}</small>`;
-    $('question').innerHTML = `<span class="qn">Вопрос</span>${item.q}`;
+    $('question').innerHTML = `<span class="qn">Вопрос · ${yr(item)} год</span>${item.q}`;
     $('board').innerHTML = item.board.map((b, i) => `<div class="row" data-i="${i}" role="img" aria-label="Ответ ${i + 1}: закрыт"><div class="face front"><span>${i + 1}</span></div><div class="face back"><span></span><em></em></div></div>`).join('');
     $('strikes').innerHTML = R.practice ? '' : '<i>✕</i><i>✕</i><i>✕</i>';
     $('answer-box').classList.remove('hidden'); $('answer').value = ''; $('say').innerHTML = R.rev ? 'Чем реже ответ, тем больше за него очков. Три промаха — и раунд окончен.' : R.practice ? 'Отвечайте сколько угодно. Не получается — откройте ответы.' : 'Назовите ответ. Три промаха — и раунд окончен.';
@@ -779,7 +785,7 @@ html[data-theme="dark"] .card.offer { background:#33301F; border-color:#6B5E33; 
   window.addEventListener('pgsync-applied', (e) => { const k = e.detail && e.detail.key; if ((k === LS.save || k === LS.stats) && !G) renderMenu(); });
   if (window.PGSync) { PGSync.mountRow($('sync-row'), true); const quit = () => { if (G.big && G.big.timer) clearInterval(G.big.timer); G = null; }; PGSync.follow(() => (G && G.mode === 'full' && !G.counted ? LS.save : null), () => { quit(); resume(); toast(PGSync.FOLLOW.more, 4000); }, () => { quit(); toMenu(); toast(PGSync.FOLLOW.gone, 4000); }); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))      /* как во всех играх: на localhost — для проверки офлайна тестами */ navigator.serviceWorker.register('service-worker.js').catch(() => {});
-  window.__sto = { THEMES, themed, pick, setTheme(t) { theme = t; }, loadQ, E, find: (q) => find(q), teamAnswer, endPass, bigSubmit, BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
+  window.__sto = { setYear(y) { year = y; }, inYear, THEMES, themed, pick, setTheme(t) { theme = t; }, loadQ, E, find: (q) => find(q), teamAnswer, endPass, bigSubmit, BIG, get G() { return G; }, startGame, submit, loadQ, get Q() { return Q; }, toMenu };
   renderMenu(); loadQ().catch(() => {});
 })();
 </script>

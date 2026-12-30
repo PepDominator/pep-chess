@@ -74,13 +74,13 @@ html[data-theme="dark"][data-pal="studio"]{--k-bg:#111A2E;--k-panel:#18233F;--k-
 html[data-pal="studio"][data-theme="dark"] .cell { background:#1A2441; border-right-color:#344168; border-bottom-color:#344168; } html[data-pal="studio"][data-theme="dark"] .cell.alt { background:#202B4B; } html[data-pal="studio"][data-theme="dark"] .c.l { background:#1C2643; }
 html[data-pal="contrast"] body { -webkit-font-smoothing:auto; } html[data-pal="contrast"] :focus-visible { outline:3px solid #00227A !important; outline-offset:2px; }</style>
 <script>window.PG_DRAUGHTS = true;</script>
-<script src="../shared/pg-settings.js?v=b84f6f8714"></script>
-<script src="../shared/pg-music.js?v=e5feee2566"></script>
+<script src="../shared/pg-settings.js?v=2b9b8fd0b8"></script>
+<script src="../shared/pg-music.js?v=c6e4f95519"></script>
 <script src="../shared/pg-chat.js?v=c67ecc3dd3"></script>
 <script src="../shared/pg-turn.js?v=611d1cdc34"></script>
-<script src="../shared/pg-sync.js?v=301908697f"></script>
+<script src="../shared/pg-sync.js?v=cf89797ddc"></script>
 <script src="../shared/pg-friends.js?v=f91f412592"></script>
-<script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
+<script src="../shared/pg-ach.js?v=668c52e139"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -312,6 +312,7 @@ html[data-theme="dark"] .brand, html[data-theme="dark"] .brand-title { color:var
   <div class="content">
     <div class="variant" id="variant" role="radiogroup" aria-label="Вид шашек"><button type="button" data-v="intl" class="on">Международные<small>10 × 10 · бить больше</small></button><button type="button" data-v="ru">Русские<small>8 × 8 · бить любым путём</small></button></div>
     <a class="card pz-link" href="tasks/"><span><b>Задачи по шашкам</b><small>Жертвы и удары в русских и международных</small></span><span class="pz-go">Решать</span></a>
+    <a class="card pz-link" href="openings/"><span><b>Школа дебютов</b><small>89 линий с пояснениями, русские и международные</small></span><span class="pz-go">Учить</span></a>
     <div class="tabs"><button class="tab active" id="tab-bot">Компьютер</button><button class="tab" id="tab-online">Играть по сети</button></div>
 
     <div id="v-config">
@@ -1038,7 +1039,7 @@ let histKind = 'local'; // какой список партий открыт: 'l
 let lastRec = null;  // запись последней сыгранной партии (для кнопки «Разобрать партию»)
 let online = null; // { id, myColor, host, started, unsub, poll, syncing, pending, suppress, oppName }
 const OD = () => window.OnlineDraughts;
-const BUILD = '2.37.2 · 29 декабря 2026';
+const BUILD = '3.0.0 · 29 декабря 2026';
 $('ver').textContent = 'Версия ' + BUILD;
 const CFG = Object.assign({ warn: 45000, claim: 90000, beat: 15000 }, window.__draughtsCfg || {});   // пороги присутствия (в тестах уменьшаются)
 // Журнал ошибок клиентов (не больше 5 за сеанс) — попадает в коллекцию clientErrors, чтобы проблемы были видны без скриншотов.

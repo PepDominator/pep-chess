@@ -18,12 +18,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script src="../shared/pg-settings.js?v=b84f6f8714"></script>
-<script src="../shared/pg-music.js?v=e5feee2566"></script>
-<script src="../shared/pg-sync.js?v=301908697f"></script>
+<script src="../shared/pg-settings.js?v=2b9b8fd0b8"></script>
+<script src="../shared/pg-music.js?v=c6e4f95519"></script>
+<script src="../shared/pg-sync.js?v=cf89797ddc"></script>
 <script src="../shared/pg-daily.js?v=79ab45092d"></script>
 <script src="../shared/pg-records.js?v=91f2eb640b"></script>
-<script src="../shared/pg-ach.js?v=2d2cd2d045"></script>
+<script src="../shared/pg-ach.js?v=668c52e139"></script>
 <script src="../shared/pg-rules.js?v=e6a01e438e"></script>
 <script src="../shared/pg-tutor.js?v=b9c4cd998c"></script>
 <link rel="manifest" href="manifest.json">
@@ -203,6 +203,7 @@ html[data-kind="j"] .cell.br { border-right-width:3px; } html[data-kind="j"] .ce
     <div id="var-card" class="card hidden"><div><b id="var-t"></b><small id="var-info"></small></div><button id="var-btn">Играть</button></div>
     <div id="daily-card" class="card"><div><b>Судоку дня</b><small id="daily-info"></small></div><button id="daily-btn">Играть</button></div>
     <a class="card pz-link" href="learn/"><span><b>Приёмы судоку</b><small>432 упражнения с объяснениями, от простых к сложным</small></span><span class="pz-go">Открыть</span></a>
+    <button class="rec-btn" id="set-btn" type="button"></button>
     <button class="rec-btn" id="pgr-btn" type="button">🏆 Таблица рекордов</button>
     <button class="rec-btn" data-rules="sudoku" type="button" style="margin-top:-8px">📖 Правила и советы</button>
     <button class="rec-btn" id="tut-btn" type="button" style="margin-top:-8px">🎓 Обучение: как решать без угадывания (5–7 минут)</button>
@@ -491,7 +492,7 @@ if (typeof module !== 'undefined') module.exports = SDK;
 'use strict';
 const $ = (id) => document.getElementById(id);
 const { SDK, SDK12, makeVAR, makeVarPuzzle } = new Function($('sdk-engine').textContent + '\nreturn { SDK, SDK12, makeVAR, makeVarPuzzle };')();      // 9×9 и 12×12
-const BUILD = '2.37.2 · 29 декабря 2026';
+const BUILD = '3.0.0 · 29 декабря 2026';
 const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно', expert: 'Эксперт' };
 const HINTS = { easy: 'Хватает «одиночек»: в клетке остаётся единственная цифра.', medium: 'Понадобятся «скрытые одиночки» — цифра, которая возможна только в одной клетке ряда, столбца или блока.', hard: 'Нужны пары, «указующие» пары и взаимодействие блоков и линий.', expert: 'Простых приёмов не хватит. Только для опытных.' };
 const KN = { x: 'Диагональное', j: 'Фигурное', k: 'Суммы', t: 'Термометры' }, KH = { x: 'Цифры не повторяются ещё и на двух больших диагоналях.', j: 'Вместо квадратов — фигуры из девяти клеток. В каждой фигуре цифры от 1 до 9.', k: 'Пунктиром обведены группы. Цифры в группе в сумме дают число в её углу и не повторяются.', t: 'На каждом термометре цифры растут от шарика к концу.' };      // виды судоку
@@ -575,8 +576,18 @@ async function startNew(diff, daily, size, kind, arch) {
   openGame(); persist();
 }
 
+/* ---------- отборные судоку: expert.txt ---------- */
+// у каждого одно решение, есть симметрия, и угадывать не нужно: хватает приёмов из раздела «Приёмы судоку». Номера не меняются — по ним помним решённое
+const EXP = [['X-крыло', 1, 50, 'цифра заперта в прямоугольнике'], ['XY-крыло', 51, 100, 'три клетки решают судьбу четвёртой'], ['Цепочки', 101, 150, 'рассуждения в несколько шагов'], ['Рыба-меч', 151, 178, 'три ряда и три столбца']]; const expDone = () => { const a = load('sudokuExpertDone', []); return Array.isArray(a) ? a : []; }, expCh = () => EXP.map(([name, a, b, note]) => ({ name, note, items: Array.from({ length: b - a + 1 }, (_, i) => ({ id: a + i, label: i + 1 })) })), expName = (no) => { const c = EXP.find(([, a, b]) => no >= a && no <= b); return c ? `${c[0]}, № ${no - c[1] + 1}` : '№ ' + no; }, expNext = () => PGSet.next({ chapters: expCh(), done: new Set(expDone()) });
+let expL = null; const loadExp = () => expL || (expL = fetch('expert.txt').then((r) => { if (!r.ok) throw new Error('нет файла'); return r.text(); }).then((t) => t.trim().split('\n')).catch((e) => { expL = null; throw e; }));
+async function openExpert(no) {
+  let p; try { p = (await loadExp())[no - 1]; } catch (e) { toast('Коллекция не загрузилась. Проверьте интернет', 3500); return; } const puz = Array.from(p, Number), q = SDK.solveCount(puz.slice(), 1), sol = Array.from(q.solution || q, Number);
+  S = { kind: '', ext: null, size: 9, diff: 'expert', no, daily: false, dateKey: null, puz, sol, val: puz.slice(), notes: new Array(81).fill(0), hinted: new Array(81).fill(false), sel: -1, notesMode: false, time: 0, mistakes: 0, hints: 0, hist: [], redo: [], paused: false, done: false, checked: false }; openGame(); persist();
+}
+function expert() { const sv = readSave(); PGSet.open({ title: 'Отборные судоку', text: '178 судоку уровня «Эксперт». Угадывать не нужно: каждое решается логикой, но без приёма из названия главы не обойтись. Приёмы объясняет раздел «Приёмы судоку».', chapters: expCh(), done: new Set(expDone()), now: sv && sv.no ? sv.no : null, pick: (no) => { const s = readSave(); if (s && s.no === no) { if (!resume(LS.save)) renderMenu(); return; } PGFresh('sudoku', () => openExpert(no)); } }); }
+
 /* ---------- сохранение ---------- */
-function persist() { if (!S || S.done || S.tutorial) return; store(slot(S), { v: 1, kind: S.kind || undefined, ext: S.ext || undefined, size: S.size || 9, diff: S.diff, daily: S.daily, dateKey: S.dateKey, arch: S.arch || undefined, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints, hist: PGHist.cut(S.hist, (h) => h.changes.length, 1500), redo: PGHist.cut(S.redo, (h) => h.changes.length, 500) }); }
+function persist() { if (!S || S.done || S.tutorial) return; store(slot(S), { v: 1, kind: S.kind || undefined, ext: S.ext || undefined, size: S.size || 9, diff: S.diff, no: S.no || undefined, daily: S.daily, dateKey: S.dateKey, arch: S.arch || undefined, puz: S.puz, sol: S.sol, val: S.val, notes: S.notes, hinted: S.hinted, time: S.time, mistakes: S.mistakes, hints: S.hints, hist: PGHist.cut(S.hist, (h) => h.changes.length, 1500), redo: PGHist.cut(S.redo, (h) => h.changes.length, 500) }); }
 function startDaily() { const sv = readSave(LS.daily); PGDaily.start(sv, 'dateKey', todayKey(), 'sudoku', sv ? 'Судоку дня за ' + PGDaily.human(sv.dateKey) : '', 'n', () => resume(LS.daily), () => startNew('medium', true)); }
 function resume(k) {
   const d = readSave(k); if (!d) return false;
@@ -652,15 +663,15 @@ function win() {
     const d = stats.daily; d.hints = d.hints || {}; if (!d.results[S.dateKey]) { firstDaily = true; d.hints[S.dateKey] = S.hints; d.results[S.dateKey] = t; PGDaily.streak(d, S.dateKey); }
     extra = `<br>Серия дней подряд: <b>${d.streak}</b>` + (firstDaily ? '<div class="pgr-line" id="pgr-win"></div>' : '');
   }
-  store(LS.stats, stats);
+  store(LS.stats, stats); if (S.no) { const a = expDone(); if (!a.includes(S.no)) { a.push(S.no); store('sudokuExpertDone', a); } } const nx = S.no ? expNext() : null;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'win-ov';
-  ov.innerHTML = `<div class="win"><h3>Готово!</h3><div class="big-t">${fmt(t)}</div><div class="sub">${S.daily ? 'Судоку дня решено' : 'Судоку решено · ' + DIFF[S.diff] + (S.size === 12 ? ' · 12×12' : S.kind ? ' · ' + KN[S.kind].toLowerCase() : '')}${stats.best[sk] === t ? ' — <b>новый рекорд!</b>' : ''}<br>Ошибок: <b>${S.mistakes}</b> · Подсказок: <b>${S.hints}</b>${extra}</div>
-    <button class="big" id="w-again">${S.daily ? 'Новая игра' : 'Ещё одно (' + DIFF[S.diff].toLowerCase() + ')'}</button><button class="big light" id="w-menu">В меню</button></div>`;
+  ov.innerHTML = `<div class="win"><h3>Готово!</h3><div class="big-t">${fmt(t)}</div><div class="sub">${S.daily ? 'Судоку дня решено' : S.no ? 'Отборное судоку · ' + expName(S.no) : 'Судоку решено · ' + DIFF[S.diff] + (S.size === 12 ? ' · 12×12' : S.kind ? ' · ' + KN[S.kind].toLowerCase() : '')}${stats.best[sk] === t ? ' — <b>новый рекорд!</b>' : ''}<br>Ошибок: <b>${S.mistakes}</b> · Подсказок: <b>${S.hints}</b>${extra}</div>
+    <button class="big" id="w-again">${S.daily ? 'Новая игра' : nx ? 'Следующее в коллекции' : 'Ещё одно (' + DIFF[S.diff].toLowerCase() + ')'}</button><button class="big light" id="w-menu">В меню</button></div>`;
   document.body.appendChild(ov);
-  $('w-again').onclick = () => PGFresh('sudoku', () => { ov.remove(); startNew(S.daily ? level : S.diff, false, S.daily ? menuSize : S.size, S.kind); }); $('w-menu').onclick = () => { ov.remove(); showMenu(); };
-  if (window.PGA) PGA.event('sudoku', { kind: S.kind || '', size: S.size || 9, diff: S.diff, time: t, hints: S.hints, mistakes: S.mistakes, daily: S.daily && !S.arch, streak: stats.daily.streak });
+  $('w-again').onclick = () => PGFresh('sudoku', () => { ov.remove(); if (nx) return openExpert(nx.id); startNew(S.daily ? level : S.diff, false, S.daily ? menuSize : S.size, S.kind); }); $('w-menu').onclick = () => { ov.remove(); showMenu(); };
+  if (window.PGA) PGA.event('sudoku', { set: S.no ? expDone().length : 0, kind: S.kind || '', size: S.size || 9, diff: S.diff, time: t, hints: S.hints, mistakes: S.mistakes, daily: S.daily && !S.arch, streak: stats.daily.streak });
   if (firstDaily && window.PGRec) PGRec.winLine(document.getElementById('pgr-win'), 'sd_' + S.dateKey, { time: t, hints: S.hints });
-  if (window.PGShare) PGShare.attach(document.getElementById('pgr-win') || document.querySelector('#win-ov .sub'), Object.assign({ icon: '🔢', time: t, hints: S.hints, path: 'sudoku/', pic: { kind: 'sudoku', n: S.size || 9, given: S.puz.slice(), hint: S.hinted && S.hinted.slice(), reg: S.kind === 'j' && S.ext ? Array.from(S.ext) : null } }, S.daily ? { title: 'Судоку дня', date: S.dateKey, streak: S.arch ? 0 : stats.daily.streak || 0 } : { title: S.kind ? KN[S.kind] : 'Судоку', sub: DIFF[S.diff] + (S.size === 12 ? ', 12 × 12' : '') }));
+  if (window.PGShare) PGShare.attach(document.getElementById('pgr-win') || document.querySelector('#win-ov .sub'), Object.assign({ icon: '🔢', time: t, hints: S.hints, path: 'sudoku/', pic: { kind: 'sudoku', n: S.size || 9, given: S.puz.slice(), hint: S.hinted && S.hinted.slice(), reg: S.kind === 'j' && S.ext ? Array.from(S.ext) : null } }, S.daily ? { title: 'Судоку дня', date: S.dateKey, streak: S.arch ? 0 : stats.daily.streak || 0 } : S.no ? { title: 'Отборное судоку', sub: expName(S.no) } : { title: S.kind ? KN[S.kind] : 'Судоку', sub: DIFF[S.diff] + (S.size === 12 ? ', 12 × 12' : '') }));
 }
 
 /* ---------- отрисовка ---------- */
@@ -677,7 +688,7 @@ function render() {
     const nodes = el.lastChild.children, m = v || !prefs.showNotes ? 0 : S.notes[i]; for (let k = 0; k < nodes.length; k++) nodes[k].textContent = (m >> k) & 1 ? k + 1 : '';
   }
   $('mist').textContent = S.mistakes; $('hints').textContent = S.hints; $('left-n').textContent = left;
-  $('lv').innerHTML = (S.daily ? 'Судоку дня' : S.kind ? KN[S.kind] + '<small>' + DIFF[S.diff].toLowerCase() + '</small>' : DIFF[S.diff] + (S.size === 12 ? ' · 12×12' : '')) + (S.daily ? '<small>' + PGDaily.human(S.dateKey) + '</small>' : '');
+  $('lv').innerHTML = (S.daily ? 'Судоку дня' : S.no ? 'Отборное<small>' + expName(S.no) + '</small>' : S.kind ? KN[S.kind] + '<small>' + DIFF[S.diff].toLowerCase() + '</small>' : DIFF[S.diff] + (S.size === 12 ? ' · 12×12' : '')) + (S.daily ? '<small>' + PGDaily.human(S.dateKey) + '</small>' : '');
   $('t-notes').classList.toggle('on', S.notesMode); $('notes-state').textContent = S.notesMode ? 'вкл' : 'выкл'; $('pad').classList.toggle('notes', S.notesMode);
   const any = S.notes.some((m, i) => m && !S.val[i]); $('view-i').textContent = prefs.showNotes ? '👁' : '🙈'; $('view-t').textContent = prefs.showNotes ? 'Скрыть заметки' : 'Показать заметки' + (any ? ' •' : ''); $('t-view').classList.toggle('on', !prefs.showNotes);
   $('t-undo').disabled = !S.hist.length; $('t-redo').disabled = !S.redo.length;
@@ -715,7 +726,8 @@ function renderMenu() {
   const sv = readSave(), rc = $('resume-card');
   rc.classList.toggle('hidden', !sv);
   { const any = Object.values(stats.solved || {}).some((v) => v > 0) || Object.keys((stats.daily || {}).results || {}).length > 0; let later = false; try { later = !!localStorage.getItem('sdTutorLater'); } catch (e) {} $('tut-offer').classList.toggle('hidden', !!(sv || any || later || (window.PGTutor && PGTutor.isDone('sudoku')))); }
-  if (sv) { const filled = sv.val.filter(Boolean).length; $('resume-info').textContent = `${sv.daily ? 'Судоку дня' : DIFF[sv.diff] + (sv.size === 12 ? ' · 12×12' : '')} · ${fmt(sv.time)} · заполнено ${filled} из ${sv.val.length}`; }
+  { const n = expDone().length; $('set-btn').textContent = '💎 Отборные судоку: 178 трудных' + (n ? ` — решено ${n}` : ''); }
+  if (sv) { const filled = sv.val.filter(Boolean).length; $('resume-info').textContent = `${sv.daily ? 'Судоку дня' : sv.no ? 'Отборное · ' + expName(sv.no) : DIFF[sv.diff] + (sv.size === 12 ? ' · 12×12' : '')} · ${fmt(sv.time)} · заполнено ${filled} из ${sv.val.length}`; }
   { const v = readSave(LS.vr); $('var-card').classList.toggle('hidden', !v); if (v) { $('var-t').textContent = 'Продолжить: ' + KN[v.kind].toLowerCase(); $('var-info').textContent = `${DIFF[v.diff]} · ${fmt(v.time)} · заполнено ${v.val.filter(Boolean).length} из 81`; } }
   const tk = todayKey(), d = stats.daily, dsv = readSave(LS.daily), prog = (s) => `заполнено ${s.val.filter(Boolean).length} из ${s.val.length} · ${fmt(s.time)}`, dcur = dsv && dsv.dateKey === tk;
   PGDaily.old('old-daily', dsv && !dcur, dsv ? 'Судоку дня за ' + PGDaily.human(dsv.dateKey) : '', dsv ? 'Не закончено: ' + prog(dsv) : '', () => { if (!resume(LS.daily)) renderMenu(); });
@@ -729,7 +741,7 @@ function renderMenu() {
     $('stats').innerHTML = '<tr><th>Сложность</th><th>Решено</th><th>Лучшее время</th></tr>' + keys.map((k) => `<tr><td>${DIFF[k]}${menuKind ? ' · ' + KN[menuKind].toLowerCase() : menuSize === 12 ? ' · 12×12' : ''}</td><td>${stats.solved[sk(k)] || 0}</td><td>${stats.best[sk(k)] != null ? fmt(stats.best[sk(k)]) : '—'}</td></tr>`).join(''); }
 }
 document.querySelectorAll('#levels button').forEach((b) => { b.onclick = () => { level = b.dataset.d; try { localStorage.setItem('sudokuLevel', level); } catch (e) {} renderMenu(); }; });
-$('new-btn').onclick = () => startNew(level, false, menuSize, menuKind);
+$('set-btn').onclick = expert; $('new-btn').onclick = () => startNew(level, false, menuSize, menuKind);
 let menuSize = 9, menuKind = ''; try { const z = localStorage.getItem('sudokuSize'); if (z === '12') menuSize = 12; else if (KN[z]) menuKind = z; } catch (e) {}
 window.PGSlot = () => (!$('game').classList.contains('hidden') && S ? (S.kind ? LS.vr : LS.save) : menuKind ? LS.vr : LS.save);      // какое сохранение займёт новая игра
 $('var-btn').onclick = () => { if (!resume(LS.vr)) renderMenu(); };
